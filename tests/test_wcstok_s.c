@@ -113,15 +113,15 @@ int main(void) {
 
     wcscpy(str2, L"fedcba");
 
+    /* dest ends after len chars, str1[len] is not accessed */
     p2tok = wcstok_s(str1, &len, str2, &p2str);
-    if (p2tok) {
-        if (!use_msvcrt) { /* has no dmax arg */
-            debug_printf("%s %u token -%ls-  remaining -%ls- Error \n",
-                         __FUNCTION__, __LINE__, p2tok, p2str);
-            errs++;
-        }
+    if (p2tok != str1 || (!use_msvcrt && len != 0) ||
+        wcscmp(str1, L"jklmnopqrst")) {
+        debug_printf("%s %u token -%ls-  remaining -%ls- len=%d Error \n",
+                     __FUNCTION__, __LINE__, p2tok, p2str, (int)len);
+        errs++;
     }
-    ERRNO_MSVC(ESUNTERM, 0);
+    ERRNO(EOK);
 
     /*--------------------------------------------------*/
 
@@ -327,12 +327,10 @@ int main(void) {
     while (p2tok && len) {
         xdebug_printf("  p2tok = wcstok_s(p2str, &len, str2, &p2str); \n");
         p2tok = wcstok_s(p2str, &len, str2, &p2str);
+        ERRNO(EOK);
         if (p2tok) {
-            ERRNO(EOK);
             xdebug_printf("%u  token -%ls-  -%ls- len=%d \n", __LINE__, p2tok,
                           p2str, (int)len);
-        } else {
-            ERRNO_MSVC(ESUNTERM, 0);
         }
     }
     /*--------------------------------------------------*/
@@ -354,12 +352,10 @@ int main(void) {
         xdebug_printf("  p2tok = wcstok_s(p2str, &len, str2, &p2str); \n");
         /* p2tok = wcstok_s(p2str, &len, str2, &p2str); */
         p2tok = wcstok_s(NULL, &len, str2, &p2str);
+        ERRNO(EOK);
         if (p2tok) {
-            ERRNO(EOK);
             xdebug_printf("%u  token -%ls-  -%ls- len=%d \n", __LINE__, p2tok,
                           p2str, (int)len);
-        } else {
-            ERRNO_MSVC(ESUNTERM, 0);
         }
     }
     /*--------------------------------------------------*/
@@ -388,6 +384,37 @@ int main(void) {
         ERRPTR(NULL);
     }
     ERRNO_MSVC(ESUNTERM, 0);
+
+    /* unterminated dest: dest[len] is neither read nor written */
+    if (!use_msvcrt) {
+        static volatile size_t hsz = 4;
+        wchar_t *hp = (wchar_t *)malloc(hsz * sizeof(wchar_t));
+        if (!hp)
+            return errs + 1;
+        wcscpy(str2, L",");
+        wmemcpy(hp, L"abcd", 4);
+        p2str = NULL;
+        len = 4;
+        p2tok = wcstok_s(hp, &len, str2, &p2str);
+        if (p2tok != hp || len != 0 || wmemcmp(hp, L"abcd", 4)) {
+            debug_printf("%s %u token %p len=%d Error \n", __FUNCTION__,
+                         __LINE__, (void *)p2tok, (int)len);
+            errs++;
+        }
+        ERRNO(EOK);
+
+        wmemcpy(hp, L",,,,", 4);
+        p2str = NULL;
+        len = 4;
+        p2tok = wcstok_s(hp, &len, str2, &p2str);
+        if (p2tok || len != 0 || wmemcmp(hp, L",,,,", 4)) {
+            debug_printf("%s %u token %p len=%d Error \n", __FUNCTION__,
+                         __LINE__, (void *)p2tok, (int)len);
+            errs++;
+        }
+        ERRNO(EOK);
+        free(hp);
+    }
 
     /*--------------------------------------------------*/
 
