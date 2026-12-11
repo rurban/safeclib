@@ -1241,7 +1241,7 @@ endif()
 
 if(ENABLE_UNSAFE)
     list(APPEND SAFEC_SOURCES
-        src/tmpnam_s.c
+        src/io/tmpnam_s.c
     )
 endif()
 # A minimal freestanding variant, e.g. for sdcc stm8: no stdio, time, env,
