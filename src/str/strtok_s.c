@@ -271,6 +271,7 @@ EXPORT char *_strtok_s_chk(char *restrict dest, rsize_t *restrict dmaxp,
          */
         slen = STRTOK_DELIM_MAX_LEN;
         pt = delim;
+        ptoken = dest; /* unless it is a delimiter. also with an empty delim */
         while (*pt != '\0') {
 
             if (unlikely(slen == 0)) {
@@ -289,7 +290,6 @@ EXPORT char *_strtok_s_chk(char *restrict dest, rsize_t *restrict dmaxp,
                 break;
             } else {
                 pt++;
-                ptoken = dest;
             }
         }
         dest++;
