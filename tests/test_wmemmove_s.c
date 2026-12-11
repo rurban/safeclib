@@ -228,6 +228,20 @@ int main(void) {
         ERR(EOVERFLOW);
         EXPMEM(hp, 0, hn, 0, sizeof(wchar_t));
 #endif
+
+        /* count * sizeof(wchar_t) wraps around: cleared, nothing copied */
+        for (i = 0; i <= LEN; i++) {
+            hp[i] = 33;
+        }
+        hbig = (size_t)-1 / sizeof(wchar_t) + 1 + 2;
+        rc = wmemmove_s(hp, 2, mem2, hbig);
+        ERR(ESLEMAX);
+        EXPMEM(hp, 0, 2, 0, sizeof(wchar_t));
+        EXPMEM(hp, 2, LEN + 1, 33, sizeof(wchar_t));
+        /* dlen * sizeof(wchar_t) wraps around */
+        rc = wmemmove_s(hp, hbig, mem2, 1);
+        ERR(ESLEMAX);
+        EXPMEM(hp, 2, LEN + 1, 33, sizeof(wchar_t));
         free(hp);
     }
 

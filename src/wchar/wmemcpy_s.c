@@ -107,24 +107,36 @@ EXPORT errno_t _wmemcpy_s_chk(wchar_t *dest, rsize_t dlen, const wchar_t *src,
                               const size_t srcbos)
 #endif
 {
-    const rsize_t dmax = dlen * SIZEOF_WCHAR_T;
-    const rsize_t smax = count * SIZEOF_WCHAR_T;
+    rsize_t dmax;
+    rsize_t smax;
 
     if (unlikely(count == 0)) {
         return (RCNEGATE(EOK));
     }
 
     CHK_DEST_MEM_NULL("wmemcpy_s")
+    /* in wchar_t's, before dlen * sizeof(wchar_t) can wrap */
+    if (unlikely(dlen > RSIZE_MAX_WMEM)) {
+        invoke_safe_mem_constraint_handler("wmemcpy_s: dlen exceeds max",
+                                           (void *)dest, ESLEMAX);
+        return (RCNEGATE(ESLEMAX));
+    }
+    dmax = dlen * SIZEOF_WCHAR_T;
     CHK_DMAX_MEM_ZERO("wmemcpy_s")
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MEM_MAX("wmemcpy_s", RSIZE_MAX_MEM)
         BND_CHK_PTR_BOUNDS(dest, dmax);
-        BND_CHK_PTR_BOUNDS(dest, smax);
     } else {
         CHK_DEST_MEM_OVR("wmemcpy_s", destbos)
     }
     CHK_SRC_MEM_NULL_CLEAR("wmemcpy_s", src)
-    CHK_SLEN_MEM_MAX_NOSPC_CLEAR("wmemcpy_s", smax, RSIZE_MAX_MEM)
+    /* and before count * sizeof(wchar_t) can wrap */
+    if (unlikely(count > dlen)) {
+        errno_t error = count > RSIZE_MAX_WMEM ? ESLEMAX : ESNOSPC;
+        handle_mem_error((void *)dest, dmax, "wmemcpy_s: count exceeds max",
+                         error);
+        return (RCNEGATE(error));
+    }
+    smax = count * SIZEOF_WCHAR_T;
 
     if (srcbos == BOS_UNKNOWN) {
         BND_CHK_PTR_BOUNDS(src, smax);
