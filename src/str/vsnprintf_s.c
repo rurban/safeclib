@@ -427,11 +427,19 @@ static size_t safec_ntoa_long_long(out_fct_type out, const char *funcname,
 
 #ifdef PRINTF_SUPPORT_FLOAT
 
-// internal formatting of a finite double via libc: reconstructs the format
-// from flags, width and precision. 'conv' is one of f, e, g (lowercase).
+#ifdef PRINTF_SUPPORT_LONG_DOUBLE
+typedef long double safec_ldbl_t;
+#else
+typedef double safec_ldbl_t;
+#endif
+
+// internal formatting of a finite double or long double (with
+// FLAGS_LONG_DOUBLE) via libc: reconstructs the format from flags, width and
+// precision, as the * args are already consumed.
+// 'conv' is one of f, e, g, a (lowercase).
 static size_t safec_dtoa_libc(out_fct_type out, const char *funcname,
                               char *buffer, size_t idx, size_t maxlen,
-                              double value, unsigned int prec,
+                              safec_ldbl_t value, unsigned int prec,
                               unsigned int width, unsigned int flags,
                               char conv) {
     char fmt[32];
@@ -476,10 +484,17 @@ static size_t safec_dtoa_libc(out_fct_type out, const char *funcname,
         f += sprintf(f, "%u", width);
     if (flags & FLAGS_PRECISION)
         f += sprintf(f, ".%u", prec);
+    if (flags & FLAGS_LONG_DOUBLE)
+        *f++ = 'L';
     *f++ = (flags & FLAGS_UPPERCASE) ? (char)(conv - 'a' + 'A') : conv;
     *f = '\0';
 
-    n = snprintf(NULL, 0, fmt, value);
+#ifdef PRINTF_SUPPORT_LONG_DOUBLE
+    if (flags & FLAGS_LONG_DOUBLE)
+        n = snprintf(NULL, 0, fmt, value);
+    else
+#endif
+        n = snprintf(NULL, 0, fmt, (double)value);
     if (n < 0)
         return (size_t)-EINVAL;
     s = (char *)malloc((size_t)n + 1);
@@ -488,7 +503,12 @@ static size_t safec_dtoa_libc(out_fct_type out, const char *funcname,
             "vsnprintf_s: malloc float arg failed", buffer, RCNEGATE(ENOMEM));
         return (size_t)-ENOMEM;
     }
-    snprintf(s, (size_t)n + 1, fmt, value);
+#ifdef PRINTF_SUPPORT_LONG_DOUBLE
+    if (flags & FLAGS_LONG_DOUBLE)
+        snprintf(s, (size_t)n + 1, fmt, value);
+    else
+#endif
+        snprintf(s, (size_t)n + 1, fmt, (double)value);
     for (p = s; *p; p++) {
         int rc = out(*p, buffer, idx++, maxlen);
         if (unlikely(rc < 0)) {
@@ -700,18 +720,12 @@ static inline int portable_isinfl(long double x) {
 #define _ISINFL(value) portable_isinfl(value)
 #endif // HAVE_ISINFL
 
-// internal ftoa for fixed decimal long double
+// internal ftoa for long double. 'conv' is one of f, e, g, a (lowercase).
 static size_t safec_ftoa_long(out_fct_type out, const char *funcname,
                               char *buffer, size_t idx, size_t maxlen,
                               long double value, unsigned int prec,
                               unsigned int width, unsigned int flags,
-                              const char *format) {
-    char buf[64];
-    char *p = buf;
-    int rc = 0;
-    (void)funcname; // FIXME
-    (void)prec;
-
+                              char conv) {
     if (value != value)
         return safec_out_rev(out, buffer, idx, maxlen,
                              (flags & FLAGS_UPPERCASE) ? "NAN" : "nan", 3,
@@ -730,50 +744,17 @@ static size_t safec_ftoa_long(out_fct_type out, const char *funcname,
                                                              : "fni",
                                  (flags & FLAGS_PLUS) ? 4 : 3, width, flags);
     }
-    snprintf(buf, 64, format, value);
-    buf[63] = '\0';
-    while (*p != 0) {
-        rc = out(*(p++), buffer, idx++, maxlen);
-        if (unlikely(rc < 0))
-            return rc;
-    }
-    return idx;
-}
-
-// internal etoa for fixed decimal long double
-static inline size_t safec_etoa_long(out_fct_type out, const char *funcname,
-                                     char *buffer, size_t idx, size_t maxlen,
-                                     long double value, unsigned int prec,
-                                     unsigned int width, unsigned int flags,
-                                     const char *format) {
-    return safec_ftoa_long(out, funcname, buffer, idx, maxlen, value, prec,
-                           width, flags, format);
-}
-
-// internal atoa for fixed decimal long double
-static inline size_t safec_atoa_long(out_fct_type out, const char *funcname,
-                                     char *buffer, size_t idx, size_t maxlen,
-                                     long double value, unsigned int prec,
-                                     unsigned int width, unsigned int flags,
-                                     const char *format) {
-    return safec_ftoa_long(out, funcname, buffer, idx, maxlen, value, prec,
-                           width, flags, format);
+    return safec_dtoa_libc(out, funcname, buffer, idx, maxlen, value, prec,
+                           width, flags, conv);
 }
 #endif // PRINTF_SUPPORT_LONG_DOUBLE
 
 #ifdef PRINTF_SUPPORT_EXPONENTIAL
-// the complete same as safec_ftoa_long, but taking double, not long double
+// internal atoa for double (%a)
 static inline size_t safec_atoa(out_fct_type out, const char *funcname,
                                 char *buffer, size_t idx, size_t maxlen,
                                 double value, unsigned int prec,
-                                unsigned int width, unsigned int flags,
-                                const char *format) {
-    char buf[64];
-    char *p = buf;
-    int rc = 0;
-    (void)funcname; // FIXME
-    (void)prec;
-
+                                unsigned int width, unsigned int flags) {
     if (value != value)
         return safec_out_rev(out, buffer, idx, maxlen,
                              (flags & FLAGS_UPPERCASE) ? "NAN" : "nan", 3,
@@ -792,14 +773,8 @@ static inline size_t safec_atoa(out_fct_type out, const char *funcname,
                                                              : "fni",
                                  (flags & FLAGS_PLUS) ? 4 : 3, width, flags);
     }
-    snprintf(buf, 64, format, value);
-    buf[63] = '\0';
-    while (*p != 0) {
-        rc = out(*(p++), buffer, idx++, maxlen);
-        if (unlikely(rc < 0))
-            return rc;
-    }
-    return idx;
+    return safec_dtoa_libc(out, funcname, buffer, idx, maxlen, value, prec,
+                           width, flags, 'a');
 }
 
 // internal ftoa variant for exponential floating-point type (%e and %g).
@@ -828,9 +803,6 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
     size_t idx = 0U;
     unsigned int flags, width, precision, n;
     int rc = 0;
-#ifdef PRINTF_SUPPORT_FLOAT
-    const char *startformat = NULL;
-#endif
 
     while (*format) {
         if ((long)idx < 0)
@@ -844,9 +816,6 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             format++;
             continue;
         } else {
-#ifdef PRINTF_SUPPORT_FLOAT
-            startformat = (char *)format;
-#endif
             // yes, evaluate it
             format++;
         }
@@ -1072,26 +1041,9 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             format++;
 #ifdef PRINTF_SUPPORT_LONG_DOUBLE
             if (flags & FLAGS_LONG_DOUBLE) {
-                if (*format) {
-                    unsigned off = format - startformat;
-                    char *s = (char *)malloc(off + 1);
-                    if (!s) {
-                        invoke_safe_str_constraint_handler(
-                            "vsnprintf_s: malloc format arg failed", buffer,
-                            RCNEGATE(ENOMEM));
-                        return -(ENOMEM);
-                    }
-                    memcpy(s, startformat, off);
-                    s[off] = '\0';
-                    idx = safec_ftoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, s);
-                    free(s);
-                } else { // already at end
-                    idx = safec_ftoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, startformat);
-                }
+                idx = safec_ftoa_long(out, funcname, buffer, idx, bufsize,
+                                      va_arg(va, long double), precision,
+                                      width, flags, 'f');
             } else
 #endif
             {
@@ -1111,26 +1063,10 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             format++;
 #ifdef PRINTF_SUPPORT_LONG_DOUBLE
             if (flags & FLAGS_LONG_DOUBLE) {
-                if (*format) {
-                    unsigned off = format - startformat;
-                    char *s = (char *)malloc(off + 1);
-                    if (!s) {
-                        invoke_safe_str_constraint_handler(
-                            "vsnprintf_s: malloc format arg failed", buffer,
-                            RCNEGATE(ENOMEM));
-                        return -(ENOMEM);
-                    }
-                    memcpy(s, startformat, off);
-                    s[off] = '\0';
-                    idx = safec_etoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, s);
-                    free(s);
-                } else {
-                    idx = safec_etoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, startformat);
-                }
+                idx = safec_ftoa_long(out, funcname, buffer, idx, bufsize,
+                                      va_arg(va, long double), precision,
+                                      width, flags,
+                                      (flags & FLAGS_ADAPT_EXP) ? 'g' : 'e');
             } else
 #endif
             {
@@ -1145,49 +1081,14 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             format++;
 #ifdef PRINTF_SUPPORT_LONG_DOUBLE
             if (flags & FLAGS_LONG_DOUBLE) {
-                if (*format) {
-                    unsigned off = format - startformat;
-                    char *s = (char *)malloc(off + 1);
-                    if (!s) {
-                        invoke_safe_str_constraint_handler(
-                            "vsnprintf_s: malloc format arg failed", buffer,
-                            RCNEGATE(ENOMEM));
-                        return -(ENOMEM);
-                    }
-                    memcpy(s, startformat, off);
-                    s[off] = '\0';
-                    idx = safec_atoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, s);
-                    free(s);
-                } else {
-                    idx = safec_atoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, startformat);
-                }
+                idx = safec_ftoa_long(out, funcname, buffer, idx, bufsize,
+                                      va_arg(va, long double), precision,
+                                      width, flags, 'a');
             } else
 #endif
             {
-                if (*format) {
-                    unsigned off = format - startformat;
-                    char *s = (char *)malloc(off + 1);
-                    if (!s) {
-                        invoke_safe_str_constraint_handler(
-                            "vsnprintf_s: malloc format arg failed", buffer,
-                            RCNEGATE(ENOMEM));
-                        return -(ENOMEM);
-                    }
-                    memcpy(s, startformat, off);
-                    s[off] = '\0';
-                    idx = safec_atoa(out, funcname, buffer, idx, bufsize,
-                                     va_arg(va, double), precision, width,
-                                     flags, s);
-                    free(s);
-                } else {
-                    idx = safec_atoa(out, funcname, buffer, idx, bufsize,
-                                     va_arg(va, double), precision, width,
-                                     flags, startformat);
-                }
+                idx = safec_atoa(out, funcname, buffer, idx, bufsize,
+                                 va_arg(va, double), precision, width, flags);
             }
             break;
 #endif // PRINTF_SUPPORT_EXPONENTIAL
