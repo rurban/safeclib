@@ -310,6 +310,14 @@ int test_vswprintf_s(void) {
     NOERR();
     WEXPSTR(str2, L"56789");
 
+    /* the slack after the terminating NUL is nulled */
+    if (!use_msvcrt) {
+        wmemset(str2, L'x', 10);
+        rc = vtwprintf_s(str2, 10, BOS(str1), L"%ls", str1);
+        NOERR()
+        WCHECK_SLACK(&str2[5], 10 - 5);
+    }
+
     /*--------------------------------------------------*/
 
 #ifndef __APPLE__
