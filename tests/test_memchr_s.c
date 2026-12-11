@@ -14,6 +14,16 @@
 static uint8_t mem[LEN];
 int test_memchr_s(void);
 
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+static int hcalls;
+static void count_handler(const char *msg, void *ptr, errno_t error) {
+    (void)msg;
+    (void)ptr;
+    (void)error;
+    hcalls++;
+}
+#endif
+
 int test_memchr_s(void) {
     errno_t rc;
 #ifndef HAVE_CT_BOS_OVR
@@ -161,6 +171,28 @@ int test_memchr_s(void) {
         }
         free(xhp);
     }
+
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+    /*--------------------------------------------------*/
+    /* violations are reported to the mem constraint handler */
+    {
+        static volatile int xch = 256;
+        static void **volatile xnull = NULL;
+        constraint_handler_t prev = set_mem_constraint_handler_s(count_handler);
+
+        rc = memchr_s(mem, LEN, xch, &sub);
+        ERR(ESLEMAX)
+        SUBNULL();
+        rc = memchr_s(mem, LEN, 'a', xnull);
+        ERR(ESNULLP)
+        if (hcalls != 2) {
+            debug_printf("%s %u  mem handler calls=%d\n", __FUNCTION__,
+                         __LINE__, hcalls);
+            errs++;
+        }
+        (void)set_mem_constraint_handler_s(prev);
+    }
+#endif
 
     return (errs);
 }
