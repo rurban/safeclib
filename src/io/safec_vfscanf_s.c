@@ -400,6 +400,8 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
                 goto fmt_fail;
 #else
                 if (alloc) {
+                    if (unlikely(k > SIZE_MAX / sizeof(wchar_t)))
+                        goto alloc_fail;
                     wcs = (wchar_t *)malloc(k * sizeof(wchar_t));
                     if (!wcs)
                         goto alloc_fail;
@@ -423,6 +425,8 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
                     if (alloc && i == k) {
                         wchar_t *tmp;
                         k += k + 1;
+                        if (unlikely(k > SIZE_MAX / sizeof(wchar_t)))
+                            goto alloc_fail;
                         tmp = (wchar_t *)realloc(wcs, k * sizeof(wchar_t));
                         if (!tmp)
                             goto alloc_fail;
