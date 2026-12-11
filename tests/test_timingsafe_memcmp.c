@@ -173,6 +173,21 @@ int test_timingsafe_memcmp(void) {
             debug_printf("%s %u  Ind=%d \n", __FUNCTION__, __LINE__, ind);
             errs++;
         }
+        /* NULL pointers, hidden from the compiler */
+        {
+            void *volatile np = NULL;
+
+            ind = timingsafe_memcmp(np, hs, 64);
+            if (ind != -ESNULLP) {
+                debug_printf("%s %u  Ind=%d \n", __FUNCTION__, __LINE__, ind);
+                errs++;
+            }
+            ind = timingsafe_memcmp(hp, np, 64);
+            if (ind != -ESNULLP) {
+                debug_printf("%s %u  Ind=%d \n", __FUNCTION__, __LINE__, ind);
+                errs++;
+            }
+        }
         free(hp);
         free(hs);
     }
