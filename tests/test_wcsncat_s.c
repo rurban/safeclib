@@ -20,6 +20,17 @@
 
 #define LEN (128)
 
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+static int h_calls;
+static void count_handler(const char *restrict msg, void *restrict ptr,
+                          errno_t error) {
+    (void)msg;
+    (void)ptr;
+    (void)error;
+    h_calls++;
+}
+#endif
+
 static wchar_t str1[LEN];
 static wchar_t str2[LEN];
 int test_wcsncat_s(void);
@@ -308,6 +319,28 @@ int test_wcsncat_s(void) {
         ERR(ESLEMAX)
         WEXPSTR(str1, L"abc")
         free(hp);
+    }
+
+    /* slen 0 keeps dest and is no constraint violation */
+    if (!use_msvcrt) {
+        static volatile size_t vzero = 0;
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+        constraint_handler_t prev = set_str_constraint_handler_s(count_handler);
+        h_calls = 0;
+#endif
+        wmemset(str1, L'x', LEN);
+        wcscpy(str1, L"keep");
+        rc = wcsncat_s(str1, LEN, str2, vzero);
+        ERR(EOK)
+        WEXPSTR(str1, L"keep")
+        WCHECK_SLACK_FILLED(&str1[4], LEN - 4);
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+        if (h_calls) {
+            debug_printf("%s %u  handler called\n", __FUNCTION__, __LINE__);
+            errs++;
+        }
+        set_str_constraint_handler_s(prev);
+#endif
     }
 
     /* overlap while copying: dest end + copied chars reach src */
