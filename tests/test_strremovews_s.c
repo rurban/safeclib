@@ -178,6 +178,26 @@ int main(void) {
     }
     /*--------------------------------------------------*/
 
+    /* only whitespace: must not strip backwards before dest */
+    strcpy(str, "AB  " "  ");
+    rc = strremovews_s(str + 4, 3);
+    ERR(EOK)
+    EXPSTR(str, "AB  ")
+    {
+        char *hp = (char *)malloc(2);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        hp[0] = '\t';
+        hp[1] = '\0';
+        rc = strremovews_s(hp, 2);
+        ERR(EOK)
+        EXPNULL(hp)
+        free(hp);
+    }
+    /*--------------------------------------------------*/
+
     /* dmax > RSIZE_MAX_STR with unknown dest size (hidden from the compiler) */
     {
         static volatile size_t hsz = 16;
