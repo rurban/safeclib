@@ -416,6 +416,25 @@ int main(void) {
         free(hp);
     }
 
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    /* but with len being the known size of dest it is unterminated */
+    if (!use_msvcrt) {
+        wchar_t un[4];
+        wmemcpy(un, L"abcd", 4);
+        wcscpy(str2, L",");
+        p2str = un;
+        len = 4;
+        rc = wcstok_s(un, &len, str2, &p2str);
+        ERRPTR(NULL);
+        ERRNO(ESUNTERM);
+        if (p2str || len != 0 || wmemcmp(un, L"abcd", 4)) {
+            debug_printf("%s %u remaining %p len=%d Error \n", __FUNCTION__,
+                         __LINE__, (void *)p2str, (int)len);
+            errs++;
+        }
+    }
+#endif
+
     /* the last token extends to the end of dest: the context is still
        stored, subsequent calls return NULL */
     wcscpy(str1, L"a,bcdefgh");
