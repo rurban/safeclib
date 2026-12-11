@@ -142,7 +142,7 @@ EXPORT errno_t _wmemcpy_s_chk(wchar_t *dest, rsize_t dlen, const wchar_t *src,
         BND_CHK_PTR_BOUNDS(src, smax);
     } else {
         if (unlikely(smax > srcbos)) {
-            wmem_set((wmem_type *)dest, (uint32_t)dlen, 0);
+            wmem_set((wmem_type *)dest, dlen, 0);
             MEMORY_BARRIER;
             invoke_safe_mem_constraint_handler("wmemcpy_s: slen exceeds src",
                                                (void *)src, EOVERFLOW);
@@ -152,7 +152,7 @@ EXPORT errno_t _wmemcpy_s_chk(wchar_t *dest, rsize_t dlen, const wchar_t *src,
 
     /* overlap is disallowed, but allow dest==src */
     if (unlikely(CHK_OVRLP_BUTSAME(dest, dlen, src, count))) {
-        wmem_set((wmem_type *)dest, (uint32_t)dlen, 0);
+        wmem_set((wmem_type *)dest, dlen, 0);
         MEMORY_BARRIER;
         invoke_safe_mem_constraint_handler("wmemcpy_s: overlap undefined",
                                            (void *)dest, ESOVRLP);
@@ -162,7 +162,7 @@ EXPORT errno_t _wmemcpy_s_chk(wchar_t *dest, rsize_t dlen, const wchar_t *src,
     /*
      * now perform the copy
      */
-    wmem_move((wmem_type *)dest, (wmem_type *)src, (uint32_t)count);
+    wmem_move((wmem_type *)dest, (wmem_type *)src, count);
 
     return (RCNEGATE(EOK));
 }
@@ -173,13 +173,13 @@ EXPORT errno_t _wmemcpy_s_uchk(wchar_t *restrict dest, rsize_t dlen,
                                const wchar_t *restrict src, rsize_t count) {
     /* overlap is disallowed, but allow dest==src */
     if (unlikely(CHK_OVRLP_BUTSAME(dest, dlen, src, count))) {
-        wmem_set((wmem_type *)dest, (uint32_t)dlen, 0);
+        wmem_set((wmem_type *)dest, dlen, 0);
         MEMORY_BARRIER;
         invoke_safe_mem_constraint_handler("wmemcpy_s: overlap undefined",
                                            (void *)dest, ESOVRLP);
         return (RCNEGATE(ESOVRLP));
     }
-    wmem_move((wmem_type *)dest, (wmem_type *)src, (uint32_t)count);
+    wmem_move((wmem_type *)dest, (wmem_type *)src, count);
     return (RCNEGATE(EOK));
 }
 #endif
