@@ -68,11 +68,12 @@ static int u8_compare_right(char const *a, char const *b, size_t max,
        both numbers to know that they have the same magnitude, so we
        remember it in BIAS. */
     for (; max; a++, b++, max--) {
-        if (!isdigit((int)*a) && !isdigit((int)*b))
+        if (!isdigit((int)(unsigned char)*a) &&
+            !isdigit((int)(unsigned char)*b))
             return bias;
-        if (!isdigit((int)*a))
+        if (!isdigit((int)(unsigned char)*a))
             return -1;
-        if (!isdigit((int)*b))
+        if (!isdigit((int)(unsigned char)*b))
             return +1;
         if (*a < *b) {
             if (!bias)
@@ -95,11 +96,12 @@ static int u8_compare_left(char const *a, char const *b, size_t max,
     /* Compare two left-aligned numbers: the first to have a
        different value wins. */
     for (; max; a++, b++, max--) {
-        if (!isdigit((int)*a) && !isdigit((int)*b))
+        if (!isdigit((int)(unsigned char)*a) &&
+            !isdigit((int)(unsigned char)*b))
             return 0;
-        if (!isdigit((int)*a))
+        if (!isdigit((int)(unsigned char)*a))
             return -1;
-        if (!isdigit((int)*b))
+        if (!isdigit((int)(unsigned char)*b))
             return +1;
         if (*a < *b)
             return -1;

@@ -280,6 +280,25 @@ int test_u8natcmp_s(void) {
         free(hp);
     }
 
+    /* utf-8 bytes >= 0x80 after a digit run are no digits */
+    strcpy((char *)str1, "1\xC3\xA9");
+    strcpy((char *)str2, "1\xC3\xA9");
+    rc = u8natcmp_s(str1, LEN, str2, &result);
+    ERR(EOK)
+    if (result != 0) {
+        debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__, __LINE__,
+                     result);
+        errs++;
+    }
+    strcpy((char *)str2, "12\xC3\xA9");
+    rc = u8natcmp_s(str1, LEN, str2, &result);
+    ERR(EOK)
+    if (result >= 0) {
+        debug_printf("%s %u  result=%d, expected <0\n", __FUNCTION__, __LINE__,
+                     result);
+        errs++;
+    }
+
     /* exact-size dest without a null: dmax ends the comparison also within
        digit runs and whitespace */
     {
