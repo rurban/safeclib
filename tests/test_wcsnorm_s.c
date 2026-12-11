@@ -190,6 +190,15 @@ int test_wcsnorm_s(void) {
     INDCMP(!= 2);
 #endif
 
+    /* exact fit: the result fills dest */
+    {
+        wchar_t d5[5];
+        rc = wcsnorm_s(d5, 5, L"\x1f82", WCSNORM_NFD, &ind);
+        ERR(EOK)
+        WEXPSTR(d5, L"\x3b1\x313\x300\x345");
+        INDCMP(!= 4);
+    }
+
     /*--------------------------------------------------*/
 
     wcscpy(str, L"A"

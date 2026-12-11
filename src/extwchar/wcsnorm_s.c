@@ -1271,7 +1271,8 @@ EXPORT errno_t _wcsnorm_s_chk(wchar_t *restrict dest, rsize_t dmax,
         }
     }
 
-    rc = _wcsnorm_reorder_s_chk(tmp_ptr, len + 2, dest, len, destbos);
+    /* tmp is not dest: the BOS of dest does not apply */
+    rc = _wcsnorm_reorder_s_chk(tmp_ptr, len + 1, dest, len, BOS_UNKNOWN);
     if (unlikely(rc)) {
         if (tmp)
             free(tmp);
