@@ -828,6 +828,26 @@ static size_t safec_etoa(out_fct_type out, const char *funcname, char *buffer,
 #endif // PRINTF_SUPPORT_EXPONENTIAL
 #endif // PRINTF_SUPPORT_FLOAT
 
+// internal test for a %n conversion in any form, with flags, width,
+// precision or length modifiers
+static bool safec_fmt_has_n(const char *format) {
+    while (*format) {
+        if (*format++ != '%')
+            continue;
+        while (safec_is_digit(*format) || *format == '-' || *format == '+' ||
+               *format == ' ' || *format == '#' || *format == '*' ||
+               *format == '.' || *format == 'l' || *format == 'L' ||
+               *format == 'h' || *format == 't' || *format == 'j' ||
+               *format == 'z')
+            format++;
+        if (*format == 'n')
+            return true;
+        if (*format)
+            format++;
+    }
+    return false;
+}
+
 // internal vsnprintf, extended for _s.
 // already checked in the caller
 // mingw has a _vsnprintf_s(char *_DstBuf,size_t _DstSize,size_t _MaxCount,const
@@ -837,6 +857,14 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
     size_t idx = 0U;
     unsigned int flags, width, precision, n;
     int rc = 0;
+
+    // catch %n early, before it outputs anything
+    if (unlikely(safec_fmt_has_n(format))) {
+        char msg[80];
+        snprintf(msg, sizeof msg, "%s: illegal %%n", funcname);
+        invoke_safe_str_constraint_handler(msg, NULL, EINVAL);
+        return -(EINVAL);
+    }
 
     while (*format) {
         if ((long)idx < 0)
@@ -1360,12 +1388,6 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             format++;
             break;
 
-        case 'n': {
-            char msg[80];
-            snprintf(msg, sizeof msg, "%s: illegal %%n", funcname);
-            invoke_safe_str_constraint_handler(msg, NULL, EINVAL);
-            return -1;
-        }
         default:
             // illegal % format-specifier
 #ifndef ENABLE_ILLEGAL_FORMATSPECIFIER
@@ -1463,7 +1485,6 @@ EXPORT int _vsnprintf_s_chk(char *restrict dest, rsize_t dmax,
                             va_list ap)
 #endif
 {
-    const char *p;
     int ret;
 
     if (unlikely(dest == NULL)) {
@@ -1493,15 +1514,6 @@ EXPORT int _vsnprintf_s_chk(char *restrict dest, rsize_t dmax,
         handle_error(dest, dmax, "vsnprintf_s: fmt is null", ESNULLP);
         return -ESNULLP;
     }
-    // catch %n early, before it outputs anything
-    if (unlikely((p = strnstr(fmt, "%n", RSIZE_MAX_STR)))) {
-        /* at the beginning or if inside, not %%n */
-        if ((p - fmt == 0) || *(p - 1) != '%') {
-            handle_error(dest, dmax, "vsnprintf_s: illegal %n", EINVAL);
-            return -(EINVAL);
-        }
-    }
-
     errno = 0;
     ret =
         safec_vsnprintf_s(safec_out_buffer, "vsnprintf_s", dest, dmax, fmt, ap);
