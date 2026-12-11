@@ -371,6 +371,34 @@ int test_wcsrtombs_s(void) {
                 errs++;
             }
         }
+
+        /* partial overlap: *srcp starts in dest, or runs into dest */
+        {
+            static wchar_t wbuf[16];
+            wchar_t *volatile wp = wbuf;
+            wmemset(wbuf, 0, 16);
+            wcscpy(wp + 1, L"abcdefg");
+            CLRPS;
+            rc = wcsrtombs_s(&ind, (char *)wp, 16, (cs = wp + 1, &cs), 15,
+                             &ps);
+            ERR(ESOVRLP);
+            wcscpy(wp, L"abcdefg");
+            rc = wcsrtombs_s(&ind, (char *)(wp + 2), 16, (cs = wp, &cs), 15,
+                             &ps);
+            ERR(ESOVRLP);
+            /* but *srcp ends before dest */
+            wmemset(wbuf, 0, 16);
+            wcscpy(wp, L"a");
+            rc = wcsrtombs_s(&ind, (char *)(wp + 2), 16, (cs = wp, &cs), 15,
+                             &ps);
+            ERR(EOK);
+            INDCMP(!= 1);
+            if (strcmp((char *)&wbuf[2], "a")) {
+                debug_printf("%s %u  Error\n", __FUNCTION__, __LINE__);
+                errs++;
+            }
+            CLRPS;
+        }
         free(hp);
     }
 

@@ -175,9 +175,19 @@ EXPORT errno_t _mbsrtowcs_s_chk(size_t *restrict retvalp,
         }
         return RCNEGATE(ESNULLP);
     }
-    if (unlikely((char *)dest == (char *)srcp ||
-                 (char *)dest == (char *)*srcp)) {
+    if (unlikely((char *)dest == (char *)srcp)) {
         return RCNEGATE(ESOVRLP);
+    }
+    if (dest) {
+        const uintptr_t d = (uintptr_t)dest;
+        const uintptr_t s = (uintptr_t)*srcp;
+        /* *srcp starts in dest, or is read up to dest */
+        if (unlikely(
+                (s >= d && s - d < dmax * sizeof(wchar_t)) ||
+                (s < d && d - s < (len < dmax ? len : dmax) * MB_CUR_MAX &&
+                 !memchr(*srcp, 0, d - s)))) {
+            return RCNEGATE(ESOVRLP);
+        }
     }
 
     /* hold base of dest in case src was not copied */

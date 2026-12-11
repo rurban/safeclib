@@ -276,6 +276,28 @@ int test_mbstowcs_s(void) {
             WCHECK_SLACK(hp, 8);
             free(lsrc);
         }
+
+        /* partial overlap: src starts in dest, or runs into dest */
+        {
+            static wchar_t wbuf[16];
+            wchar_t *volatile wp = wbuf;
+            memset(wbuf, 0, sizeof(wbuf));
+            strcpy((char *)(wp + 1), "abcdefg");
+            rc = mbstowcs_s(&ind, wp, 16, (cs = (char *)(wp + 1), cs), 15);
+            ERR(ESOVRLP);
+            strcpy((char *)wp, "abcdefghijkl");
+            rc = mbstowcs_s(&ind, wp + 2, 14, (cs = (char *)wp, cs), 13);
+            ERR(ESOVRLP);
+            /* but src ends before dest */
+            strcpy((char *)wp, "abc");
+            rc = mbstowcs_s(&ind, wp + 2, 14, (cs = (char *)wp, cs), 13);
+            ERR(EOK);
+            INDCMP(!= 3);
+            if (wcscmp(&wbuf[2], L"abc")) {
+                debug_printf("%s %u  Error\n", __FUNCTION__, __LINE__);
+                errs++;
+            }
+        }
         free(hp);
     }
 
