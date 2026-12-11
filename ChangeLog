@@ -45,6 +45,10 @@ Changes in 3.17
 	  failure. ctime_s, gmtime_s, localtime_s: fix the year 10000 limit
 	  (was 11900, and 2038 with cmake). thrd_set_*_constraint_handler_s(NULL)
 	  falls back to the global handler.
+	- fopen_s, freopen_s: files created with a 'w' or 'a' mode without the
+	  leading 'u' get owner-only permissions (0600), as in K.3.5.2.1p7,
+	  via open(2) + fdopen. New probes for fcntl.h, sys/stat.h and fdopen.
+	  Not on Windows; exclusive access is not supported on POSIX.
 	- cmake: fix -DENABLE_UNSAFE=ON (tmpnam_s.c path), define SIZEOF_TIME_T.
 
 Changes in 3.16

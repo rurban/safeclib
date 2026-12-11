@@ -34,6 +34,7 @@
 #include "safe_lib.h"
 #else
 #include "safeclib_private.h"
+#include "io/safec_fopen.h"
 #endif
 
 /* conflicting API. HAVE_MINGW64/HAVE_MINGW32 scope this to mingw regardless
@@ -59,11 +60,15 @@
  * @param[out] streamptr pointer to a FILE stream that will be updated by this
  *                       function call
  * @param[in]  filename
- * @param[in]  mode      as in fopen. The leading 'u' of the Annex K "uw"
- *                       and "ua" modes (default file permissions) is
- *                       accepted. Without it the file is still created with
- *                       the default permissions, not with exclusive access
- *                       and owner-only permissions as in K.3.5.2.1.
+ * @param[in]  mode      as in fopen, optionally with a leading 'u' before a
+ *                       'w' or 'a' mode.
+ *                       Without the 'u', a file created by a 'w' or 'a' mode
+ *                       gets owner-only permissions (0600, further reduced by
+ *                       the umask), as in K.3.5.2.1p7. With the 'u' it gets
+ *                       the default permissions, as with fopen.
+ *                       Existing files keep their permissions. Exclusive
+ *                       (non-shared) access is not supported on POSIX, and
+ *                       the owner-only permissions not on Windows.
  *
  * @pre Neither streamptr, filename nor mode shall be a null pointer.
  *
@@ -108,11 +113,27 @@ EXPORT errno_t fopen_s(FILE *restrict *restrict streamptr,
         return ESNULLP;
     }
 
-    if (mode[0] == 'u' && (mode[1] == 'w' || mode[1] == 'a'))
-        mode++;
-
     errno = 0;
-    *streamptr = fopen(filename, mode);
+    if (mode[0] == 'u' && (mode[1] == 'w' || mode[1] == 'a')) {
+        mode++;
+        *streamptr = fopen(filename, mode);
+    } else {
+#ifdef SAFEC_PRIVATE_CREATE
+        const int flags = safec_create_oflags(mode);
+        if (flags >= 0) {
+            const int fd = open(filename, flags, SAFEC_PRIVATE_PERM);
+            if (fd >= 0) {
+                *streamptr = fdopen(fd, mode);
+                if (unlikely(*streamptr == NULL)) {
+                    const int err = errno;
+                    close(fd);
+                    errno = err;
+                }
+            }
+        } else
+#endif
+            *streamptr = fopen(filename, mode);
+    }
 
     if (unlikely(*streamptr == NULL)) {
         char errstr[128];
