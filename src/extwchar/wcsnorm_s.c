@@ -418,7 +418,8 @@ static uint32_t _composite_cp(uint32_t cp, uint32_t cp2) {
         return 0;
     }
 
-    if (unlikely(_UNICODE_MAX < cp || _UNICODE_MAX < cp2)) { /* only 17 planes */
+    if (unlikely(_UNICODE_MAX < cp ||
+                 _UNICODE_MAX < cp2)) { /* only 17 planes */
         return 0;
     }
     if (Hangul_IsL(cp) && Hangul_IsV(cp2)) {
