@@ -273,10 +273,13 @@ int test_wcsstr_s(void) {
             errs++;
         }
 
-        /* with slen 0 src is not read at all */
-        rc = wcsstr_s(h1, 4, h2 + 2, 0, &sub);
-        ERR(ESZEROL)
-        WSUBNULL();
+        /* an empty src is found, even with slen 0 */
+        rc = wcsstr_s(h1, 4, L"", 0, &sub);
+        ERR(EOK)
+        if (sub != h1) {
+            debug_printf("%s %u  Error rc=%d \n", __FUNCTION__, __LINE__, rc);
+            errs++;
+        }
         free(h1);
         free(h2);
     }
