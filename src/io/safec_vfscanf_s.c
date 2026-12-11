@@ -498,6 +498,8 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
         case 'i':
             base = 0;
         int_common:
+            if (size == SIZE_L) /* long double only */
+                goto fmt_fail;
             x = safec_intscan(&cur, (unsigned)base, 0, ULLONG_MAX);
             if (!shcnt(sf))
                 goto match_fail;

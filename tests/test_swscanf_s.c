@@ -117,7 +117,8 @@ static int test_wscan_core(void) {
     rc = swscanf_s(L"1 \t 2 ", L"%d  %d", &a, &b); /* whitespace run in fmt */
     WCKRC(2) WCKINT(b, 2) a = 77;
     rc = swscanf_s(L"12", L"%Ld", &a); /* size not valid for integers */
-    WCKRC(1)
+    WCKRC(-1)
+    WCKINT(a, 77)
 
     /* size modifiers */
     sc = 0;
@@ -295,6 +296,13 @@ static int test_wscan_core(void) {
     rc = swscanf_s(L"hello world", L"%3s", buf, (rsize_t)sizeof(buf));
     WCKRC(1)
     EXPSTR(buf, "hel")
+    buf[0] = 'z';
+    rc = swscanf_s(L"hello world", L"%hs", buf, (rsize_t)sizeof(buf));
+    WCKRC(1)
+    EXPSTR(buf, "hello")
+    rc = swscanf_s(L"hello world", L"%2hc", buf, (rsize_t)sizeof(buf));
+    WCKRC(1)
+    WCKINT(buf[1], 'e')
     rc = swscanf_s(L"one two", L"%s %s", buf, (rsize_t)sizeof(buf), buf2,
                    (rsize_t)sizeof(buf2));
     WCKRC(2)
