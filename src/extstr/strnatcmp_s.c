@@ -81,11 +81,11 @@ static int compare_right(char const *a, char const *b, size_t max) {
        both numbers to know that they have the same magnitude, so we
        remember it in BIAS. */
     for (; max; a++, b++, max--) {
-        if (!isdigit((int)*a) && !isdigit((int)*b))
+        if (!isdigit((unsigned char)*a) && !isdigit((unsigned char)*b))
             return bias;
-        if (!isdigit((int)*a))
+        if (!isdigit((unsigned char)*a))
             return -1;
-        if (!isdigit((int)*b))
+        if (!isdigit((unsigned char)*b))
             return +1;
         if (*a < *b) {
             if (!bias)
@@ -105,11 +105,11 @@ static int compare_left(char const *a, char const *b, size_t max) {
     /* Compare two left-aligned numbers: the first to have a
        different value wins. */
     for (; max; a++, b++, max--) {
-        if (!isdigit((int)*a) && !isdigit((int)*b))
+        if (!isdigit((unsigned char)*a) && !isdigit((unsigned char)*b))
             return 0;
-        if (!isdigit((int)*a))
+        if (!isdigit((unsigned char)*a))
             return -1;
-        if (!isdigit((int)*b))
+        if (!isdigit((unsigned char)*b))
             return +1;
         if (*a < *b)
             return -1;
@@ -164,14 +164,14 @@ EXPORT errno_t _strnatcmp_s_uchk(const char *dest, rsize_t dmax,
         cb = src[bi];
 
         /* skip over leading spaces or zeros */
-        while (isspace((int)ca)) {
+        while (isspace((unsigned char)ca)) {
             if (unlikely(++ai >= dmax)) {
                 goto dest_unterm;
             }
             ca = dest[ai];
         }
 
-        while (isspace((int)cb)) {
+        while (isspace((unsigned char)cb)) {
             if (unlikely(++bi >= srcbos)) {
                 goto src_unterm;
             }
@@ -179,7 +179,7 @@ EXPORT errno_t _strnatcmp_s_uchk(const char *dest, rsize_t dmax,
         }
 
         /* process run of digits */
-        if (isdigit((int)ca) && isdigit((int)cb)) {
+        if (isdigit((unsigned char)ca) && isdigit((unsigned char)cb)) {
             const size_t amax = dmax - ai;
             const size_t bmax = srcbos - bi;
             const size_t max = amax < bmax ? amax : bmax;
@@ -212,8 +212,8 @@ EXPORT errno_t _strnatcmp_s_uchk(const char *dest, rsize_t dmax,
         }
 
         if (fold_case) {
-            ca = toupper((int)ca);
-            cb = toupper((int)cb);
+            ca = (char)toupper((unsigned char)ca);
+            cb = (char)toupper((unsigned char)cb);
         }
 
         if (ca < cb) {
