@@ -171,6 +171,10 @@ static int _decomp_canonical_s(wchar_t *dest, rsize_t dmax, uint32_t cp) {
                 sizeof(UNWIF_canon_exc[0]), _bsearch_exc);
             if (e) {
                 size_t l = wcslen(e->v);
+                if (unlikely(dmax <= l)) {
+                    *dest = 0;
+                    return -(ESNOSPC);
+                }
                 memcpy(dest, e->v, (l + 1) * sizeof(wchar_t)); /* incl \0 */
                 return (int)l;
             }
