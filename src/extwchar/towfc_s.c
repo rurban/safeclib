@@ -818,6 +818,7 @@ EXPORT int _towfc_s_uchk(wchar_t *dest, const uint32_t src) {
     }
 
     /* fc exceptions: not towlower, for c == 1 */
-    return _towfc_single(dest, src);
+    i = _towfc_single(dest, src);
+    return i < 0 ? -(ESNOTFND) : i;
 }
 #endif
