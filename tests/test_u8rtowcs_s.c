@@ -98,6 +98,38 @@ int test_u8rtowcs_s(void) {
     }
 #endif
 
+    /* null *srcp in the count mode, with dest = NULL. And with a dest, which
+       is cleared only when dmax is valid */
+    rc = memset_s(&ps, sizeof(ps), 0, sizeof(ps));
+    ERR(EOK) {
+        wchar_t *volatile vnd = NULL;
+        const char8_t *volatile vns = NULL;
+        static volatile size_t vz = 0;
+        const char8_t *p = vns;
+
+        n = 99;
+        rc = u8rtowcs_s(&n, vnd, 8, &p, 8, &ps);
+        ERR(ESNULLP)
+        if (n != 0) {
+            debug_printf("%s %u  n=%zu, expected 0\n", __FUNCTION__, __LINE__,
+                         n);
+            errs++;
+        }
+
+        wdest[0] = L'x';
+        rc = u8rtowcs_s(&n, wdest, vz, &p, vz, &ps);
+        ERR(ESZEROL)
+        if (wdest[0] != L'x') {
+            debug_printf("%s %u  dest written with dmax 0\n", __FUNCTION__,
+                         __LINE__);
+            errs++;
+        }
+
+        rc = u8rtowcs_s(&n, wdest, LEN, &p, 8, &ps);
+        ERR(ESNULLP)
+        WEXPNULL(wdest)
+    }
+
     /*--------------------------------------------------*/
 
     /*--------------------------------------------------*/
