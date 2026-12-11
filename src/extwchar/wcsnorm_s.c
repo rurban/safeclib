@@ -530,19 +530,24 @@ EXPORT errno_t _wcsnorm_decompose_s_chk(wchar_t *restrict dest, rsize_t dmax,
     if (lenp)
         *lenp = 0;
     CHK_DEST_NULL("wcsnorm_s")
+    if (unlikely(dmax == 0)) {
+        invoke_safe_str_constraint_handler("wcsnorm_s: "
+                                           "dmax is 0",
+                                           dest, ESZEROL);
+        return RCNEGATE(ESZEROL);
+    }
+    if (unlikely(dmax > RSIZE_MAX_WSTR)) {
+        invoke_safe_str_constraint_handler("wcsnorm_s: "
+                                           "dmax exceeds max",
+                                           dest, ESLEMAX);
+        return RCNEGATE(ESLEMAX);
+    }
     if (unlikely(src == NULL)) {
         invoke_safe_str_constraint_handler("wcsnorm_s: "
                                            "src is null",
                                            dest, ESNULLP);
         *dest = 0;
         return RCNEGATE(ESNULLP);
-    }
-    if (unlikely(dmax == 0)) {
-        invoke_safe_str_constraint_handler("wcsnorm_s: "
-                                           "dmax is 0",
-                                           dest, ESZEROL);
-        *dest = 0;
-        return RCNEGATE(ESZEROL);
     }
     if (unlikely(dmax < 5)) {
         invoke_safe_str_constraint_handler("wcsnorm_s: "
@@ -552,13 +557,6 @@ EXPORT errno_t _wcsnorm_decompose_s_chk(wchar_t *restrict dest, rsize_t dmax,
         return RCNEGATE(ESLEMIN);
     }
 
-    if (unlikely(dmax > RSIZE_MAX_WSTR)) {
-        invoke_safe_str_constraint_handler("wcsnorm_s: "
-                                           "dmax exceeds max",
-                                           dest, ESLEMAX);
-        *dest = 0;
-        return RCNEGATE(ESLEMAX);
-    }
     if (destbos == BOS_UNKNOWN) {
         BND_CHK_PTR_BOUNDS(dest, dmax * sizeof(wchar_t));
     } else {

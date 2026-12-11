@@ -62,17 +62,18 @@ int test_wcsnorm_s(void) {
     ERR(ESNULLP);
     WEXPSTR(str, L"\0");
 
+    wcscpy(str, L"A");
     EXPECT_BOS("empty dest or dmax")
     rc = wcsnorm_s(str, 0, L"test", WCSNORM_NFD, &ind);
     ERR(ESZEROL)
     INDZERO();
-    WEXPSTR(str, L"\0");
+    WEXPSTR(str, L"A"); /* untouched */
 
     ind = 4;
     EXPECT_BOS("dest overflow")
     rc = wcsnorm_s(str, RSIZE_MAX_WSTR + 1, L"test", WCSNORM_NFD, &ind);
     ERR(ESLEMAX);
-    WEXPSTR(str, L"\0");
+    WEXPSTR(str, L"A"); /* untouched */
     INDCMP(!= 0)
 
     if (_BOS_KNOWN(str)) {
