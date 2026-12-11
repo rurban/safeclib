@@ -174,19 +174,72 @@ int test_u8tok_s(void) {
     }
 
     /*--------------------------------------------------*/
-    /* unterminated dest: dmax ends while skipping delimiters */
+    /* dest[dmax] is never accessed: the string ends at dmax at the latest,
+       while skipping delimiters */
 
     strcpy((char *)str1, ",,,,,,");
     dmax = 2;
+    errno = 0;
     tok = u8tok_s(str1, &dmax, (char8_t *)",", &ptr);
-    TOKERR(ESUNTERM)
+    TOKERR(0)
+    if (dmax != 0) {
+        debug_printf("%s %u  dmax=%u, expected 0\n", __FUNCTION__, __LINE__,
+                     (unsigned)dmax);
+        errs++;
+    }
 
-    /* unterminated dest: dmax ends inside the token */
+    /* or inside the token, which is returned unmodified */
 
     strcpy((char *)str1, "abcdef,");
     dmax = 3;
+    errno = 0;
     tok = u8tok_s(str1, &dmax, (char8_t *)",", &ptr);
-    TOKERR(ESUNTERM)
+    if (tok != str1 || errno != 0 || dmax != 0 ||
+        strcmp((char *)str1, "abcdef,")) {
+        debug_printf("%s %u  tok=%p errno=%d dmax=%u\n", __FUNCTION__,
+                     __LINE__, (void *)tok, errno, (unsigned)dmax);
+        errs++;
+    }
+
+    /* exact-size buffers without a NUL: no access at dest[dmax] */
+    {
+        static volatile size_t usize = 4;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        if (ubuf) {
+            memcpy(ubuf, "abcd", 4);
+            dmax = usize;
+            errno = 0;
+            tok = u8tok_s(ubuf, &dmax, (char8_t *)",", &ptr);
+            if (tok != ubuf || errno != 0 || dmax != 0 ||
+                memcmp(ubuf, "abcd", 4)) {
+                debug_printf("%s %u  tok=%p errno=%d dmax=%u\n", __FUNCTION__,
+                             __LINE__, (void *)tok, errno, (unsigned)dmax);
+                errs++;
+            }
+            memcpy(ubuf, ",,,,", 4);
+            dmax = usize;
+            errno = 0;
+            tok = u8tok_s(ubuf, &dmax, (char8_t *)",", &ptr);
+            TOKERR(0)
+            free(ubuf);
+        }
+    }
+
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    /* dmax is the known size of dest, and dest has no NUL */
+    {
+        char8_t str4[4];
+        memcpy(str4, "abcd", 4);
+        dmax = 4;
+        tok = u8tok_s(str4, &dmax, (char8_t *)",", &ptr);
+        TOKERR(ESUNTERM)
+        if (ptr != NULL || dmax != 0 || memcmp(str4, "abcd", 4)) {
+            debug_printf("%s %u  ptr=%p dmax=%u\n", __FUNCTION__, __LINE__,
+                         (void *)ptr, (unsigned)dmax);
+            errs++;
+        }
+    }
+#endif
 
     /*--------------------------------------------------*/
     /* unterminated (too long) delim: found while looking for the token
