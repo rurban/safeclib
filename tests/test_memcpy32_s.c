@@ -229,7 +229,7 @@ int main(void) {
             uint32_t xsmall[8] = {1, 2, 3, 4, 5, 6, 7, 8};
             xhp[0] = xhp[63] = 0x7E;
             rc = memcpy32_s(xhp, xhsz, xsmall, xvn);
-            ERR(ESLEMAX); /* and cleared */
+            ERR(EOVERFLOW); /* and cleared */
             if (xhp[0] != 0 || xhp[63] != 0) {
                 debug_printf("%s %u  not cleared\n", __FUNCTION__, __LINE__);
                 errs++;

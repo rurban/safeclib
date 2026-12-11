@@ -97,7 +97,7 @@ EXPORT errno_t _memcpy32_s_chk(uint32_t *dest, rsize_t dmax,
     CHK_DEST_MEM_NULL("memcpy32_s")
     CHK_DMAX_MEM_ZERO("memcpy32_s")
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MEM_MAX("memcpy16_s", RSIZE_MAX_MEM)
+        CHK_DMAX_MEM_MAX("memcpy32_s", RSIZE_MAX_MEM)
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
         CHK_DEST_MEM_OVR("memcpy32_s", destbos)
@@ -117,8 +117,9 @@ EXPORT errno_t _memcpy32_s_chk(uint32_t *dest, rsize_t dmax,
     if (srcbos == BOS_UNKNOWN) {
         BND_CHK_PTR_BOUNDS(src, smax);
     } else if (unlikely(smax > srcbos)) {
-        handle_mem_error(dest, dmax, "memcmp32_s: slen exceeds src", ESLEMAX);
-        return (RCNEGATE(ESLEMAX));
+        handle_mem_error(dest, dmax, "memcpy32_s: slen exceeds src",
+                         EOVERFLOW);
+        return (RCNEGATE(EOVERFLOW));
     }
 
     /* overlap is disallowed, but allow dest==src */
