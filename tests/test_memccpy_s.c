@@ -27,7 +27,8 @@ static int hcalls;
 static void count_handler(const char *msg, void *ptr, errno_t error) {
     (void)msg;
     (void)ptr;
-    (void)error;
+    if (error == ESLEWRNG) /* --enable-warn-dmax: dmax != size */
+        return;
     hcalls++;
 }
 #endif

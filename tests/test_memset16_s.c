@@ -17,7 +17,8 @@ static int hcalls;
 static uint16_t hseen;
 static void seen_handler(const char *msg, void *ptr, errno_t error) {
     (void)msg;
-    (void)error;
+    if (error == ESLEWRNG) /* --enable-warn-dmax: dmax != size */
+        return;
     hcalls++;
     hseen = ((uint16_t *)ptr)[3];
 }
