@@ -111,7 +111,6 @@ EXPORT errno_t _u8towcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
 
     CHK_SRC_NULL("u8towcs_s", retvalp)
     *retvalp = 0;
-    CHK_SRCW_NULL_CLEAR("u8towcs_s", src)
 
     if (dest) {
         size_t destsz;
@@ -133,11 +132,17 @@ EXPORT errno_t _u8towcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
         } else {
             CHK_DESTW_OVR_CLEAR("u8towcs_s", destsz, destbos)
         }
+        if (unlikely(src == NULL)) {
+            handle_werror(dest, dmax, "u8towcs_s: src is null", ESNULLP);
+            return RCNEGATE(ESNULLP);
+        }
         if (unlikely((const char8_t *)dest == src)) {
             handle_werror(dest, dmax, "u8towcs_s: dest overlapping objects",
                           ESOVRLP);
             return RCNEGATE(ESOVRLP);
         }
+    } else {
+        CHK_SRC_NULL("u8towcs_s", src)
     }
 
     orig_dest = dest;

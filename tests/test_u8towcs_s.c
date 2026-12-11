@@ -72,6 +72,36 @@ int test_u8towcs_s(void) {
     ERR(ESNULLP)
 #endif
 
+    /* null src in the count mode, with dest = NULL. And with a dest, which
+       is cleared only when dmax is valid */
+    {
+        wchar_t *volatile vnd = NULL;
+        const char8_t *volatile vns = NULL;
+        static volatile size_t vz = 0;
+
+        n = 99;
+        rc = u8towcs_s(&n, vnd, 8, vns, 8);
+        ERR(ESNULLP)
+        if (n != 0) {
+            debug_printf("%s %u  n=%zu, expected 0\n", __FUNCTION__, __LINE__,
+                         n);
+            errs++;
+        }
+
+        wdest[0] = L'x';
+        rc = u8towcs_s(&n, wdest, vz, vns, 8);
+        ERR(ESZEROL)
+        if (wdest[0] != L'x') {
+            debug_printf("%s %u  dest written with dmax 0\n", __FUNCTION__,
+                         __LINE__);
+            errs++;
+        }
+
+        rc = u8towcs_s(&n, wdest, LEN, vns, 8);
+        ERR(ESNULLP)
+        WEXPNULL(wdest)
+    }
+
     /*--------------------------------------------------*/
     /* dest too small (dmax leaves no room) */
 
