@@ -111,6 +111,9 @@ int test_wcsncpy_s(void) {
     rc = wcsncpy_s(str1, 5, str2, 0);
     ERR(EOK);
     WEXPSTR(str1, L"");
+    if (!use_msvcrt) {
+        WCHECK_SLACK_FILLED(str1, 5);
+    }
 
     wcscpy(str1, L"a");
     rc = wcsncpy_s(str1, 1, str2, 0);
@@ -292,6 +295,10 @@ int test_wcsncpy_s(void) {
             return errs + 1;
         wcscpy(hp, L"abc");
         rc = wcsncpy_s(hp, RSIZE_MAX_WSTR + 1, L"xy", 2);
+        ERR(ESLEMAX)
+        WEXPSTR(hp, L"abc")
+        /* also with slen 0 */
+        rc = wcsncpy_s(hp, RSIZE_MAX_WSTR + 1, L"xy", 0);
         ERR(ESLEMAX)
         WEXPSTR(hp, L"abc")
 
