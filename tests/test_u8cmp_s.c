@@ -134,13 +134,39 @@ int test_u8cmp_s(void) {
 
     /*--------------------------------------------------*/
 
-    /* codepoint beyond U+10FFFF in dest or src is rejected by normalization */
+    /* codepoint beyond U+10FFFF in dest or src is illegal utf-8 */
     strcpy((char *)str1, "a\xF4\x90\x80\x80");
     strcpy((char *)str2, "a");
     rc = u8cmp_s(str1, LEN, str2, &result);
-    ERR(ESLEMAX)
+    ERR(EILSEQ)
     rc = u8cmp_s(str2, LEN, str1, &result);
-    ERR(ESLEMAX)
+    ERR(EILSEQ)
+
+    /* a stray continuation byte does not end the string */
+    strcpy((char *)str1, "admin\x80" "evil");
+    strcpy((char *)str2, "admin");
+    rc = u8cmp_s(str1, LEN, str2, &result);
+    ERR(EILSEQ)
+    rc = u8cmp_s(str2, LEN, str1, &result);
+    ERR(EILSEQ)
+
+    /* truncated trailing sequence: must not decode over the terminator */
+    {
+        static volatile size_t tsize = 5;
+        char8_t *tbuf = (char8_t *)malloc(tsize);
+        if (tbuf) {
+            memcpy(tbuf, "caf\xE9", 5);
+            strcpy((char *)str2, "cafe");
+            rc = u8cmp_s(tbuf, tsize, str2, &result);
+            ERR(EILSEQ)
+            rc = u8cmp_s(str2, LEN, tbuf, &result);
+            ERR(EILSEQ)
+            memcpy(tbuf, "\xF0", 2);
+            rc = u8cmp_s(tbuf, 2, str2, &result);
+            ERR(EILSEQ)
+            free(tbuf);
+        }
+    }
 
     /*--------------------------------------------------*/
 
@@ -167,17 +193,17 @@ int test_u8cmp_s(void) {
             errs++;
         }
 
-        /* too-large codepoint after heap allocation of dest, or of src */
+        /* illegal codepoint after heap allocation of dest, or of src */
         big1[10] = (char8_t)0xF4;
         big1[11] = (char8_t)0x90;
         big1[12] = (char8_t)0x80;
         big1[13] = (char8_t)0x80;
         rc = u8cmp_s(big1, sizeof(big1), str2, &result);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
         rc = u8cmp_s(str2, LEN, big1, &result);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
         rc = u8cmp_s(big2, sizeof(big2), big1, &result);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
     }
 
     /*--------------------------------------------------*/

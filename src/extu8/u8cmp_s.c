@@ -33,6 +33,7 @@
 #include "safe_u8_lib.h"
 #else
 #include "safeclib_private.h"
+#include "u8_private.h"
 #endif
 
 /* Normalize src (NUL-terminated, up to inlen bytes) to NFC into a
@@ -101,8 +102,10 @@ static errno_t u8cmp_normalize(const char8_t *src, rsize_t inlen,
  * @retval  ESLEWRNG   when dmax != sizeof(dest) and --enable-error-dmax
  * @retval  ENOMEM     when a normalization scratch buffer could not be
  *                     allocated
+ * @retval  EILSEQ     when dest or src contains an illegal or truncated
+ *                     utf-8 sequence
  * @retval  *          any error returned by u8norm_s() while normalizing
- *                     dest or src (e.g. EILSEQ for malformed utf-8)
+ *                     dest or src
  *
  * @see
  *    u8icmp_s(), u8fccmp_s(), u8norm_s()
@@ -156,6 +159,21 @@ EXPORT errno_t _u8cmp_s_chk(const char8_t *dest, rsize_t dmax,
                                                (void *)src, ESUNTERM);
             return RCNEGATE(ESUNTERM);
         }
+    }
+
+    /* u8norm_s decodes without validating: a truncated sequence would
+       step over the terminator, a stray byte would end the string. */
+    if (unlikely(!u8_is_valid(dest, destlen))) {
+        invoke_safe_str_constraint_handler("u8cmp_s"
+                                           ": illegal UTF-8 sequence in dest",
+                                           (void *)dest, EILSEQ);
+        return RCNEGATE(EILSEQ);
+    }
+    if (unlikely(!u8_is_valid(src, srclen))) {
+        invoke_safe_str_constraint_handler("u8cmp_s"
+                                           ": illegal UTF-8 sequence in src",
+                                           (void *)src, EILSEQ);
+        return RCNEGATE(EILSEQ);
     }
 
     rc = u8cmp_normalize(dest, destlen, deststack, sizeof(deststack), &normdest,

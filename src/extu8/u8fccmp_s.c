@@ -138,7 +138,7 @@ EXPORT errno_t _u8fccmp_s_chk(const char8_t *dest, rsize_t dmax,
 {
     char8_t deststack[128], srcstack[128];
     char8_t *normdest = NULL, *normsrc = NULL;
-    rsize_t destlen;
+    rsize_t destlen, srclen;
     const char8_t *p;
     errno_t rc;
     u8fc_iter_t left, right;
@@ -161,14 +161,29 @@ EXPORT errno_t _u8fccmp_s_chk(const char8_t *dest, rsize_t dmax,
         p++;
         destlen++;
     }
+    srclen = strlen((const char *)src);
+
+    /* u8norm_s decodes without validating: a truncated sequence would
+       step over the terminator, a stray byte would end the string. */
+    if (unlikely(!u8_is_valid(dest, destlen))) {
+        invoke_safe_str_constraint_handler("u8fccmp_s"
+                                           ": illegal UTF-8 sequence in dest",
+                                           (void *)dest, EILSEQ);
+        return RCNEGATE(EILSEQ);
+    }
+    if (unlikely(!u8_is_valid(src, srclen))) {
+        invoke_safe_str_constraint_handler("u8fccmp_s"
+                                           ": illegal UTF-8 sequence in src",
+                                           (void *)src, EILSEQ);
+        return RCNEGATE(EILSEQ);
+    }
 
     rc = u8fccmp_normalize(dest, destlen, deststack, sizeof(deststack),
                            &normdest);
     if (rc != EOK)
         return RCNEGATE(rc);
 
-    rc = u8fccmp_normalize(src, strlen((const char *)src), srcstack,
-                           sizeof(srcstack), &normsrc);
+    rc = u8fccmp_normalize(src, srclen, srcstack, sizeof(srcstack), &normsrc);
     if (rc != EOK) {
         if (normdest != deststack)
             free(normdest);
