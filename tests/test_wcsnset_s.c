@@ -130,8 +130,7 @@ int main(void) {
     wcscpy(str1, L"abc");
     rc = wcsnset_s(str1, LEN, vbadwc, 2);
     ERR(ESLEMAX)
-    WEXPSTR(str1, L"abc")
-    {
+    WEXPSTR(str1, L"abc") {
         static volatile wchar_t vnegwc = (wchar_t)-1;
         rc = wcsnset_s(str1, LEN, vnegwc, 2);
         ERR(ESLEMAX)
