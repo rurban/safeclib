@@ -101,8 +101,7 @@ static inline int _is_lt_accented(uint32_t wc) {
  *                      knows the object_size statically)
  * @retval  ESLEWRNG    when dmax != size of dest and --enable-error-dmax
  * @retval  ESNOSPC     when dmax is too small for the decomposition.
- *                      *lenp is still written, to know how much space is
- *                      needed.
+ *                      *lenp is still written, the length converted so far.
  * @retval  ESNOTFND    Internal error as returned by towfc_s() for multi-char
  *                      foldings. happens only when the internal implementations
  *                      of \c iswfc() and \c towfc_s() are mismatched.
@@ -384,18 +383,19 @@ EXPORT errno_t _wcsfc_s_chk(wchar_t *restrict dest, rsize_t dmax,
             }
         }
     }
-    /* write the length even if too small,
-       so the client knows how much is needed */
-    if (lenp)
-        *lenp = orig_dmax - dmax;
     if (unlikely(dmax <= 0)) {
     too_small:
+        /* write the length even if too small */
+        if (lenp)
+            *lenp = orig_dmax - dmax;
         handle_werror(orig_dest, orig_dmax,
                       "wcsfc_s: "
                       "dmax too small",
                       ESNOSPC);
         return (ESNOSPC);
     }
+    if (lenp)
+        *lenp = orig_dmax - dmax;
 
 #ifdef SAFECLIB_STR_NULL_SLACK
     memset(dest, 0, dmax * sizeof(wchar_t));
