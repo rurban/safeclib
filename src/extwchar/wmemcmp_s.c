@@ -104,9 +104,19 @@ EXPORT errno_t _wmemcmp_s_chk(const wchar_t *dest, rsize_t dlen,
                                            (void *)dest, ESNULLP);
         return (RCNEGATE(ESNULLP));
     }
+    /* before dmax and smax, which can wrap */
+    if (unlikely(dlen > RSIZE_MAX_WMEM)) {
+        invoke_safe_mem_constraint_handler("wmemcmp_s: dmax exceeds max",
+                                           (void *)dest, ESLEMAX);
+        return (RCNEGATE(ESLEMAX));
+    }
+    if (unlikely(slen > RSIZE_MAX_WMEM)) {
+        invoke_safe_mem_constraint_handler("wmemcmp_s: slen exceeds max",
+                                           (void *)src, ESLEMAX);
+        return (RCNEGATE(ESLEMAX));
+    }
     CHK_DMAX_MEM_ZERO("wmemcmp_s")
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MEM_MAX("wmemcmp_s", RSIZE_MAX_MEM)
         BND_CHK_PTR_BOUNDS(dest, dmax);
         BND_CHK_PTR_BOUNDS(dest, smax);
     } else {
@@ -118,11 +128,6 @@ EXPORT errno_t _wmemcmp_s_chk(const wchar_t *dest, rsize_t dlen,
         return (RCNEGATE(ESZEROL));
     }
     if (srcbos == BOS_UNKNOWN) {
-        if (unlikely(slen > RSIZE_MAX_WMEM)) {
-            invoke_safe_mem_constraint_handler("wmemcmp_s: slen exceeds max",
-                                               (void *)src, ESLEMAX);
-            return (RCNEGATE(ESLEMAX));
-        }
         BND_CHK_PTR_BOUNDS(src, smax);
     } else {
         if (unlikely(smax > srcbos)) {

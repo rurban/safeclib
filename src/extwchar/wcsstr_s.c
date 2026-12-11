@@ -94,8 +94,8 @@ EXPORT errno_t _wcsstr_s_chk(wchar_t *restrict dest, rsize_t dmax,
     CHK_DEST_NULL("wcsstr_s")
     CHK_SRC_NULL("wcsstr_s", src)
     CHK_DMAX_ZERO("wcsstr_s")
+    CHK_DMAX_MAX("wcsstr_s", RSIZE_MAX_WSTR)
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MAX("wcsstr_s", RSIZE_MAX_WSTR)
         BND_CHK_PTR_BOUNDS(dest, destsz);
         BND_CHK_PTR_BOUNDS(dest, slen * sizeof(wchar_t));
     } else {

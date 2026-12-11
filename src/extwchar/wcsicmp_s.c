@@ -110,8 +110,8 @@ EXPORT errno_t _wcsicmp_s_chk(const wchar_t *restrict dest, rsize_t dmax,
                                            (void *)dest, ESZEROL);
         return RCNEGATE(ESZEROL);
     }
+    CHK_DMAX_MAX("wcsicmp_s", RSIZE_MAX_WSTR)
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MAX("wcsicmp_s", RSIZE_MAX_STR)
         BND_CHK_PTR_BOUNDS(dest, destsz);
     } else {
         CHK_DESTW_OVR("wcsicmp_s", destsz, destbos)
