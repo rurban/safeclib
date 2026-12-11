@@ -63,12 +63,9 @@ int test_fscanf_s(void) {
     ERREOF_MSVC(ESNULLP, EINVAL);
 #endif
 
-    /* TODO: should error */
-#if 0
     stuff_stream("1");
     rc = fscanf_s(stream, "%s", NULL);
-    ERREOF_MSVC(ESNULLP,EINVAL);
-#endif
+    ERREOF_MSVC(ESNULLP, EINVAL);
 
     /*--------------------------------------------------*/
 
