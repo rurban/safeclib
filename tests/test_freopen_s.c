@@ -14,6 +14,16 @@
 #endif
 
 #define TMP "tmpfreopen"
+#if defined(HAVE_SYS_STAT_H) && defined(HAVE_FCNTL_H) && \
+    defined(HAVE_FDOPEN) && !defined(_WIN32)
+#include <sys/stat.h>
+#define TEST_PERMS
+/* the permission bits of TMP, or -1 */
+static int perms(void) {
+    struct stat st;
+    return stat(TMP, &st) ? -1 : (int)(st.st_mode & 0777);
+}
+#endif
 
 #ifdef HAVE_FREOPEN_S
 #define HAVE_NATIVE 1
@@ -109,6 +119,56 @@ int test_freopen_s(void) {
     ERR(0);
     fputs("Hello 2\n", newf);
     fclose(newf);
+
+#ifdef TEST_PERMS
+    if (!use_msvcrt) {
+        const mode_t old = umask(0);
+        int p;
+        /* K.3.5.2.2: created without 'u': owner-only permissions */
+        unlink(TMP);
+        tmp = tmpfile();
+        rc = freopen_s(&newf, TMP, "w", tmp);
+        ERR(0);
+        if (rc == 0)
+            fclose(newf);
+        p = perms();
+        if (p != 0600) {
+            debug_printf("%s %u  Error perms=%o\n", __FUNCTION__, __LINE__, p);
+            errs++;
+        }
+        /* 'x' on an existing file */
+        tmp = tmpfile();
+        rc = freopen_s(&newf, TMP, "wx", tmp);
+        ERR(EEXIST);
+        /* 'x' on a new file, created exclusively by us */
+        unlink(TMP);
+        tmp = tmpfile();
+        rc = freopen_s(&newf, TMP, "w+x", tmp);
+        ERR(0);
+        if (rc == 0) {
+            fputs("Hello 3\n", newf);
+            fclose(newf);
+        }
+        p = perms();
+        if (p != 0600) {
+            debug_printf("%s %u  Error perms=%o\n", __FUNCTION__, __LINE__, p);
+            errs++;
+        }
+        /* 'u': default permissions */
+        unlink(TMP);
+        tmp = tmpfile();
+        rc = freopen_s(&newf, TMP, "ua", tmp);
+        ERR(0);
+        if (rc == 0)
+            fclose(newf);
+        p = perms();
+        if (p != 0666) {
+            debug_printf("%s %u  Error perms=%o\n", __FUNCTION__, __LINE__, p);
+            errs++;
+        }
+        umask(old);
+    }
+#endif
 
     /*--------------------------------------------------*/
 

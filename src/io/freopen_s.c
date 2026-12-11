@@ -34,6 +34,7 @@
 #include "safe_lib.h"
 #else
 #include "safeclib_private.h"
+#include "io/safec_fopen.h"
 #endif
 
 /* conflicting API. HAVE_MINGW64/HAVE_MINGW32 scope this to mingw regardless
@@ -63,7 +64,10 @@
  * @param[out] newstreamptr pointer to a FILE stream that will be updated by
  * this function call
  * @param[in]  filename     file name to associate the file stream to
- * @param[in]  mode         as in fopen_s
+ * @param[in]  mode         as in fopen_s. Without a leading 'u', a file
+ *                          created by a 'w' or 'a' mode gets owner-only
+ *                          permissions: it is created with them before it is
+ *                          reopened.
  * @param[in]  stream       the file stream to modify
  *
  * @pre Neither streamptr, stream nor mode shall be a null pointer.
@@ -88,6 +92,9 @@
 EXPORT errno_t freopen_s(FILE *restrict *restrict newstreamptr,
                          const char *restrict filename,
                          const char *restrict mode, FILE *restrict stream) {
+#ifdef SAFEC_PRIVATE_CREATE
+    char nox[64]; /* mode without 'x' */
+#endif
 
     if (unlikely(newstreamptr == NULL)) {
         invoke_safe_str_constraint_handler("freopen_s: newstreamptr is null",
@@ -110,6 +117,34 @@ EXPORT errno_t freopen_s(FILE *restrict *restrict newstreamptr,
 
     if (mode[0] == 'u' && (mode[1] == 'w' || mode[1] == 'a'))
         mode++;
+#ifdef SAFEC_PRIVATE_CREATE
+    else if (filename && safec_create_oflags(mode) >= 0) {
+        /* create a new file with owner-only permissions. freopen() then
+           opens the existing file, which keeps them */
+        const int fd =
+            open(filename, O_WRONLY | O_CREAT | O_EXCL, SAFEC_PRIVATE_PERM);
+        if (fd >= 0) {
+            close(fd);
+            if (safec_create_oflags(mode) & O_EXCL) {
+                /* we created it exclusively, so "wx" must not fail now */
+                size_t i = 0;
+                int ext = 0; /* after the ',' of a ",ccs=" extension */
+                const char *p = mode;
+                for (; *p && i < sizeof(nox) - 1; p++) {
+                    if (*p == ',')
+                        ext = 1;
+                    if (*p != 'x' || ext)
+                        nox[i++] = *p;
+                }
+                nox[i] = '\0';
+                if (*p) /* too long: let freopen create it, by default */
+                    unlink(filename);
+                else
+                    mode = nox;
+            }
+        }
+    }
+#endif
 
     errno = 0;
     *newstreamptr = freopen(filename, mode, stream);

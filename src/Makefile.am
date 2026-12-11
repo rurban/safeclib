@@ -37,7 +37,8 @@ CORE_FILES = \
 	safeclib_private.h    \
 	abort_handler_s.c     \
 	ignore_handler_s.c    \
-	io/safec_file.h
+	io/safec_file.h       \
+	io/safec_fopen.h
 if ENABLE_U8
 CORE_FILES += \
 	extu8/u8_private.h
