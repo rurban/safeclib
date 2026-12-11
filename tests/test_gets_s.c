@@ -89,14 +89,18 @@ int test_gets_s(void) {
     ERRNO(ESNOSPC);
     CHECK_SLACK(dest, 5);
 
-    sub = gets_s(dest, LEN); /* drain the rest of xxx.. */
-    SUBNN();
-    ERRNO(0);
-
-    sub = gets_s(dest, 5); /* got exactly 5: "1234\n" => "1234\0" */
-    SUBNN()
-    else EXPSTR(sub, "1234");
-    ERRNO(0);
+    /* the rest of xxx.. was discarded */
+    {
+        /* exactly dmax-1 chars + newline fit: "1234\n" => "1234\0".
+           exact-size dest: dest[dmax] must not be written */
+        char *heap = (char *)malloc(5);
+        vdmax = 5;
+        sub = gets_s(heap, vdmax);
+        SUBNN()
+        else EXPSTR(sub, "1234");
+        ERRNO(0);
+        free(heap);
+    }
 
     sub = gets_s(dest, 5); /* edge-case len==dmax-1 */
     SUBNULL();
@@ -115,13 +119,10 @@ int test_gets_s(void) {
         printf("freopen failed: %s\n", strerror(errno));
         return errs;
     }
-    sub = gets_s(dest, 3); /* "ab\0" is dmax chars, strlen == dmax-1 */
+    sub = gets_s(dest, 3); /* the line "ab\0cd" is longer than dmax-1 */
     SUBNULL();
     ERRNO(ESNOSPC);
-    sub = gets_s(dest, 10);
-    SUBNN()
-    else EXPSTR(dest, "cd");
-    ERRNO(0);
+    /* and its rest was discarded */
     sub = gets_s(dest, 10); /* EOF without newline */
     SUBNN()
     else EXPSTR(dest, "xyz");
