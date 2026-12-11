@@ -108,12 +108,9 @@ EXPORT rsize_t _wcsnlen_s_chk(const wchar_t *str, rsize_t smax, size_t strbos)
     }
 #endif
 
-    /* Dont touch past strbos. The old inlined loop stopped at
-       str[strbos / sizeof(wchar_t) - 1] for a known strbos multiple of
-       wchar_t (strbos == 0 never stopped). */
-    if (strbos != BOS_UNKNOWN && strbos && strbos % sizeof(wchar_t) == 0 &&
-        smax >= strbos / sizeof(wchar_t))
-        smax = strbos / sizeof(wchar_t) - 1;
+    /* Dont touch past strbos (strbos == 0 never stopped). */
+    if (strbos != BOS_UNKNOWN && strbos && smax > strbos / sizeof(wchar_t))
+        smax = strbos / sizeof(wchar_t);
     return _wcsnlen_s_uchk(str, smax);
 }
 
