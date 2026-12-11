@@ -35,6 +35,15 @@
 #include "safeclib_private.h"
 #endif
 
+/* is str terminated within max? */
+static int _wcs_terminated(const wchar_t *str, rsize_t max) {
+    while (max && *str) {
+        str++;
+        max--;
+    }
+    return max != 0;
+}
+
 /**
  * @def wcscoll_s(dest,dmax,src,smax,resultp)
  * @brief
@@ -83,6 +92,7 @@
  * @retval  EOVERFLOW  when dmax/smax > size of dest/src (optionally, when the
  * compiler knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
+ * @retval  ESUNTERM   when dest/src is not terminated within dmax/smax
  *
  * @see
  *    wcscmp_s(), strcoll_s(), strcasecmp_s()
@@ -132,6 +142,19 @@ EXPORT errno_t _wcscoll_s_chk(const wchar_t *restrict dest, rsize_t dmax,
         }
     }
 
+    /* wcscoll() reads up to the NUL */
+    if (unlikely(!_wcs_terminated(dest, dmax))) {
+        invoke_safe_str_constraint_handler("wcscoll_s"
+                                           ": dest unterminated",
+                                           (void *)dest, ESUNTERM);
+        return RCNEGATE(ESUNTERM);
+    }
+    if (unlikely(!_wcs_terminated(src, smax))) {
+        invoke_safe_str_constraint_handler("wcscoll_s"
+                                           ": src unterminated",
+                                           (void *)src, ESUNTERM);
+        return RCNEGATE(ESUNTERM);
+    }
     *resultp = wcscoll(dest, src);
 
     return RCNEGATE(EOK);
