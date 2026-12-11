@@ -39,29 +39,21 @@
 #include "safeclib_private.h"
 #endif
 
-/* i386-mingw32-gcc */
-#ifndef HAVE_STRNLEN
-#define strnlen(s, smax) strlen(s)
-#endif
-
 /**
  * @def gets_s(dest,dmax)
  * @brief
  *    The \c gets_s function reads characters from stdin until a newline is
- *    found or end-of-file occurs. Writes only at most dmax characters into
- *    the array pointed to by str, and always writes the terminating null
- *    character.
+ *    found or end-of-file occurs. Writes at most dmax-1 characters into
+ *    the array pointed to by dest, and always writes the terminating null
+ *    character. The newline is consumed, but not stored.
 
  * @details
- *    Note that C11 allows only writing dmax-1 character. We need to work
- *    with the system fgets() passing it dmax+1.
- *    In any case, gets_s first finishes reading and discarding the characters
- *    from stdin until new-line character, end-of-file condition, or read
- *    error before calling the constraint handler.
- *    With SAFECLIB_STR_NULL_SLACK the rest of dmax is cleared with NULL
- *    bytes, without all elements following the terminating NUL character (if
- *    any) written by gets_s in the array of dmax characters pointed to by
- *    dest take unspeciﬁed values when gets_s returns.
+ *    If the line does not fit into dmax-1 characters, gets_s first finishes
+ *    reading and discarding the characters from stdin until new-line
+ *    character, end-of-file condition, or read error before calling the
+ *    constraint handler.
+ *    With SAFECLIB_STR_NULL_SLACK dest is then cleared with NULL bytes,
+ *    otherwise only dest[0] is set to the NUL character.
  *
  * @remark SPECIFIED IN
  *    * C11 standard (ISO/IEC 9899:2011):
@@ -75,8 +67,7 @@
  *                        If the resulting concatenated string is less
  *                        than dmax, the remaining slack space is nulled.
  * @param[in]   dmax      restricted maximum length of the resulting dest,
- *                        including the null. it may temp. write dmax+1, but
- *                        always return max dmax.
+ *                        including the null.
  *
  * @pre  dest shall not be a null pointer
  * @pre  dmax shall not equal zero
@@ -94,7 +85,7 @@
  * @retval  errno=ESZEROL    when dmax = 0
  * @retval  errno=ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  errno=EOVERFLOW  when dmax > size of dest
- * @retval  errno=ESUNTERM   endline or eof not encountered after storing
+ * @retval  errno=ESNOSPC    endline or eof not encountered after storing
  *                           dmax-1 characters to dest.
  *
  * @see
@@ -108,7 +99,9 @@ EXPORT char *_gets_s_chk(char *restrict dest, rsize_t dmax,
                          const size_t destbos)
 #endif
 {
-    char *ret;
+    rsize_t len = 0;
+    int c;
+    int toolong = 0;
 
     if (unlikely(dest == NULL)) {
         invoke_safe_str_constraint_handler("gets_s: dest is null", NULL,
@@ -146,31 +139,26 @@ EXPORT char *_gets_s_chk(char *restrict dest, rsize_t dmax,
     }
 
     errno = 0;
-    ret = fgets(dest, dmax + 1, stdin);
-
-    if (likely(ret)) {
-        rsize_t len = (rsize_t)strnlen(dest, dmax);
-        if (len > 0 && dest[len - 1] == '\n') {
-            dest[len - 1] = 0;
-        } else if (len > (rsize_t)(dmax - 1)) {
-            ret = NULL;
-            goto nospc;
-        } else if (feof(stdin)) /* dead code: feof returns NULL */
-            ;
-        else if (len == (rsize_t)(dmax - 1) && dest[len] == '\0') {
-            ret = NULL;
-            goto nospc;
-        }
-    } else {
-        if (!feof(stdin) && errno == 0) { /* closed? */
-        nospc:
-            handle_error(dest, dmax, "gets_s: length exceeds dmax", ESNOSPC);
-            errno = ESNOSPC;
-#ifdef SAFECLIB_STR_NULL_SLACK
-            memset(dest, 0, dmax);
-#endif
-        }
+    while ((c = getc(stdin)) != EOF && c != '\n') {
+        if (len < dmax - 1)
+            dest[len++] = (char)c;
+        else
+            toolong = 1; /* discard the rest of the line */
     }
 
-    return ret;
+    if (unlikely(toolong)) {
+        handle_error(dest, dmax, "gets_s: length exceeds dmax", ESNOSPC);
+        errno = ESNOSPC;
+        return NULL;
+    }
+    if (unlikely(c == EOF && (len == 0 || ferror(stdin)))) {
+        if (!feof(stdin) && errno == 0) { /* closed? */
+            handle_error(dest, dmax, "gets_s: length exceeds dmax", ESNOSPC);
+            errno = ESNOSPC;
+        }
+        return NULL;
+    }
+    dest[len] = '\0';
+
+    return dest;
 }
