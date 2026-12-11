@@ -49,20 +49,20 @@
  *
  * @pre fmt shall not be a null pointer.
  * @pre dmax shall not be greater than RSIZE_MAX_STR or the size of dest.
- * @pre dmax shall not equal zero if dest is not null.
+ * @pre dest shall not be a null pointer.
+ * @pre dmax shall not equal zero.
  * @pre fmt  shall not contain the conversion specifier %n
  *
  * @return  On success the total number of bytes without the terminating
  *          \0 is returned.
  * @return  On failure a negative number is returned.
  *
- * @retval -ESNULLP    when \c fmt is NULL pointer, or
- *                     when \c dest is NULL and dmax > 0
- * @retval -ESZEROL    when \c dmax = 0 and dest is not NULL
+ * @retval -ESNULLP    when \c dest or \c fmt is NULL pointer
+ * @retval -ESZEROL    when \c dmax = 0
  * @retval -ESLEMAX    when \c dmax > \c RSIZE_MAX_STR
  * @retval -EOVERFLOW  when \c dmax > size of dest
- * @retval -ESNOSPC    when return value exceeds dmax unless dmax is zero and
- *                     dest is NULL
+ * @retval -ESNOSPC    when the formatted text, including the terminating
+ *                     null, exceeds dmax
  * @retval -EINVAL     when \c fmt contains \c %n
  *
  * @see
