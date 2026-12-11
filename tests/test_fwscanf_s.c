@@ -103,10 +103,8 @@ int test_fwscanf_s(void) {
     rc = fwscanf_s(stream, NULL, NULL);
     ERREOF(ESNULLP);
 #endif
-    /* SEGV
-      rc = fwscanf_s(stream, L"%ls", NULL);
-      ERREOF(ESNULLP);
-    */
+    rc = fwscanf_s(stream, L"%ls", NULL);
+    ERREOF(ESNULLP);
 
     /* inconsistent:
       rc = fwscanf_s(stream, L"", NULL);

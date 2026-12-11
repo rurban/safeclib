@@ -287,6 +287,22 @@ static int test_wscan_core(void) {
     rc = swscanf_s(L"one two", L"%*s %s", buf, (rsize_t)sizeof(buf));
     WCKRC(1) EXPSTR(buf, "two") rc = swscanf_s(L"one", L"%*s");
     WCKRC(0)
+    /* a null destination is a constraint violation, the following args
+       are not misread */
+    a = 7;
+    errno = 0;
+    rc = swscanf_s(L"abc 42", L"%s %d", (char *)NULL, (rsize_t)16, &a);
+    WCKRC(EOF)
+    WCKERRNO(ESNULLP)
+    WCKINT(a, 7)
+    errno = 0;
+    rc = swscanf_s(L"abc", L"%lc", (wchar_t *)NULL, (rsize_t)1);
+    WCKRC(EOF)
+    WCKERRNO(ESNULLP)
+    errno = 0;
+    rc = swscanf_s(L"42", L"%d", (int *)NULL);
+    WCKRC(EOF)
+    WCKERRNO(ESNULLP)
     errno = 0;
     rc = swscanf_s(L"abcdef", L"%s", buf, (rsize_t)4); /* needs 7 */
     WCKRC(EOF) WCKERRNO(ESNOSPC) rc = swscanf_s(L"abc", L"%s", buf, (rsize_t)4);
@@ -1177,13 +1193,6 @@ int main(void) {
 #endif
 #endif
     }
-
-    /*--------------------------------------------------*/
-
-    /* TODO
-    rc = swscanf_s(wstr1, L"%s", NULL);
-    ERR(ESNULLP)
-    */
 
     /*--------------------------------------------------*/
 

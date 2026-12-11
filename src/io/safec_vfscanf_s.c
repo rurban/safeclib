@@ -185,11 +185,20 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
         if (*p == '*') {
             dest = 0;
             p++;
-        } else if (isdigit(*p) && p[1] == '$') {
-            dest = safec_arg_n(ap, *p - '0');
-            p += 2;
         } else {
-            dest = va_arg(ap, void *);
+            if (isdigit(*p) && p[1] == '$') {
+                dest = safec_arg_n(ap, *p - '0');
+                p += 2;
+            } else {
+                dest = va_arg(ap, void *);
+            }
+            if (unlikely(!dest)) {
+                char etmp[96];
+                snprintf(etmp, sizeof etmp, "%s: null destination", funcname);
+                invoke_safe_str_constraint_handler(etmp, NULL, ESNULLP);
+                errno = ESNULLP;
+                return EOF;
+            }
         }
 
         for (width = 0; isdigit(*p); p++) {

@@ -298,6 +298,21 @@ static int test_scan_core(void) {
     CKRC(2) EXPSTR(buf2, "two")
     rc = sscanf_s("one two", "%*s %s", buf, (rsize_t)sizeof(buf));
     CKRC(1) EXPSTR(buf, "two")
+    /* a null destination is a constraint violation, the following args
+       are not misread */
+    a = 7;
+    errno = 0;
+    rc = sscanf_s("abc 42", "%s %d", (char *)NULL, (rsize_t)16, &a);
+    CKRC(EOF) CKERRNO(ESNULLP) CKINT(a, 7)
+    errno = 0;
+    rc = sscanf_s("abc", "%c", (char *)NULL, (rsize_t)1);
+    CKRC(EOF) CKERRNO(ESNULLP)
+    errno = 0;
+    rc = sscanf_s("abc", "%[a-c]", (char *)NULL, (rsize_t)4);
+    CKRC(EOF) CKERRNO(ESNULLP)
+    errno = 0;
+    rc = sscanf_s("42", "%d", (int *)NULL);
+    CKRC(EOF) CKERRNO(ESNULLP)
     rc = sscanf_s("one", "%*s");
     CKRC(0)
     errno = 0;
@@ -1078,13 +1093,6 @@ int test_sscanf_s(void) {
 #endif
 #endif
     }
-
-    /*--------------------------------------------------*/
-
-    /* TODO
-    rc = sscanf_s(str1, "%s", NULL);
-    ERR(ESNULLP)
-    */
 
     /*--------------------------------------------------*/
 
