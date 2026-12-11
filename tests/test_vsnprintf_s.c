@@ -479,6 +479,12 @@ int test_vsnprintf_s(void) {
     CHK(44, "1.500000000000000000000000000000000000000000", LEN, "%.42f", 1.5)
     CHKLIBC("%.31f", 1.5)
     CHKLIBC("%.15f", 0.123456789012345)
+    /* a huge precision or width fails early, without formatting it */
+    CHK(-ESNOSPC, "", 16, "%.99999999e", 1.5)
+    CHK(-ESNOSPC, "", 16, "%.*f", 2000000000, 1.5)
+    CHK(-ESNOSPC, "", 16, "%#.99999999g", 1.5)
+    CHK(-ESNOSPC, "", 16, "%99999999e", 1.5)
+    CHK(3, "1.5", 16, "%.99999999g", 1.5)
     CHK(8, "-0001.50", LEN, "%08.2f", -1.5)
     CHK(9, "+1.500000", LEN, "%+f", 1.5)
     CHK(9, " 1.500000", LEN, "% f", 1.5)
