@@ -123,6 +123,8 @@ EXPORT errno_t _asctime_s_chk(char *dest, rsize_t dmax, const struct tm *tm,
 
     CHK_DEST_NULL("asctime_s")
     if (unlikely(dmax < 26)) {
+        if (dmax)
+            *dest = '\0';
         invoke_safe_str_constraint_handler("asctime_s: dmax is too small", NULL,
                                            ESLEMIN);
         return ESLEMIN;
@@ -131,7 +133,7 @@ EXPORT errno_t _asctime_s_chk(char *dest, rsize_t dmax, const struct tm *tm,
         CHK_DMAX_MAX("asctime_s", RSIZE_MAX_STR)
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
-        CHK_DEST_OVR("asctime_s", destbos)
+        CHK_DEST_OVR_CLEAR("asctime_s", destbos)
         if (unlikely(destbos < 26)) {
             invoke_safe_str_constraint_handler("asctime_s: dmax is too small",
                                                dest, ESLEMIN);
@@ -140,8 +142,7 @@ EXPORT errno_t _asctime_s_chk(char *dest, rsize_t dmax, const struct tm *tm,
     }
 
     if (unlikely(tm == NULL)) {
-        invoke_safe_str_constraint_handler("asctime_s: tm is null", NULL,
-                                           ESNULLP);
+        handle_error(dest, dmax, "asctime_s: tm is null", ESNULLP);
         return ESNULLP;
     }
 
@@ -152,8 +153,8 @@ EXPORT errno_t _asctime_s_chk(char *dest, rsize_t dmax, const struct tm *tm,
         || tm->tm_gmtoff < -1036800 /* 12*86400 */
 #endif
     ) {
-        invoke_safe_str_constraint_handler(
-            "asctime_s: a tm member is too small", NULL, ESLEMIN);
+        handle_error(dest, dmax, "asctime_s: a tm member is too small",
+                     ESLEMIN);
         return ESLEMIN;
     }
 
@@ -165,8 +166,8 @@ EXPORT errno_t _asctime_s_chk(char *dest, rsize_t dmax, const struct tm *tm,
 #endif
     ) {
         /* does EOVERFLOW in asctime() */
-        invoke_safe_str_constraint_handler(
-            "asctime_s: a tm member is too large", NULL, ESLEMAX);
+        handle_error(dest, dmax, "asctime_s: a tm member is too large",
+                     ESLEMAX);
         return ESLEMAX;
     }
 
@@ -184,8 +185,10 @@ EXPORT errno_t _asctime_s_chk(char *dest, rsize_t dmax, const struct tm *tm,
     } else {
         char tmp[120];
         buf = asctime_r(tm, tmp);
-        if (!buf)
+        if (!buf) {
+            *dest = '\0';
             return -1;
+        }
         len = strlen(buf);
         if (likely(len < dmax)) {
             strcpy_s(dest, dmax, buf);
@@ -208,14 +211,15 @@ EXPORT errno_t _asctime_s_chk(char *dest, rsize_t dmax, const struct tm *tm,
     if (0)
         goto esnospc;
 #endif
-    if (!buf)
+    if (!buf) {
+        *dest = '\0';
         return -1;
+    }
     len = strlen(buf);
 
     if (unlikely(len >= dmax)) {
     esnospc:
-        invoke_safe_str_constraint_handler("asctime_s: dmax is too small", dest,
-                                           ESNOSPC);
+        handle_error(dest, dmax, "asctime_s: dmax is too small", ESNOSPC);
         return ESNOSPC;
     }
 #ifndef HAVE_ASCTIME_R

@@ -170,6 +170,46 @@ int test_asctime_s(void) {
     /*--------------------------------------------------*/
 #endif
 
+    /* dest is cleared on a constraint violation */
+    if (!use_msvcrt) {
+        static volatile size_t hsz = 26;
+        static volatile rsize_t small = 25;
+        struct tm *volatile ntm = NULL;
+        char *hp = (char *)malloc(hsz);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memset(hp, 'S', 26);
+        old = tm->tm_year;
+        tm->tm_year = 9000;
+        rc = asctime_s(hp, 26, tm);
+        tm->tm_year = old;
+        ERR(ESLEMAX);
+        CHECK_SLACK(hp, 26);
+
+        memset(hp, 'S', 26);
+        old = tm->tm_mday;
+        tm->tm_mday = 0;
+        rc = asctime_s(hp, 26, tm);
+        tm->tm_mday = old;
+        ERR(ESLEMIN);
+        CHECK_SLACK(hp, 26);
+
+        memset(hp, 'S', 26);
+        rc = asctime_s(hp, 26, ntm);
+        ERR(ESNULLP);
+        CHECK_SLACK(hp, 26);
+
+        memset(hp, 'S', 26);
+        rc = asctime_s(hp, small, tm);
+        ERR(ESLEMIN);
+        EXPNULL(hp);
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     /* unknown dest size: dmax > RSIZE_MAX_STR */
     if (!use_msvcrt) {
         static volatile size_t hsz = 32;

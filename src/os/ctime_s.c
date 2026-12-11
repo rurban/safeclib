@@ -118,6 +118,8 @@ EXPORT errno_t _ctime_s_chk(char *dest, rsize_t dmax, const time_t *timer,
 
     CHK_DEST_NULL("ctime_s")
     if (unlikely(dmax < 26)) {
+        if (dmax)
+            *dest = '\0';
         invoke_safe_str_constraint_handler("ctime_s: dmax is too small", dest,
                                            ESLEMIN);
         return ESLEMIN;
@@ -126,7 +128,7 @@ EXPORT errno_t _ctime_s_chk(char *dest, rsize_t dmax, const time_t *timer,
         CHK_DMAX_MAX("ctime_s", RSIZE_MAX_STR)
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
-        CHK_DEST_OVR("ctime_s", destbos)
+        CHK_DEST_OVR_CLEAR("ctime_s", destbos)
         if (unlikely(destbos < 26)) {
             invoke_safe_str_constraint_handler("ctime_s: dmax is too small",
                                                dest, ESLEMIN);
@@ -135,19 +137,16 @@ EXPORT errno_t _ctime_s_chk(char *dest, rsize_t dmax, const time_t *timer,
     }
 
     if (unlikely(timer == NULL)) {
-        invoke_safe_str_constraint_handler("ctime_s: timer is null", NULL,
-                                           ESNULLP);
+        handle_error(dest, dmax, "ctime_s: timer is null", ESNULLP);
         return ESNULLP;
     }
     if (unlikely(*timer < 0)) {
-        invoke_safe_str_constraint_handler("ctime_s: timer is <0", NULL,
-                                           ESLEMIN);
+        handle_error(dest, dmax, "ctime_s: timer is <0", ESLEMIN);
         return ESLEMIN;
     }
     /* 32bit have a lower limit: -Werror=type-limits (long) */
     if (unlikely(*timer >= MAX_TIME_T_STR)) { /* year 10000 */
-        invoke_safe_str_constraint_handler("ctime_s: timer is too large", NULL,
-                                           ESLEMAX);
+        handle_error(dest, dmax, "ctime_s: timer is too large", ESLEMAX);
         return ESLEMAX;
     }
 
@@ -165,8 +164,10 @@ EXPORT errno_t _ctime_s_chk(char *dest, rsize_t dmax, const time_t *timer,
     } else {
         char tmp[120];
         buf = ctime_r(timer, tmp);
-        if (!buf)
+        if (!buf) {
+            *dest = '\0';
             return -1;
+        }
         len = strlen(buf);
         if (likely(len < dmax)) {
             strcpy_s(dest, dmax, buf);
@@ -181,14 +182,14 @@ EXPORT errno_t _ctime_s_chk(char *dest, rsize_t dmax, const time_t *timer,
         goto esnospc;
 #endif
     if (!buf) {
+        *dest = '\0';
         return -1;
     }
     len = strlen(buf);
 
     if (unlikely(len >= dmax)) {
     esnospc:
-        invoke_safe_str_constraint_handler("ctime_s: dmax is too small", dest,
-                                           ESNOSPC);
+        handle_error(dest, dmax, "ctime_s: dmax is too small", ESNOSPC);
         return ESNOSPC;
     }
 #ifndef HAVE_CTIME_R
