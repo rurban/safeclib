@@ -819,16 +819,10 @@ EXTERN errno_t _wctomb_s_chk(int *restrict retvalp, char *restrict dest,
 EXTERN size_t _wcsnlen_s_chk(const wchar_t *str, size_t smax, size_t srcbos)
     BOSW_CHK2(str, smax);
 EXTERN size_t _wcsnlen_s_uchk(const wchar_t *str, size_t smax);
-/* the chk stops one wchar_t before a known str size multiple of wchar_t */
 #define wcsnlen_s(str, smax)                                                   \
-    _BOS_UCHK(                                                                 \
-        _BOS_DMAX_OK(str, smax, sizeof(wchar_t)) &&                            \
-            (size_t)(smax) <= RSIZE_MAX_WSTR,                                  \
-        _wcsnlen_s_uchk(str, (BOS(str) % sizeof(wchar_t) == 0 &&               \
-                              (size_t)(smax) == BOS(str) / sizeof(wchar_t))    \
-                                 ? (size_t)(smax) - 1                          \
-                                 : (size_t)(smax)),                            \
-        _wcsnlen_s_chk(str, smax, BOS(str)))
+    _BOS_UCHK(_BOS_DMAX_OK(str, smax, sizeof(wchar_t)) &&                      \
+                  (size_t)(smax) <= RSIZE_MAX_WSTR,                            \
+              _wcsnlen_s_uchk(str, smax), _wcsnlen_s_chk(str, smax, BOS(str)))
 
 EXTERN errno_t _wcscpy_s_chk(wchar_t *restrict dest, rsize_t dmax,
                              const wchar_t *restrict src, const size_t destbos)
