@@ -110,6 +110,15 @@ int test_wcstombs_s(void) {
     }
     CHECK_SLACK(&dest[3], LEN - 3);
 
+    /* an empty src is valid */
+    memset(dest, 'x', LEN);
+    rc = wcstombs_s(&ind, dest, LEN, (cs = L"", cs), 3);
+    ERR(EOK);
+    if (!use_msvcrt) {
+        INDCMP(!= 0);
+    }
+    CHECK_SLACK(dest, LEN);
+
     rc = wcstombs_s(&ind, dest, LEN, (cs = L"abcdef", cs), 6);
     ERR(EOK);
     if (!use_msvcrt) {
