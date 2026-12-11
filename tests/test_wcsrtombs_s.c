@@ -379,8 +379,7 @@ int test_wcsrtombs_s(void) {
             wmemset(wbuf, 0, 16);
             wcscpy(wp + 1, L"abcdefg");
             CLRPS;
-            rc = wcsrtombs_s(&ind, (char *)wp, 16, (cs = wp + 1, &cs), 15,
-                             &ps);
+            rc = wcsrtombs_s(&ind, (char *)wp, 16, (cs = wp + 1, &cs), 15, &ps);
             ERR(ESOVRLP);
             wcscpy(wp, L"abcdefg");
             rc = wcsrtombs_s(&ind, (char *)(wp + 2), 16, (cs = wp, &cs), 15,

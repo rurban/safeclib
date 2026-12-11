@@ -218,8 +218,8 @@ int test_wctomb_s(void) {
         ERR(ESNOSPC);
         INDCMP(!= -1);
         if (hp[0] != '\0' || hp[1] != 'x' || hp[2] != 'x') {
-            printf("%s %u  Error  rc=%d %x %x %x\n", __FUNCTION__, __LINE__,
-                   rc, hp[0], hp[1], hp[2]);
+            printf("%s %u  Error  rc=%d %x %x %x\n", __FUNCTION__, __LINE__, rc,
+                   hp[0], hp[1], hp[2]);
             errs++;
         }
 
