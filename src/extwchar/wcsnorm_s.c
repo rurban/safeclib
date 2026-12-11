@@ -69,6 +69,13 @@
 #define CC_SEQ_SIZE 10
 #define CC_SEQ_STEP 5
 
+/* number of wchar_t for a codepoint */
+#if SIZEOF_WCHAR_T == 2
+#define _W16_UNITS(cp) ((cp) > 0xffff ? 2U : 1U)
+#else
+#define _W16_UNITS(cp) 1U
+#endif
+
 /* else a passthru macro in *_private.h */
 #if SIZEOF_WCHAR_T == 2
 /* convert surrogate pair to unicode codepoint */
@@ -740,6 +747,9 @@ done:
  *          not greater than RSIZE_MAX_WSTR, then \c wcsnorm_reorder_s nulls
  * dest.
  * @retval  EOK        on success
+ * @retval  ESNULLP    when dest or src is a NULL pointer
+ * @retval  ESZEROL    when dmax = 0
+ * @retval  ESLEMAX    when dmax > RSIZE_MAX_WSTR
  * @retval  ESNOSPC    when dmax too small for the result buffer
  * @retval  ENOMEM     on malloc error
  * @retval  EOF        on some normalization error
@@ -764,10 +774,12 @@ EXPORT errno_t _wcsnorm_reorder_s_chk(wchar_t *restrict dest, rsize_t dmax,
     size_t seq_max = CC_SEQ_SIZE;
     size_t cc_pos = 0;
     wchar_t *p = (wchar_t *)src;
-    const wchar_t *e = p + len;
+    const wchar_t *e;
     wchar_t *orig_dest = dest;
     rsize_t orig_dmax = dmax;
 
+    CHK_DEST_NULL("wcsnorm_reorder_s")
+    CHK_DMAX_ZERO("wcsnorm_reorder_s")
     if (destbos == BOS_UNKNOWN) {
         CHK_DMAX_MAX("wcsnorm_reorder_s", RSIZE_MAX_WSTR)
         BND_CHK_PTR_BOUNDS(dest, dmax * sizeof(wchar_t));
@@ -775,6 +787,11 @@ EXPORT errno_t _wcsnorm_reorder_s_chk(wchar_t *restrict dest, rsize_t dmax,
         const size_t destsz = dmax * sizeof(wchar_t);
         CHK_DESTW_OVR_CLEAR("wcsnorm_reorder_s", destsz, destbos)
     }
+    if (unlikely(src == NULL)) {
+        handle_werror(dest, dmax, "wcsnorm_reorder_s: src is null", ESNULLP);
+        return RCNEGATE(ESNULLP);
+    }
+    e = p + len;
 
     while (p < e) {
         uint8_t cur_cc;
@@ -829,13 +846,16 @@ EXPORT errno_t _wcsnorm_reorder_s_chk(wchar_t *restrict dest, rsize_t dmax,
         if (cc_pos) {
             size_t i;
 
-            if (unlikely(dmax - cc_pos <= 0)) {
-                handle_werror(orig_dest, orig_dmax,
-                              "wcsnorm_reorder_s: "
-                              "dmax too small",
-                              ESNOSPC);
-                return RCNEGATE(ESNOSPC);
+            size_t units = cc_pos;
+#if SIZEOF_WCHAR_T == 2
+            for (i = 0; i < cc_pos; i++) {
+                if (seq_ptr[i].cp > 0xffff)
+                    units++;
             }
+#endif
+            /* needs room for the sequence and the final \0 */
+            if (unlikely(units >= dmax))
+                goto too_small;
 
             if (cc_pos > 1) /* reorder if there are two Combining Classes */
                 qsort((void *)seq_ptr, cc_pos, sizeof(UNWIF_cc), _compare_cc);
@@ -847,15 +867,9 @@ EXPORT errno_t _wcsnorm_reorder_s_chk(wchar_t *restrict dest, rsize_t dmax,
         }
 
         if (cur_cc == 0) {
+            if (unlikely(dmax <= _W16_UNITS(cp)))
+                goto too_small;
             _ENC_W16(dest, dmax, cp);
-        }
-
-        if (unlikely(!dmax)) {
-            handle_werror(orig_dest, orig_dmax,
-                          "wcsnorm_reorder_s: "
-                          "dmax too small",
-                          ESNOSPC);
-            return RCNEGATE(ESNOSPC);
         }
     }
     if (seq_ext)
@@ -867,6 +881,15 @@ EXPORT errno_t _wcsnorm_reorder_s_chk(wchar_t *restrict dest, rsize_t dmax,
     *dest = 0;
 #endif
     return EOK;
+
+too_small:
+    if (seq_ext)
+        free(seq_ext);
+    handle_werror(orig_dest, orig_dmax,
+                  "wcsnorm_reorder_s: "
+                  "dmax too small",
+                  ESNOSPC);
+    return RCNEGATE(ESNOSPC);
 }
 
 /**

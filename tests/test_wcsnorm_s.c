@@ -755,6 +755,28 @@ int test_wcsnorm_s(void) {
         /* dmax too small for the last char */
         rc = wcsnorm_reorder_s(str, 1, L"a", 1);
         ERR(ESNOSPC)
+
+        /* the ESNOSPC check for the marks must not wrap */
+        hd = (wchar_t *)malloc(4 * sizeof(wchar_t));
+        rc = wcsnorm_reorder_s(hd, 4, L"a\x300\x301\x302\x303\x304\x305", 7);
+        ERR(ESNOSPC)
+        WEXPSTR(hd, L"\0");
+        rc = wcsnorm_reorder_s(hd, 4, L"a\x301\x323", 3);
+        ERR(EOK)
+        WEXPSTR(hd, L"a\x323\x301");
+        free(hd);
+
+#ifndef HAVE_CT_BOS_OVR
+        EXPECT_BOS("empty dest")
+        rc = wcsnorm_reorder_s(NULL, LEN, L"abc", 3);
+        ERR(ESNULLP)
+        EXPECT_BOS("empty dest or dmax")
+        rc = wcsnorm_reorder_s(str, 0, L"abc", 3);
+        ERR(ESZEROL)
+        EXPECT_BOS("empty src")
+        rc = wcsnorm_reorder_s(str, LEN, NULL, 3);
+        ERR(ESNULLP)
+#endif
     }
 
     /*--------------------------------------------------*/
