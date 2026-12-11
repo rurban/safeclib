@@ -54,9 +54,12 @@
  * @pre \c dmax shall not be greater than \c RSIZE_MAX_STR and size of dest.
  * @pre \c fmt  shall not contain the conversion specifier \c %n.
  *
- * @return  If the buffer \c dest is too small for the formatted text,
- *          including the terminating null, then the buffer is truncated
- *          and zero terminated.
+ * @return  If only the terminating null does not fit into \c dest anymore,
+ *          the text is truncated by its last character, zero terminated,
+ *          and \c dmax is returned.
+ * @return  If the formatted text itself is too long for \c dest, the buffer
+ *          is cleared and -ESNOSPC is returned (deviating from C11, which
+ *          truncates and returns the needed length).
  * @retval  Number of bytes not including the terminating null
  *          byte, or a negative error number if a runtime
  *          constraints violation or an encoding error occurred.
@@ -65,6 +68,7 @@
  * @retval  -ESZEROL    when \c dmax == 0
  * @retval  -ESLEMAX    when \c dmax > \c RSIZE_MAX_STR
  * @retval  -EOVERFLOW  when \c dmax > size of dest
+ * @retval  -ESNOSPC    when the formatted text exceeds \c dmax
  * @retval  -EINVAL     when \c fmt contains %n
  *
  * @see

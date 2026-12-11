@@ -1454,15 +1454,19 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
  *
  * @return  On success the total number of characters written is returned.
  * @return  On failure a negative error number is returned.
- * @return  If the buffer \c dest is too small for the formatted text,
- *          including the terminating null, then the buffer is truncated
- *          and zero terminated.
+ * @return  If only the terminating null does not fit into \c dest anymore,
+ *          the text is truncated by its last character, zero terminated,
+ *          and \c dmax is returned.
+ * @return  If the formatted text itself is too long for \c dest, the buffer
+ *          is cleared and -ESNOSPC is returned (deviating from C11, which
+ *          truncates and returns the needed length).
  *
  * @retval  -ESNULLP    when \c dest or fmt is NULL pointer, or
  *                      when a \c %s argument is NULL
  * @retval  -ESZEROL    when \c dmax == 0
  * @retval  -ESLEMAX    when \c dmax > \c RSIZE_MAX_STR
  * @retval  -EOVERFLOW  when \c dmax > size of dest
+ * @retval  -ESNOSPC    when the formatted text exceeds \c dmax
  * @retval  -EINVAL     when fmt contains %n
  * @retval  -ENOMEM     when malloc fails
  *
