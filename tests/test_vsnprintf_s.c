@@ -468,6 +468,16 @@ int test_vsnprintf_s(void) {
     /* not convertible with wcstombs_s: negative EILSEQ */
     CHK(-EILSEQ, "", LEN, "%ls|", L"ab\xD800")
 #endif
+#if !defined(_WIN32) && !defined(__NEWLIB__)
+    /* multibyte: the libc may write up to MB_CUR_MAX bytes per wide char */
+    if (setlocale(LC_CTYPE, "C.UTF-8") || setlocale(LC_CTYPE, "en_US.UTF-8")) {
+        CHK(4, "\xe2\x82\xac|", LEN, "%lc|", (wint_t)0x20ac)
+        CHK(-EILSEQ, "", LEN, "%lc|", (wint_t)0xD800)
+        CHK(-EILSEQ, "", LEN, "%lc|", (wint_t)0x110000)
+        CHK(-EILSEQ, "", LEN, "%lc|", (wint_t)0x7fffffff)
+        setlocale(LC_CTYPE, "C");
+    }
+#endif
 #endif
     EXPNULL(str1)
 
