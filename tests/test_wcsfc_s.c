@@ -260,6 +260,11 @@ int test_wcsfc_s(void) {
     ERR(ESNOSPC)
     INDCMP_(!= 2)
 
+    ind = 99;
+    rc = wcsfc_s(str, 6, L"abcd", &ind); /* needs 5 spare per char */
+    ERR(ESNOSPC)
+    INDCMP_(!= 2)
+
     /* a multi-char fold must not underflow dmax nor write past it */
     {
         wchar_t buf[8];
