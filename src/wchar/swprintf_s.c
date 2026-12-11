@@ -175,7 +175,6 @@ EXPORT int swprintf_s(wchar_t *restrict dest, rsize_t dmax,
 
     errno = 0;
     va_start(ap, fmt);
-    va_copy(ap2, ap);
     ret = vswprintf(dest, dmax, fmt, ap);
     va_end(ap);
 

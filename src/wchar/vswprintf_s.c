@@ -167,14 +167,18 @@ EXPORT int _vswprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
         /* a temp. buffer to find out if it would fit; on the heap, a static
          * one is not thread-safe */
         wchar_t *tmp;
-        if (dmax == 1)
+        if (dmax == 1) {
+            va_end(ap2);
             goto nospc;
+        }
         tmp = (wchar_t *)malloc(RSIZE_MAX_WSTR * sizeof(wchar_t));
         if (!tmp) {
+            va_end(ap2);
             handle_werror(dest, dmax, "vswprintf_s: malloc failed", ENOMEM);
             return -(ENOMEM);
         }
         ret = vswprintf(tmp, RSIZE_MAX_WSTR, fmt, ap2);
+        va_end(ap2);
         free(tmp);
         if (ret > 0) {
         nospc:
@@ -182,6 +186,8 @@ EXPORT int _vswprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
             handle_werror(dest, dmax, "vswprintf_s: len exceeds dmax", ESNOSPC);
             return -(ESNOSPC);
         }
+    } else {
+        va_end(ap2);
     }
 #endif
 
