@@ -90,7 +90,7 @@
  * @return  If there is a runtime-constraint violation, the memmove_s function
  *          stores zeros in the first dlen characters of the region pointed to
  *          by dest if dest is not a null pointer and dlen is not greater
- *          than RSIZE_MAX_MEM.
+ *          than RSIZE_MAX_WMEM.
  * @retval  EOK         when operation is successful
  * @retval  ESNULLP     when dest or src is a NULL POINTER
  * @retval  ESZEROL     when dlen = ZERO
@@ -130,7 +130,6 @@ EXPORT errno_t _wmemmove_s_chk(wchar_t *dest, rsize_t dlen, const wchar_t *src,
     dmax = dlen * SIZEOF_WCHAR_T;
     CHK_DMAX_MEM_ZERO("wmemmove_s")
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MEM_MAX("wmemmove_s", RSIZE_MAX_WMEM)
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
         CHK_DEST_MEM_OVR("wmemmove_s", destbos)

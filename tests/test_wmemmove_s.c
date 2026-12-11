@@ -245,5 +245,18 @@ int main(void) {
         free(hp);
     }
 
+    /* dlen is limited by RSIZE_MAX_WMEM wchar_t's, not by that in bytes.
+       unknown dest size */
+    if (!use_msvcrt) {
+        static volatile size_t hbig = RSIZE_MAX_WMEM / sizeof(wchar_t) + 1;
+        wchar_t *hp = (wchar_t *)malloc(hbig * sizeof(wchar_t));
+
+        if (hp) {
+            rc = wmemmove_s(hp, hbig, mem2, 1);
+            ERR(EOK);
+            free(hp);
+        }
+    }
+
     return (errs);
 }
