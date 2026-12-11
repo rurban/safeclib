@@ -36,6 +36,19 @@
 #include "safeclib_private.h"
 #endif
 
+/* for __fwritable, to tell a memory stream from a closed stream */
+#if defined(HAVE_FILENO) && !defined(FOR_DOXYGEN)
+#ifdef __GLIBC__
+#include <stdio_ext.h>
+#define SAFEC_HAVE_FWRITABLE
+#elif defined(__has_include)
+#if __has_include(<stdio_ext.h>)
+#include <stdio_ext.h>
+#define SAFEC_HAVE_FWRITABLE
+#endif
+#endif
+#endif
+
 /**
  * @brief
  *    The vfprintf_s function composes a string via the format string
@@ -63,6 +76,9 @@
  * @return  On success the total number of characters written is returned.
  * @return  On failure a negative number is returned.
  * @retval  -ESNULLP when stream or fmt is NULL pointer
+ * @retval  -EBADF   when stream is closed or not writable and has no file
+ *                   descriptor. Without \c __fwritable() from stdio_ext.h
+ *                   also for memory streams, as from \c fmemopen().
  * @retval  -EINVAL  when fmt contains %n
  * @retval  -1       on some other error. errno is set then.
  *
@@ -80,7 +96,13 @@ EXPORT int vfprintf_s(FILE *restrict stream, const char *restrict fmt,
         return -(ESNULLP);
     }
 #ifdef HAVE_FILENO
-    if (unlikely(fileno(stream) < 0)) {
+    /* a closed stream. But memory streams (fmemopen, open_memstream) have no
+       file descriptor neither. */
+    if (unlikely(fileno(stream) < 0
+#ifdef SAFEC_HAVE_FWRITABLE
+                 && !__fwritable(stream)
+#endif
+                     )) {
         invoke_safe_str_constraint_handler("vfprintf_s: stream is invalid",
                                            NULL, EBADF);
         return -(EBADF);
