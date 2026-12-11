@@ -231,6 +231,16 @@ static int test_wscan_core(void) {
     WCKRC(2)
     WCKINT(b, 5)
     WCKINT(a, 6)
+    /* the size of a positional string is the argument after it */
+    rc = swscanf_s(L"abc def", L"%3$s %1$s", buf, (rsize_t)sizeof(buf), buf2,
+                   (rsize_t)sizeof(buf2));
+    WCKRC(2)
+    EXPSTR(buf2, "abc")
+    EXPSTR(buf, "def")
+    errno = 0;
+    rc = swscanf_s(L"abcdef", L"%1$s", buf, (rsize_t)4);
+    WCKRC(EOF)
+    WCKERRNO(ESNOSPC)
 
         /* illegal %n behind a width or modifier is rejected by the core */
         errno = 0;
