@@ -72,6 +72,13 @@ int test_strlcat(void) {
     rc = strlcat(dest, "more", sizeof(dest));
     ERR(19)
     EXPSTR(dest, "0123456789abcde")
+#ifndef HAVE_STRLCAT
+    /* NULL src: nothing appended, dest is not read past dsize.
+       only with our own strlcat, the libc declares it nonnull */
+    rc = strlcat(dest, NULL, 3);
+    ERR(3)
+    EXPSTR(dest, "0123456789abcde")
+#endif
 
     /*--------------------------------------------------*/
 

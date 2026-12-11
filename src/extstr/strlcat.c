@@ -78,17 +78,17 @@ EXPORT size_t strlcat(char *restrict dest, const char *restrict src,
                                            ESNULLP);
         return 0;
     }
-    if (unlikely(src == NULL)) {
-        invoke_safe_str_constraint_handler("strlcat: src is null", NULL,
-                                           ESNULLP);
-        return strlen(dest);
-    }
-    osrc = src;
 
     /* find the end of dest and adjust bytes left but don't go past end */
     while (n-- != 0 && *dest != '\0')
         dest++;
     dlen = (size_t)(dest - odst);
+    if (unlikely(src == NULL)) {
+        invoke_safe_str_constraint_handler("strlcat: src is null", NULL,
+                                           ESNULLP);
+        return dlen;
+    }
+    osrc = src;
     n = dsize - dlen;
 
     if (n == 0)
