@@ -118,9 +118,26 @@ int test_strcoll_s(void) {
     strcpy(str1, "keep it simple");
     strcpy(str2, "keep it simple");
 
+    /* no null within dmax */
     rc = strcoll_s(str1, 5, str2, &ind);
+    ERR(ESUNTERM)
+    INDZERO()
+
+    rc = strcoll_s(str1, 15, str2, &ind);
     ERR(EOK)
     INDZERO()
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = strcoll_s(hp, 4, "abcd", &ind);
+        ERR(ESUNTERM)
+        INDZERO()
+        free(hp);
+    }
 
     /*--------------------------------------------------*/
 
