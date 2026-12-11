@@ -46,7 +46,8 @@
  *    Part I: Bounds-checking interfaces
  *
  * @param[in]   dest       pointer to string to compare against
- * @param[in]   dmax       restricted maximum length of string dest
+ * @param[in]   dmax       restricted maximum length of string dest. At most
+ *                         dmax characters are compared.
  * @param[in]   src        pointer to the string to be compared to dest
  * @param[out]  resultp    pointer to int result, greater than 0,
  *                         equal to 0 or less than 0, if the string pointed
