@@ -79,7 +79,7 @@ static int check_norm_edges(void) {
         memset(buf, 'X', sizeof(buf));
         strcpy((char *)s, "\xF4\x9F\xBF\xBF");
         rc = u8norm_decompose_s(d, 32, s, &ind, false);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
 
         /* overlapping: dest runs into src */
         memset(buf, 'X', sizeof(buf));
@@ -168,6 +168,37 @@ static int check_norm_edges(void) {
         free(hp);
     }
 #endif
+
+    /*--------------------------------------------------*/
+    /* illegal UTF-8 in src: dest is cleared */
+    {
+        static const struct {
+            const char *s;
+            size_t n; /* with the final NUL */
+        } bad[] = {
+            {"\xE2", 2},                 /* truncated by the NUL */
+            {"ab\xE2\x80", 5},           /* ditto */
+            {"\xC0\xAF", 3},             /* overlong '/' */
+            {"ab\x80zz", 6},             /* stray continuation byte */
+            {"\xED\xA0\x80", 4},         /* surrogate half */
+            {"\xF8\x88\x80\x80\x80", 6}, /* illegal lead byte */
+        };
+        size_t i;
+        for (i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+            /* exact sized, to detect any read behind the NUL */
+            char8_t *hs = (char8_t *)malloc(bad[i].n);
+            if (!hs)
+                return errs + 1;
+            memcpy(hs, bad[i].s, bad[i].n);
+            strcpy((char *)out, "xyz");
+            ind = 3;
+            rc = u8norm_s(out, 32, hs, WCSNORM_NFC, &ind);
+            ERR(EILSEQ)
+            EXPNULL((char *)out)
+            INDZERO()
+            free(hs);
+        }
+    }
 
     /*--------------------------------------------------*/
     /* u8norm_s with a result longer than the stack scratch buffer */
@@ -435,16 +466,16 @@ int test_u8norm_s(void) {
 #define MAX_WC1 "􏿰"              // 10fff0
 
     rc = u8norm_s(str, LEN, (const char8_t *)(OVMAX_WC), WCSNORM_NFD, NULL);
-    ERR(ESLEMAX);
+    ERR(EILSEQ);
     EXPSTR((char *)str, "\0");
 
     rc = u8norm_decompose_s(str, LEN, (const char8_t *)(OVMAX_WC), NULL, false);
-    ERR(ESLEMAX);
+    ERR(EILSEQ);
     EXPSTR((char *)str, "\0");
 
     rc = u8norm_decompose_s(str, LEN, (const char8_t *)(OVMAX_WC), NULL, true);
 #ifdef HAVE_NORM_COMPAT
-    ERR(ESLEMAX);
+    ERR(EILSEQ);
     EXPSTR((char *)str, "\0");
 #else
     if (rc == EOF) {
