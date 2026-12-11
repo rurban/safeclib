@@ -388,12 +388,15 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
         if (chk_destsize && dest && !alloc &&
             (t == 'c' || t == 's' || t == '[')) {
             destsize = va_arg(ap, rsize_t);
-            if (unlikely(destsize == 0 || destsize > RSIZE_MAX_STR)) {
+            if (unlikely(destsize == 0 ||
+                         destsize > (size == SIZE_l ? RSIZE_MAX_WSTR
+                                                    : RSIZE_MAX_STR))) {
+                const errno_t err = destsize ? ESLEMAX : ESZEROL;
                 char etmp[96];
                 snprintf(etmp, sizeof etmp, "%s: invalid destination size",
                          funcname);
-                invoke_safe_str_constraint_handler(etmp, NULL, ESZEROL);
-                errno = ESZEROL;
+                invoke_safe_str_constraint_handler(etmp, NULL, err);
+                errno = err;
                 return EOF;
             }
         }

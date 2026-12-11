@@ -280,7 +280,7 @@ static int test_wscan_core(void) {
     rc = swscanf_s(L"abc", L"%s", buf, (rsize_t)0);
     WCKRC(EOF) WCKERRNO(ESZEROL) errno = 0;
     rc = swscanf_s(L"abc", L"%s", buf, (rsize_t)(RSIZE_MAX_STR + 1));
-    WCKRC(EOF) WCKERRNO(ESZEROL) errno = 0;
+    WCKRC(EOF) WCKERRNO(ESLEMAX) errno = 0;
     rc = swscanf_s(L"abc", L"%3c", buf, (rsize_t)2); /* too small */
     WCKRC(EOF)
     WCKERRNO(ESNOSPC)
@@ -473,6 +473,10 @@ static int test_wscan_core(void) {
         WCKRC(1)
         WCKINT(wb[0], 'a') rc = swscanf_s(L"abc1", L"%l[a-c]", wb, (rsize_t)32);
         WCKRC(1) WCKINT(wb[2], 'c') WCKINT(wb[3], 0) errno = 0;
+        rc = swscanf_s(L"abc", L"%ls", wb, (rsize_t)(RSIZE_MAX_WSTR + 1));
+        WCKRC(EOF)
+        WCKERRNO(ESLEMAX)
+        errno = 0;
         rc = swscanf_s(L"abcdef", L"%ls", wb, (rsize_t)3);
         WCKRC(EOF) WCKERRNO(ESNOSPC) rc = swscanf_s(L"*", L"%*ls");
         WCKRC(0)
