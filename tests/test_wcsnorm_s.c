@@ -178,6 +178,18 @@ int test_wcsnorm_s(void) {
     INDCMP(!= 4);
     WCHECK_SLACK(&str[4], LEN - 4);
 
+#if SIZEOF_WCHAR_T >= 4
+    /* no composition with only the lower 16 bits of the 2nd cp */
+    rc = wcsnorm_s(str, LEN, L"A\x10300", WCSNORM_NFC, &ind);
+    ERR(EOK)
+    WEXPSTR(str, L"A\x10300");
+    INDCMP(!= 2);
+    rc = wcsnorm_s(str, LEN, L"=\x10338", WCSNORM_NFC, &ind);
+    ERR(EOK)
+    WEXPSTR(str, L"=\x10338");
+    INDCMP(!= 2);
+#endif
+
     /*--------------------------------------------------*/
 
     wcscpy(str, L"A"
