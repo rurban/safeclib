@@ -416,6 +416,46 @@ int main(void) {
         free(hp);
     }
 
+    /* the last token extends to the end of dest: the context is still
+       stored, subsequent calls return NULL */
+    wcscpy(str1, L"a,bcdefgh");
+    wcscpy(str2, L",");
+    p2str = NULL;
+    len = 10;
+    p2tok = wcstok_s(str1, &len, str2, &p2str);
+    ERRNO(EOK);
+    p2tok = wcstok_s(NULL, &len, str2, &p2str);
+    ERRNO(EOK);
+    if (p2tok != &str1[2] || (!use_msvcrt && len != 1) ||
+        p2str != &str1[9]) {
+        debug_printf("%s %u token -%ls-  remaining %p len=%d Error \n",
+                     __FUNCTION__, __LINE__, p2tok, (void *)p2str, (int)len);
+        errs++;
+    }
+    rc = wcstok_s(NULL, &len, str2, &p2str);
+    ERRPTR(NULL);
+    ERRNO(EOK);
+    if (wcscmp(&str1[2], L"bcdefgh") || p2str != &str1[9]) {
+        debug_printf("%s %u token -%ls-  remaining %p Error \n", __FUNCTION__,
+                     __LINE__, &str1[2], (void *)p2str);
+        errs++;
+    }
+
+    /* single token: the context is stored by the first call */
+    wcscpy(str1, L"hello");
+    p2str = str2;
+    len = 6;
+    p2tok = wcstok_s(str1, &len, str2, &p2str);
+    ERRNO(EOK);
+    if (p2tok != str1 || p2str != &str1[5]) {
+        debug_printf("%s %u token -%ls-  remaining %p Error \n", __FUNCTION__,
+                     __LINE__, p2tok, (void *)p2str);
+        errs++;
+    }
+    rc = wcstok_s(NULL, &len, str2, &p2str);
+    ERRPTR(NULL);
+    ERRNO(EOK);
+
     /*--------------------------------------------------*/
 
     return (errs);
