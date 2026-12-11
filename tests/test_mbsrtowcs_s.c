@@ -297,6 +297,13 @@ int test_mbsrtowcs_s(void) {
         ERR(EILSEQ);
         INDCMP(!= -1);
         CLRPS;
+
+        /* but not a stale errno */
+        errno = ENOENT;
+        rc = mbsrtowcs_s(&ind, NULL, 0, (cs = "abc", &cs), 3, &ps);
+        ERR(EOK);
+        INDCMP(!= 3);
+        CLRPS;
     }
 
     /* len > dmax must not write past dmax. Hide the size from the compiler. */

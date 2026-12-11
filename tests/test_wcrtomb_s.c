@@ -246,6 +246,17 @@ int test_wcrtomb_s(void) {
                    rc, hp[0], hp[1], hp[2]);
             errs++;
         }
+
+        /* NULL dest: as with L'\0' into an internal buffer */
+        {
+            static char *volatile vnull = NULL;
+            hsz = 0;
+            CLRPS;
+            errno = ENOENT;
+            rc = wcrtomb_s(&ind, vnull, hsz, L'a', &ps);
+            ERR(EOK);
+            INDCMP(!= 1);
+        }
         free(hp);
         CLRPS;
     }
