@@ -523,7 +523,8 @@ int test_wcsfc_s(void) {
         *dest = 0;
         c = iswfc(wc);
         /*debug_printf("%s %u  U+%04X\n", __FUNCTION__, __LINE__, (int)ind);*/
-        rc = wcsfc_s(str, 5, src, &len);
+        /* 8: with a 2-byte wchar_t some decompose to 6 units, e.g. U+1D160 */
+        rc = wcsfc_s(str, 8, src, &len);
         /* c might be 1 or 0, but still expand to 2. eg U+C0 */
         /* 1fb0-1fff is special, expands via nfd to more */
         if (c >= 2 && c != (int)len && ((wc < 0x1f80) || (wc > 0x1fff))) {
