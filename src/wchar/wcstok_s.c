@@ -86,7 +86,9 @@
  *    for ptr, shall start searching just past the element overwritten
  *    by a NUL character (if any).
  *
- *    delim uses a STRTOK_DELIM_MAX_LEN of 16.
+ *    delim must be a NUL-terminated wide string of at most
+ *    STRTOK_DELIM_MAX_LEN (default: 16) characters. To find its
+ *    terminating NUL up to STRTOK_DELIM_MAX_LEN + 1 characters are read.
  *
  * @remark SPECIFIED IN
  *    * C11 standard (ISO/IEC 9899:2011):
@@ -98,7 +100,8 @@
  *
  * @param[in]   dest    pointer to wide string to tokenize
  * @param[out]  dmaxp   pointer to the restricted maximum length of dest
- * @param[in]   delim   pointer to wide delimiter string (len < 255)
+ * @param[in]   delim   pointer to wide delimiter string
+ *                      (len <= STRTOK_DELIM_MAX_LEN)
  * @param[out]  ptr     returned pointer to token
  *
  * @pre  delim shall not be a null pointer.
@@ -131,9 +134,11 @@
  *          is a runtime-constraint violation.
  *          Each call modifies dest by substituting a wide NULL character for
  * the first delimiter that occurs after the returned token. If there is a
- * runtime-constraint violation, the strtok_s function does not indirect
+ * runtime-constraint violation, the wcstok_s function does not indirect
  * through the dest/delim pointers, and does not store a value in the object
- * pointed to by ptr.
+ * pointed to by ptr. Only on ESUNTERM the scan is ended: *ptr is set to NULL
+ * and *dmaxp to 0, and with an unterminated delim dest is terminated at the
+ * scan position.
  *
  * errno is set to:
  *          ESNULLP     when dest/delim/ptr is NULL pointer
