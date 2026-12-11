@@ -211,16 +211,6 @@
 #endif
 #endif
 
-/* for a proper asctime string with 26 digits, i.e. max 4 digit year.
-   01.01.10000 00:00 */
-#ifndef MAX_TIME_T_STR
-#if !defined(SIZEOF_TIME_T) || SIZEOF_TIME_T < 8
-#define MAX_TIME_T_STR (0x7fffffff)
-#else
-#define MAX_TIME_T_STR (313360441200L)
-#endif
-#endif
-
 #ifdef HAVE_WARNING_RESTRICT
 #define GCC_PUSH_WARN_RESTRICT GCC_DIAG_IGNORE(-Wrestrict)
 #define GCC_POP_WARN_RESTRICT GCC_DIAG_RESTORE
