@@ -219,6 +219,32 @@ int test_wcsncmp_s(void) {
         free(hd);
     }
 
+    /* full, unterminated buffers: no read of dest[dmax] or src[smax] */
+    {
+        wchar_t *h1 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+        wchar_t *h2 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+
+        wmemcpy(h1, L"abcd", 4);
+        wmemcpy(h2, L"abcd", 4);
+        ind = 1;
+        rc = wcsncmp_s(h1, 4, h2, 4, 4, &ind);
+        ERR(EOK)
+        INDZERO()
+        free(h1);
+        free(h2);
+    }
+
+    /* nothing is compared after count chars */
+    ind = 1;
+    rc = wcsncmp_s(L"abcdX", 6, L"abcdY", 6, 4, &ind);
+    ERR(EOK)
+    INDZERO()
+
+    ind = 1;
+    rc = wcsncmp_s(L"a", 2, L"b", 2, 0, &ind);
+    ERR(EOK)
+    INDZERO()
+
     return (errs);
 }
 

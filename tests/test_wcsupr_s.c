@@ -107,5 +107,19 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* full, unterminated buffer: no read of src[slen] */
+    {
+        wchar_t *h1 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+
+        wmemcpy(h1, L"abcd", 4);
+        rc = wcsupr_s(h1, 4);
+        ERR(EOK)
+        if (wmemcmp(h1, L"ABCD", 4)) {
+            debug_printf("%s %u  Error\n", __FUNCTION__, __LINE__);
+            errs++;
+        }
+        free(h1);
+    }
+
     return (errs);
 }

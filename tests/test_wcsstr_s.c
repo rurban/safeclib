@@ -255,6 +255,32 @@ int test_wcsstr_s(void) {
         free(hd);
     }
 
+    /* full, unterminated buffers: no read of dest[dmax] or src[slen] */
+    {
+        wchar_t *h1 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+        wchar_t *h2 = (wchar_t *)malloc(2 * sizeof(wchar_t));
+
+        wmemcpy(h1, L"abcd", 4);
+        wmemcpy(h2, L"cd", 2);
+        rc = wcsstr_s(h1, 4, L"x", 1, &sub);
+        ERR(ESNOTFND)
+        WSUBNULL();
+
+        rc = wcsstr_s(h1, 4, h2, 2, &sub);
+        ERR(EOK)
+        if (sub != &h1[2]) {
+            debug_printf("%s %u  Error rc=%d \n", __FUNCTION__, __LINE__, rc);
+            errs++;
+        }
+
+        /* with slen 0 src is not read at all */
+        rc = wcsstr_s(h1, 4, h2 + 2, 0, &sub);
+        ERR(ESZEROL)
+        WSUBNULL();
+        free(h1);
+        free(h2);
+    }
+
     return (errs);
 }
 
