@@ -691,8 +691,8 @@ single:
  * @brief
  *    \c towfc_s() converts a wide character to fully fold-cased (lowercased
  *    with possible expansions), according to the Unicode 10.0 CaseFolding
- *    table. Even in most the unsuccessul cases, just not with with ESNULLP
- *    and ESZEROL dest is being written to.
+ *    table. dest is not written to with a runtime-constraint violation,
+ *    but with -ESNOTFND it is.
  *
  *  @details
  *    As of Unicode 10.0 there are no possible results as surrogate pairs with
@@ -747,7 +747,6 @@ EXPORT int _towfc_s_chk(wchar_t *restrict dest, rsize_t dmax,
                                            (void *)dest, ESLEMIN);
         return -(ESLEMIN);
     }
-    dest[0] = L'\0';
     if (unlikely(dmax > RSIZE_MAX_WSTR)) {
         invoke_safe_str_constraint_handler("towfc_s: "
                                            "dmax exceeds max",
@@ -773,6 +772,7 @@ EXPORT int _towfc_s_chk(wchar_t *restrict dest, rsize_t dmax,
 #endif
     }
 
+    dest[0] = L'\0';
     return _towfc_s_uchk(dest, src);
 }
 
