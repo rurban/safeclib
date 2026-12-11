@@ -115,10 +115,10 @@ EXPORT errno_t fopen_s(FILE *restrict *restrict streamptr,
     *streamptr = fopen(filename, mode);
 
     if (unlikely(*streamptr == NULL)) {
-        char errstr[128] = "fopen_s: ";
+        char errstr[128];
         /* never EOK without a stream. the handler may change errno */
         errno_t err = errno ? errno : ESNOTFND;
-        strcat(errstr, strerror(err));
+        snprintf(errstr, sizeof errstr, "fopen_s: %s", strerror(err));
         /* strerror() resets errno for unknown codes, e.g. on macOS */
         errno = err;
         invoke_safe_str_constraint_handler(errstr, NULL, err);
