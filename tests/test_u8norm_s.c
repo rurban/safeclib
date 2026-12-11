@@ -87,6 +87,13 @@ static int check_norm_edges(void) {
         rc = u8norm_decompose_s(buf, 16, buf + 1, &ind, false);
         ERR(ESOVRLP)
 
+        /* ditto, the 3 byte decomposition jumps over the start of src */
+        memset(buf, 'X', sizeof(buf));
+        strcpy((char *)buf + 1, "\xC3\xA9\xC3\xA9\xC3\xA9");
+        rc = u8norm_decompose_s(buf, 16, buf + 1, &ind, false);
+        ERR(ESOVRLP)
+        EXPNULL((char *)buf)
+
         /* too small dmax for the decomposition, in the dest < src branch */
         memset(buf, 'X', sizeof(buf));
         strcpy((char *)s, "abc");
@@ -110,6 +117,21 @@ static int check_norm_edges(void) {
         strcpy((char *)buf, "abc");
         rc = u8norm_decompose_s(buf + 1, 16, buf, &ind, false);
         ERR(ESOVRLP)
+
+        /* ditto, with a sequence of src over the start of dest */
+        memset(buf, 'X', sizeof(buf));
+        strcpy((char *)buf, "a\xC3\xA9"
+                            "bc");
+        rc = u8norm_decompose_s(buf + 2, 16, buf, &ind, false);
+        ERR(ESOVRLP)
+
+        /* adjacent: src ends with its NUL just before dest */
+        memset(buf, 'X', sizeof(buf));
+        strcpy((char *)buf, "abc");
+        rc = u8norm_decompose_s(buf + 4, 16, buf, &ind, false);
+        ERR(EOK)
+        EXPSTR((char *)buf + 4, "abc");
+        INDCMP(!= 3)
 
         /* too small dmax for the decomposition */
         memset(buf, 'X', sizeof(buf));

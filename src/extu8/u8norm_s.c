@@ -557,6 +557,14 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
         overlap_bumper = src;
 
         while (dmax > 0) {
+            /* dest, with its NUL, ran into src */
+            if (unlikely(dest >= overlap_bumper)) {
+                handle_error(orig_dest, orig_dmax,
+                             "u8norm_decompose_s: "
+                             "overlapping objects",
+                             ESOVRLP);
+                return RCNEGATE(ESOVRLP);
+            }
             /* malformed, truncated, overlong, surrogate or > U+10FFFF */
             if (unlikely(!u8_seqlen(src, RSIZE_MAX_STR))) {
                 handle_error(orig_dest, orig_dmax,
@@ -566,13 +574,6 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
                 return RCNEGATE(EILSEQ);
             }
             cp = dec_utf8((char8_t **)&src);
-            if (unlikely(dest == overlap_bumper)) {
-                handle_error(orig_dest, orig_dmax,
-                             "u8norm_decompose_s: "
-                             "overlapping objects",
-                             ESOVRLP);
-                return RCNEGATE(ESOVRLP);
-            }
             if (!cp)
                 goto done;
 
@@ -599,6 +600,15 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
         overlap_bumper = dest;
 
         while (dmax > 0) {
+            /* src, or the end of its next sequence, runs into dest */
+            if (unlikely(src >= overlap_bumper ||
+                         utf8_len(*src) > overlap_bumper - src)) {
+                handle_error(orig_dest, orig_dmax,
+                             "u8norm_decompose_s: "
+                             "overlapping objects",
+                             ESOVRLP);
+                return RCNEGATE(ESOVRLP);
+            }
             if (unlikely(!u8_seqlen(src, RSIZE_MAX_STR))) {
                 handle_error(orig_dest, orig_dmax,
                              "u8norm_decompose_s: "
@@ -607,13 +617,6 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
                 return RCNEGATE(EILSEQ);
             }
             cp = dec_utf8((char8_t **)&src);
-            if (unlikely(src == overlap_bumper)) {
-                handle_error(orig_dest, orig_dmax,
-                             "u8norm_decompose_s: "
-                             "overlapping objects",
-                             ESOVRLP);
-                return RCNEGATE(ESOVRLP);
-            }
             if (!cp)
                 goto done;
 
