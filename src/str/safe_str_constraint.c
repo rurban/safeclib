@@ -167,15 +167,11 @@ EXPORT_SYMBOL(invoke_safe_str_constraint_handler);
 
 EXPORT int handle_str_bos_overflow(const char *restrict msg,
                                    char *restrict dest, const rsize_t dmax) {
-    /* clear the min of strlen and dmax(=destbos) */
-    size_t len = strnlen_s(dest, dmax);
-    errno_t err = EOVERFLOW; // not ESNOSPC. msvcrt returns EOVERFLOW
-    if (unlikely(len > RSIZE_MAX_STR)) {
-        len = 1;
-        err = ESLEMAX;
-    }
-    handle_error(dest, len, msg, err);
-    return RCNEGATE(err);
+    /* clear the min of strlen and dmax(=destbos). With an unknown destbos
+       only terminate it. */
+    size_t len = dmax == BOS_UNKNOWN ? 1 : _strnlen_s_uchk(dest, dmax);
+    handle_error(dest, len, msg, EOVERFLOW); // not ESNOSPC as in the msvcrt
+    return RCNEGATE(EOVERFLOW);
 }
 #ifdef __KERNEL__
 EXPORT_SYMBOL(handle_str_bos_overflow);
