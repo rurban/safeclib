@@ -287,7 +287,7 @@ static int test_scan_core(void) {
     CKRC(EOF) CKERRNO(ESZEROL)
     errno = 0;
     rc = sscanf_s("abc", "%s", buf, (rsize_t)(RSIZE_MAX_STR + 1));
-    CKRC(EOF) CKERRNO(ESZEROL)
+    CKRC(EOF) CKERRNO(ESLEMAX)
     errno = 0;
     rc = sscanf_s("abc", "%3c", buf, (rsize_t)2); /* too small */
     CKRC(EOF) CKERRNO(ESNOSPC)
@@ -452,6 +452,9 @@ static int test_scan_core(void) {
         CKRC(1) CKINT(wb[0], 'a')
         rc = sscanf_s("abc1", "%l[a-c]", wb, (rsize_t)32);
         CKRC(1) CKINT(wb[2], 'c') CKINT(wb[3], 0)
+        errno = 0;
+        rc = sscanf_s("abc", "%ls", wb, (rsize_t)(RSIZE_MAX_WSTR + 1));
+        CKRC(EOF) CKERRNO(ESLEMAX)
         errno = 0;
         rc = sscanf_s("abcdef", "%ls", wb, (rsize_t)3);
         CKRC(EOF) CKERRNO(ESNOSPC)
