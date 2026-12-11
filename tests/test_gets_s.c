@@ -107,7 +107,9 @@ int test_gets_s(void) {
     ERRNO(ESNOSPC);
     CHECK_SLACK(dest, 5);
 
-    sub = gets_s(dest, LEN); /* EOF */
+    dest[0] = 'x';
+    sub = gets_s(dest, LEN); /* EOF: nothing read, dest is emptied */
+    EXPSTR(dest, "");
     SUBNULL();
     ERRNO(0);
 

@@ -78,9 +78,11 @@
  * @return  If there is a runtime-constraint violation, then if dest is
  *          not a null pointer and dmax is greater than zero and not
  *          greater than RSIZE_MAX_STR, then gets_s nulls dest.
- * @retval  int >0     when on successful operation, all the characters from src
- *                     were appended to dest and the result in dest is null
- *                     terminated.
+ * @retval  dest      on success, the line without its newline is stored
+ *                    null terminated in dest.
+ * @retval  NULL      at end-of-file when no character was read, or on a
+ *                    read error. dest[0] is set to the NUL character.
+ * @retval  NULL      on a runtime-constraint violation, with errno:
  * @retval  errno=ESNULLP    when dest is a NULL pointer
  * @retval  errno=ESZEROL    when dmax = 0
  * @retval  errno=ESLEMAX    when dmax > RSIZE_MAX_STR
@@ -152,6 +154,7 @@ EXPORT char *_gets_s_chk(char *restrict dest, rsize_t dmax,
         return NULL;
     }
     if (unlikely(c == EOF && (len == 0 || ferror(stdin)))) {
+        *dest = '\0';
         if (!feof(stdin) && errno == 0) { /* closed? */
             handle_error(dest, dmax, "gets_s: length exceeds dmax", ESNOSPC);
             errno = ESNOSPC;
