@@ -53,6 +53,14 @@ int test_sscanf_s(void);
         errs++;                                                                \
     }
 static volatile size_t vsz;
+static int nhandler;
+static void count_handler(const char *restrict msg, void *restrict ptr,
+                          errno_t error) {
+    (void)msg;
+    (void)ptr;
+    (void)error;
+    nhandler++;
+}
 static int test_scan_core(void);
 static int test_scan_core(void) {
     int errs = 0;
@@ -333,6 +341,20 @@ static int test_scan_core(void) {
         rc = sscanf_s("heap", "%s", heap, vsz);
         CKRC(1) EXPSTR(heap, "heap")
         free(heap);
+    }
+
+    {
+        /* the constraint handler is not called for the plain end of the
+           input, and once per violation */
+        constraint_handler_t old = set_str_constraint_handler_s(count_handler);
+        nhandler = 0;
+        rc = sscanf_s("", "%d", &a);
+        CKRC(EOF) CKINT(nhandler, 0)
+        rc = sscanf_s("x", "%d", &a);
+        CKRC(0) CKINT(nhandler, 0)
+        rc = sscanf_s("abcdef", "%s", buf, (rsize_t)4);
+        CKRC(EOF) CKINT(nhandler, 1)
+        set_str_constraint_handler_s(old);
     }
 
     /* %[ scansets */

@@ -661,6 +661,16 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
         }
     }
     FUNLOCK(sf);
+    /* an input, encoding or allocation error, but not the plain end of
+       the input */
+    if (unlikely(matches < 0 && errno)) {
+        char etmp[128];
+        int saved_errno = errno;
+        snprintf(etmp, sizeof etmp, "%s: %s", funcname, strerror(saved_errno));
+        invoke_safe_str_constraint_handler(etmp, NULL, saved_errno);
+        /* strerror() resets errno for unknown codes, e.g. on macOS */
+        errno = saved_errno;
+    }
     return matches;
 
 overflow_fail:
