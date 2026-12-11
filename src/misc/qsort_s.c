@@ -126,8 +126,13 @@ typedef unsigned long uint64_t;
  */
 
 typedef int (*cmpfun)(const void *, const void *, void *);
+/* count trailing zeros of a size_t. x must not be 0 */
 #ifdef HAVE___BUILTIN_CTZ
-#define ntz(x) __builtin_ctz((x))
+static inline int ntz(size_t x) {
+    return sizeof(size_t) > sizeof(unsigned int)
+               ? __builtin_ctzll(x)
+               : __builtin_ctz((unsigned int)x);
+}
 #else
 static const char debruijn32[32] = {0,  1,  23, 2,  29, 24, 19, 3,  30, 27, 25,
                                     11, 20, 8,  4,  13, 31, 22, 28, 18, 26, 10,
@@ -150,19 +155,20 @@ static inline int a_ctz_64(uint64_t x) {
         return debruijn64[(x & -x) * 0x022fdd63cc95386dull >> 58];
     }
 }
-static inline int a_ctz_l(unsigned long x) {
-    if (sizeof(long) == 8)
+static inline int ntz(size_t x) {
+    if (sizeof(size_t) == 8)
         return a_ctz_64(x);
     return debruijn32[(x & -x) * 0x076be629 >> 27];
 }
-#define ntz(x) a_ctz_l((x))
 #endif
 
+/* trailing zeros of the double-word p - 1, with p[0] being odd.
+   0 for p == 1 */
 static inline int pntz(size_t p[2]) {
-    int r = ntz(p[0] - 1);
-    if (r != 0 || (r = 8 * sizeof(size_t) + ntz(p[1])) != 8 * sizeof(size_t)) {
-        return r;
-    }
+    if (p[0] - 1)
+        return ntz(p[0] - 1);
+    if (p[1])
+        return 8 * sizeof(size_t) + ntz(p[1]);
     return 0;
 }
 
