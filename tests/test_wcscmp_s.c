@@ -220,6 +220,20 @@ int test_wcscmp_s(void) {
         free(h2);
     }
 
+#if SIZEOF_WCHAR_T >= 4
+    /* the difference does not fit into an int */
+    str1[0] = (wchar_t)0x7fffffff;
+    str1[1] = 0;
+    str2[0] = (wchar_t)0x80000000;
+    str2[1] = 0;
+    rc = wcscmp_s(str1, LEN, str2, LEN, &ind);
+    ERR(EOK)
+    if (ind == 0 || (str1[0] > str2[0]) != (ind > 0)) {
+        debug_printf("%s %u  Error ind=%d\n", __FUNCTION__, __LINE__, ind);
+        errs++;
+    }
+#endif
+
     return (errs);
 }
 
