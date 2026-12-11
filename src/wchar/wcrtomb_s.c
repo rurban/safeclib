@@ -155,7 +155,8 @@ EXPORT errno_t _wcrtomb_s_chk(size_t *restrict retvalp, char *restrict dest,
        a temp. buffer, and only copy when it fits into dest. */
     len = *retvalp = wcrtomb(dest ? tmp : NULL, wc, ps);
 
-    if (likely(len < dmax)) {
+    /* with a NULL dest only the size (with dmax 0) is returned */
+    if (likely(len < dmax || (!dest && len != (size_t)-1))) {
         if (dest) {
             memcpy(dest, tmp, len);
 #ifdef SAFECLIB_STR_NULL_SLACK

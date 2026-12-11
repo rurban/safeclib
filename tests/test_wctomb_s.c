@@ -219,6 +219,15 @@ int test_wctomb_s(void) {
                    rc, hp[0], hp[1], hp[2]);
             errs++;
         }
+
+        /* NULL dest: only if the encoding is state-dependent, no error */
+        {
+            static char *volatile vnull = NULL;
+            hsz = 0;
+            errno = ENOENT;
+            rc = wctomb_s(&ind, vnull, hsz, L'a');
+            ERR(EOK);
+        }
         free(hp);
     }
 

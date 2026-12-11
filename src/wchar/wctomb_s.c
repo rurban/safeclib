@@ -153,7 +153,8 @@ EXPORT errno_t _wctomb_s_chk(int *restrict retvalp, char *restrict dest,
        a temp. buffer, and only copy when it fits into dest. */
     len = *retvalp = wctomb(dest ? tmp : NULL, wc);
 
-    if (likely(len > 0 && (rsize_t)len < dmax)) {
+    /* with a NULL dest only the state-dependency is returned */
+    if (likely(!dest || (len > 0 && (rsize_t)len < dmax))) {
         if (dest) {
             memcpy(dest, tmp, len);
 #ifdef SAFECLIB_STR_NULL_SLACK
