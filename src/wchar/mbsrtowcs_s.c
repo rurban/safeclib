@@ -131,7 +131,6 @@ EXPORT errno_t _mbsrtowcs_s_chk(size_t *restrict retvalp,
 #endif
 {
     wchar_t *orig_dest;
-    mbstate_t orig_ps;
     errno_t rc;
 
     CHK_SRC_NULL("mbsrtowcs_s", retvalp)
@@ -183,7 +182,7 @@ EXPORT errno_t _mbsrtowcs_s_chk(size_t *restrict retvalp,
 
     /* hold base of dest in case src was not copied */
     orig_dest = dest;
-    memcpy(&orig_ps, ps, sizeof(orig_ps));
+    errno = 0;
 
     /* The libc converter writes up to len wchar_t, so with len >= dmax
      * first measure the needed size without writing (on copies of *srcp
@@ -212,18 +211,14 @@ EXPORT errno_t _mbsrtowcs_s_chk(size_t *restrict retvalp,
         rc = EOK;
     } else {
         if (dest) {
-            size_t tmp = 0;
-            errno = 0;
-            /* with NULL either 0 or -1 is returned */
-            if (*retvalp > RSIZE_MAX_WSTR) { /* else ESNOSPC */
-                tmp = mbsrtowcs(NULL, srcp, len - 1, &orig_ps);
-            }
-            rc = (tmp == 0) ? ESNOSPC : errno;
+            /* (size_t)-1 on an illegal sequence, else the needed size */
+            rc = (*retvalp == (size_t)-1) ? (errno ? errno : EILSEQ) : ESNOSPC;
             /* the entire src must have been copied, if not reset dest
              * to null the string. (only with SAFECLIB_STR_NULL_SLACK) */
             handle_werror(orig_dest, dmax,
-                          !tmp ? "mbsrtowcs_s: not enough space for src"
-                               : "mbsrtowcs_s: illegal sequence",
+                          rc == ESNOSPC
+                              ? "mbsrtowcs_s: not enough space for src"
+                              : "mbsrtowcs_s: illegal sequence",
                           rc);
         } else {
             rc = ((size_t)*retvalp == 0) ? EOK : errno;

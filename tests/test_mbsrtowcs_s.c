@@ -379,6 +379,21 @@ int test_mbsrtowcs_s(void) {
                 errs++;
             }
         }
+
+        /* src longer than RSIZE_MAX_WSTR and dmax: ESNOSPC, not EOK */
+        {
+            char *lsrc = (char *)malloc(RSIZE_MAX_WSTR + 100);
+            if (!lsrc) {
+                return errs + 1;
+            }
+            memset(lsrc, 'a', RSIZE_MAX_WSTR + 99);
+            lsrc[RSIZE_MAX_WSTR + 99] = '\0';
+            CLRPS;
+            rc = mbsrtowcs_s(&ind, hp, 8, (cs = lsrc, &cs), 8, &ps);
+            ERR(ESNOSPC);
+            WCHECK_SLACK(hp, 8);
+            free(lsrc);
+        }
         free(hp);
     }
 

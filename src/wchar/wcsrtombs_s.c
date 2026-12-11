@@ -208,6 +208,7 @@ EXPORT errno_t _wcsrtombs_s_chk(size_t *restrict retvalp, char *restrict dest,
      * first measure the needed size without writing (on copies of *srcp
      * and *ps) and only convert when it fits into dest. Else we would
      * write past dmax. */
+    errno = 0;
     if (dest && len >= dmax) {
         const wchar_t *tmp_src = *srcp;
         mbstate_t tmp_ps;
@@ -228,8 +229,8 @@ EXPORT errno_t _wcsrtombs_s_chk(size_t *restrict retvalp, char *restrict dest,
 #endif
         rc = EOK;
     } else {
-        /* errno is usually EILSEQ */
-        rc = (l <= RSIZE_MAX_STR) ? ESNOSPC : errno;
+        /* (size_t)-1 on an illegal sequence, else the needed size */
+        rc = (l == (size_t)-1) ? (errno ? errno : EILSEQ) : ESNOSPC;
         if (dest) {
             /* the entire srcp must have been copied, if not reset dest
              * to null the string. (only with SAFECLIB_STR_NULL_SLACK)
