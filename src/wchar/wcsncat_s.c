@@ -88,7 +88,7 @@
  * @retval  EOK        successful operation, when slen == 0 or all the wide
  * characters are copied from src and dest is zero terminated. As special case,
  * analog to msvcrt: when slen == 0 and dmax is big enough for dest, also
- * return EOK, but clear dest.
+ * return EOK, and only clear the rest of dest.
  * @retval  ESNULLP    when dest/src is NULL pointer and slen > 0
  * @retval  ESZEROL    when dmax = 0 and slen > 0
  * @retval  ESLEMAX    when dmax/slen > RSIZE_MAX_WSTR and slen > 0
@@ -147,10 +147,16 @@ EXPORT errno_t _wcsncat_s_chk(wchar_t *restrict dest, rsize_t dmax,
 
     if (unlikely(slen == 0)) {
         /* Special case, analog to msvcrt: when dest is big enough
-           return EOK, but clear dest. */
-        errno_t error = (wcsnlen_s(dest, dmax) < dmax) ? EOK : ESZEROL;
-        handle_werror(dest, dmax, "wcsncat_s: slen is 0", error);
-        return RCNEGATE(error);
+           return EOK, and only clear the rest of dest. */
+        rsize_t len = _wcsnlen_s_uchk(dest, dmax);
+        if (unlikely(len == dmax)) {
+            handle_werror(dest, dmax, "wcsncat_s: slen is 0", ESZEROL);
+            return RCNEGATE(ESZEROL);
+        }
+#ifdef SAFECLIB_STR_NULL_SLACK
+        memset(&dest[len], 0, (dmax - len) * sizeof(wchar_t));
+#endif
+        return RCNEGATE(EOK);
     }
 
     /* hold base of dest in case src was not copied */
