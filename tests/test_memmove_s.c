@@ -27,7 +27,7 @@ static uint8_t mem1[LEN + 1];
 static uint8_t mem2[LEN];
 int test_memmove_s(void);
 /* unguarded primitive, not used by any public function */
-extern void mem_prim_move8(uint8_t *dest, const uint8_t *src, uint32_t len);
+extern void mem_prim_move8(uint8_t *dest, const uint8_t *src, size_t len);
 
 int test_memmove_s(void) {
     errno_t rc;

@@ -214,24 +214,24 @@ static inline void safec_real_memory_flush(const void *p, size_t len) {
  */
 
 /* moves (handles overlap) memory  */
-extern void mem_prim_move(void *dest, const void *src, uint32_t len);
+extern void mem_prim_move(void *dest, const void *src, size_t len);
 
 /* uint8_t moves (handles overlap) memory */
-EXTERN void mem_prim_move8(uint8_t *dest, const uint8_t *src, uint32_t len);
+EXTERN void mem_prim_move8(uint8_t *dest, const uint8_t *src, size_t len);
 
 /* uint16_t moves (handles overlap) memory */
-extern void mem_prim_move16(uint16_t *dest, const uint16_t *src, uint32_t len);
+extern void mem_prim_move16(uint16_t *dest, const uint16_t *src, size_t len);
 
 /* uint32_t moves (handles overlap) memory */
-extern void mem_prim_move32(uint32_t *dest, const uint32_t *src, uint32_t len);
+extern void mem_prim_move32(uint32_t *dest, const uint32_t *src, size_t len);
 
 /* set bytes */
-extern void mem_prim_set(void *dest, uint32_t len, uint8_t value);
+extern void mem_prim_set(void *dest, size_t len, uint8_t value);
 
 /* set uint16_t's */
-extern void mem_prim_set16(uint16_t *dest, uint32_t len, uint16_t value);
+extern void mem_prim_set16(uint16_t *dest, size_t len, uint16_t value);
 
 /* set uint32_t's */
-extern void mem_prim_set32(uint32_t *dest, uint32_t len, uint32_t value);
+extern void mem_prim_set32(uint32_t *dest, size_t len, uint32_t value);
 
 #endif /* __MEM_PRIMITIVES_LIB_H__ */
