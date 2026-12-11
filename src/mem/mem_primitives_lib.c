@@ -1306,8 +1306,7 @@ static size_t flush_linesize(void) {
     if (line)
         return line;
     line = 64;
-    if (sysctlbyname("hw.cachelinesize", &line, &outlen, NULL, 0) != 0 ||
-        !line)
+    if (sysctlbyname("hw.cachelinesize", &line, &outlen, NULL, 0) != 0 || !line)
         line = 64;
     cached = line;
     return line;

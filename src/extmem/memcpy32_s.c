@@ -117,8 +117,7 @@ EXPORT errno_t _memcpy32_s_chk(uint32_t *dest, rsize_t dmax,
     if (srcbos == BOS_UNKNOWN) {
         BND_CHK_PTR_BOUNDS(src, smax);
     } else if (unlikely(smax > srcbos)) {
-        handle_mem_error(dest, dmax, "memcpy32_s: slen exceeds src",
-                         EOVERFLOW);
+        handle_mem_error(dest, dmax, "memcpy32_s: slen exceeds src", EOVERFLOW);
         return (RCNEGATE(EOVERFLOW));
     }
 

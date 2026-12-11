@@ -85,8 +85,8 @@ int test_memset_s(void) {
 
     EXPECT_BOS("value overflow >255")
     rc = memset_s(mem1, LEN, 256,
-                  LEN);   /* This should be caught at compile-time */
-    ERR_MSVC(ESLEMAX, 0); /* no native overflow check on darwin! */
+                  LEN);         /* This should be caught at compile-time */
+    ERR_MSVC(ESLEMAX, 0);       /* no native overflow check on darwin! */
     EXPMEM(mem1, 0, LEN, 0, 1); /* and set all to (unsigned char)256 */
 
     for (i = 0; i < LEN; i++) {
