@@ -55,11 +55,23 @@ int test_freopen_s(void) {
     init_msvcrt(rc == ESNULLP, &use_msvcrt);
     ERR_MSVC(ESNULLP, EINVAL);
 
+    tmp = (FILE *)1;
     rc = freopen_s(&tmp, TMP, NULL, file);
     ERR_MSVC(ESNULLP, EINVAL);
+    if (!use_msvcrt && tmp != NULL) {
+        debug_printf("%s %u  Error stream not nulled\n", __FUNCTION__,
+                     __LINE__);
+        errs++;
+    }
 
+    tmp = (FILE *)1;
     rc = freopen_s(&tmp, TMP, "r", NULL);
     ERR_MSVC(ESNULLP, EINVAL);
+    if (!use_msvcrt && tmp != NULL) {
+        debug_printf("%s %u  Error stream not nulled\n", __FUNCTION__,
+                     __LINE__);
+        errs++;
+    }
 
     /*--------------------------------------------------*/
 

@@ -59,7 +59,11 @@
  * @param[out] streamptr pointer to a FILE stream that will be updated by this
  *                       function call
  * @param[in]  filename
- * @param[in]  mode      as in fopen
+ * @param[in]  mode      as in fopen. The leading 'u' of the Annex K "uw"
+ *                       and "ua" modes (default file permissions) is
+ *                       accepted. Without it the file is still created with
+ *                       the default permissions, not with exclusive access
+ *                       and owner-only permissions as in K.3.5.2.1.
  *
  * @pre Neither streamptr, filename nor mode shall be a null pointer.
  *
@@ -77,7 +81,8 @@
  *         Sets the streamptr on success.
  * @retval  EOK        on success
  * @retval  ESNULLP    when any argument is a NULL pointer
- * @retval  > 0        any other errno
+ * @retval  > 0        any other errno. ESNOTFND when fopen() did not set
+ *                     errno.
  */
 
 EXPORT errno_t fopen_s(FILE *restrict *restrict streamptr,
@@ -89,6 +94,7 @@ EXPORT errno_t fopen_s(FILE *restrict *restrict streamptr,
                                            ESNULLP);
         return ESNULLP;
     }
+    *streamptr = NULL;
 
     if (unlikely(filename == NULL)) {
         invoke_safe_str_constraint_handler("fopen_s: filename is null", NULL,
@@ -102,18 +108,21 @@ EXPORT errno_t fopen_s(FILE *restrict *restrict streamptr,
         return ESNULLP;
     }
 
+    if (mode[0] == 'u' && (mode[1] == 'w' || mode[1] == 'a'))
+        mode++;
+
     errno = 0;
     *streamptr = fopen(filename, mode);
 
     if (unlikely(*streamptr == NULL)) {
         char errstr[128] = "fopen_s: ";
-        { /* strerror() resets errno for unknown codes, e.g. on macOS */
-            int saved_errno = errno;
-            strcat(errstr, strerror(saved_errno));
-            errno = saved_errno;
-        }
-        invoke_safe_str_constraint_handler(errstr, NULL, errno);
-        return errno;
+        /* never EOK without a stream. the handler may change errno */
+        errno_t err = errno ? errno : ESNOTFND;
+        strcat(errstr, strerror(err));
+        /* strerror() resets errno for unknown codes, e.g. on macOS */
+        errno = err;
+        invoke_safe_str_constraint_handler(errstr, NULL, err);
+        return err;
     }
 
     return EOK;

@@ -63,7 +63,7 @@
  * @param[out] newstreamptr pointer to a FILE stream that will be updated by
  * this function call
  * @param[in]  filename     file name to associate the file stream to
- * @param[in]  mode         as in fopen
+ * @param[in]  mode         as in fopen_s
  * @param[in]  stream       the file stream to modify
  *
  * @pre Neither streamptr, stream nor mode shall be a null pointer.
@@ -81,7 +81,8 @@
  * newstreamptr on success.
  * @retval  EOK        on success
  * @retval  ESNULLP    when any argument is a NULL pointer
- * @retval  > 0        any other errno
+ * @retval  > 0        any other errno. ESNOTFND when freopen() did not set
+ *                     errno.
  */
 
 EXPORT errno_t freopen_s(FILE *restrict *restrict newstreamptr,
@@ -93,6 +94,7 @@ EXPORT errno_t freopen_s(FILE *restrict *restrict newstreamptr,
                                            NULL, ESNULLP);
         return ESNULLP;
     }
+    *newstreamptr = NULL;
 
     if (unlikely(mode == NULL)) {
         invoke_safe_str_constraint_handler("freopen_s: mode is null", NULL,
@@ -106,18 +108,21 @@ EXPORT errno_t freopen_s(FILE *restrict *restrict newstreamptr,
         return ESNULLP;
     }
 
+    if (mode[0] == 'u' && (mode[1] == 'w' || mode[1] == 'a'))
+        mode++;
+
     errno = 0;
     *newstreamptr = freopen(filename, mode, stream);
 
     if (unlikely(*newstreamptr == NULL)) {
         char errstr[128] = "freopen_s: ";
-        { /* strerror() resets errno for unknown codes, e.g. on macOS */
-            int saved_errno = errno;
-            strcat(errstr, strerror(saved_errno));
-            errno = saved_errno;
-        }
-        invoke_safe_str_constraint_handler(errstr, NULL, errno);
-        return errno;
+        /* never EOK without a stream. the handler may change errno */
+        errno_t err = errno ? errno : ESNOTFND;
+        strcat(errstr, strerror(err));
+        /* strerror() resets errno for unknown codes, e.g. on macOS */
+        errno = err;
+        invoke_safe_str_constraint_handler(errstr, NULL, err);
+        return err;
     }
 
     return EOK;
