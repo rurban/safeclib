@@ -160,8 +160,7 @@ int test_wcsnlen_s(void) {
     /* unterminated, with a known size: returns smax, not smax - 1 */
     wmemset(str1, L'x', LEN);
     len = wcsnlen_s(str1, LEN);
-    EXPLEN(LEN)
-    {
+    EXPLEN(LEN) {
         static volatile rsize_t vmax = LEN;
         len = wcsnlen_s(str1, vmax);
         EXPLEN(LEN)

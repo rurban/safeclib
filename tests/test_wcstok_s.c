@@ -445,8 +445,7 @@ int main(void) {
     ERRNO(EOK);
     p2tok = wcstok_s(NULL, &len, str2, &p2str);
     ERRNO(EOK);
-    if (p2tok != &str1[2] || (!use_msvcrt && len != 1) ||
-        p2str != &str1[9]) {
+    if (p2tok != &str1[2] || (!use_msvcrt && len != 1) || p2str != &str1[9]) {
         debug_printf("%s %u token -%ls-  remaining %p len=%d Error \n",
                      __FUNCTION__, __LINE__, p2tok, (void *)p2str, (int)len);
         errs++;
