@@ -93,16 +93,16 @@ int test_ctime_s(void) {
             return errs + 1;
         }
         /* memset(tm, 0, sizeof(struct tm)); */
-#if SIZEOF_TIME_T < 8
-        /* year 10000, ie 313392063599L would overflow on 32bit */
-        timer = MAX_TIME_T_STR;
-#else
-        tm->tm_year = 10000;
-        timer = mktime(tm);
-        debug_printf("year 10000 = %ld\n", (long)timer);
-        if (timer != -1)
-            timer++;
-#endif
+        if (sizeof(time_t) < 8) {
+            /* year 10000, ie 313392063599L would overflow on 32bit */
+            timer = 0x7fffffff;
+        } else {
+            tm->tm_year = 10000;
+            timer = mktime(tm);
+            debug_printf("year 10000 = %ld\n", (long)timer);
+            if (timer != -1)
+                timer++;
+        }
 #ifdef BSD_OR_DARWIN_LIKE
         /* leak needs to be supressed, darwin valgrind bug */
 #endif
@@ -122,6 +122,19 @@ int test_ctime_s(void) {
         ERR(0);
     #endif
     */
+
+    /* exactly the year 10000, resp. the max. with a 32bit time_t */
+    timer = (time_t)(sizeof(time_t) < 8 ? 0x7fffffffLL : 253402300800LL);
+    rc = ctime_s(str1, LEN, &timer);
+    ERR_MSVC(ESLEMAX, 0);
+
+#if (defined(SIZEOF_TIME_T) && SIZEOF_TIME_T >= 8) || defined(__LP64__) ||     \
+    defined(_WIN64)
+    /* 2038-01-19, not representable with a 32bit time_t */
+    timer = (time_t)0x80000000LL;
+    rc = ctime_s(str1, LEN, &timer);
+    ERR(EOK);
+#endif
 
     /*--------------------------------------------------*/
 
@@ -188,7 +201,7 @@ int test_ctime_s(void) {
         CHECK_SLACK(hp, 26);
 
         memset(hp, 'S', 26);
-        timer = MAX_TIME_T_STR;
+        timer = (time_t)(sizeof(time_t) < 8 ? 0x7fffffffLL : 253402300800LL);
         rc = ctime_s(hp, 26, &timer);
         ERR(ESLEMAX);
         CHECK_SLACK(hp, 26);

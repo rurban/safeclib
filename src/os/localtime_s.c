@@ -71,8 +71,8 @@ struct tm *localtime_r(const time_t * __restrict, struct tm * __restrict);
  * @return  copy of the dest pointer, or null pointer on error
  *          (which may be a runtime constraint violation or a failure
  *          to convert the specified time to the current timezone).
- *          May set errno to EOVERFLOW when *timer > 313360441200L, the year
- *          10000, resp. LONG_MAX on 32bit systems or < 0, or to ESNULLP
+ *          May set errno to EOVERFLOW when *timer >= 253402300800, the year
+ *          10000, resp. INT32_MAX with a 32bit time_t or < 0, or to ESNULLP
  *          when dest or timer is a NULL pointer.
  *
  * @note

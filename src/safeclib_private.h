@@ -225,12 +225,14 @@ typedef unsigned long uintptr_t;
 #endif /* __KERNEL__ */
 
 /* for a proper asctime string with 26 digits, i.e. max 4 digit year.
-   01.01.10000 00:00 */
+   01.01.10000 00:00 UTC. config.h might be without SIZEOF_TIME_T. */
 #ifndef MAX_TIME_T_STR
-#if !defined(SIZEOF_TIME_T) || SIZEOF_TIME_T < 8
-#define MAX_TIME_T_STR (0x7fffffff)
+#if (defined(SIZEOF_TIME_T) && SIZEOF_TIME_T >= 8) ||                          \
+    (!defined(SIZEOF_TIME_T) &&                                                \
+     (defined(__LP64__) || defined(_WIN64) || defined(__USE_TIME_BITS64)))
+#define MAX_TIME_T_STR (253402300800LL)
 #else
-#define MAX_TIME_T_STR (313360441200L)
+#define MAX_TIME_T_STR (0x7fffffff)
 #endif
 #endif
 
