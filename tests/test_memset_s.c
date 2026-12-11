@@ -74,8 +74,7 @@ int test_memset_s(void) {
     rc = memset_s(mem1, LEN, 256,
                   LEN);   /* This should be caught at compile-time */
     ERR_MSVC(ESLEMAX, 0); /* no native overflow check on darwin! */
-    if (use_msvcrt)
-        EXPMEM(mem1, 0, LEN, 0, 1);
+    EXPMEM(mem1, 0, LEN, 0, 1); /* and set all to (unsigned char)256 */
 
     for (i = 0; i < LEN; i++) {
         mem1[i] = 33;
@@ -228,6 +227,18 @@ int test_memset_s(void) {
         ERR(ESNOSPC); /* and only dmax bytes set */
         EXPMEM(kb, 7, 8, 2, 1);
         EXPMEM(kb, 8, 9, 1, 1);
+
+        /* value > 255: dmax bytes are set to (unsigned char)value */
+        {
+            static volatile int vv = 256 + 3;
+
+            memset(kb, 1, sizeof(kb));
+            rc = memset_s(kb, 8, vv, 4);
+            ERR(ESLEMAX);
+            EXPMEM(kb, 0, 1, 3, 1);
+            EXPMEM(kb, 7, 8, 3, 1);
+            EXPMEM(kb, 8, 9, 1, 1);
+        }
     }
 
     /*--------------------------------------------------*/
