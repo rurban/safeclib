@@ -57,7 +57,8 @@
  * @param[in,out]  srcp    pointer to the wide string pointer that will
  *                         be converted to \c dest, and advanced
  * @param[in]      len     maximal number of UTF-8 bytes to be written
- *                         to \c dest
+ *                         to \c dest. A character is only converted
+ *                         when all its bytes fit.
  * @param[in,out]  ps      unused conversion state, accepted for API
  *                         compatibility
  *
@@ -148,7 +149,9 @@ EXPORT errno_t _wcsrtou8_s_chk(size_t *restrict retvalp, char8_t *restrict dest,
             *srcp = src;
             return RCNEGATE(EILSEQ);
         }
-        if (dest && (rsize_t)blen >= dmax) /* stop before consuming */
+        /* stop before consuming: no room for it within len, or in dest */
+        if ((size_t)blen > (size_t)len - written ||
+            (dest && (rsize_t)blen >= dmax))
             break;
 
         src += (SIZEOF_WCHAR_T == 2 && cp > 0xffff) ? 2 : 1;

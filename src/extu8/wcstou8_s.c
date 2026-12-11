@@ -45,9 +45,8 @@
  *    string pointed to by \c src into UTF-8, unconditionally (independent
  *    of the current locale). On platforms with a 2-byte \c wchar_t
  *    (Windows, cygwin) UTF-16 surrogate pairs in \c src are combined
- *    into a single codepoint before encoding. If \c dest is not null,
- *    at most \c len UTF-8 bytes are written to the successive elements
- *    of \c dest.
+ *    into a single codepoint before encoding. At most \c len UTF-8
+ *    bytes are written to the successive elements of \c dest.
  *
  *    The conversion stops if:
  *
@@ -56,22 +55,22 @@
  *    - A \c wchar_t was found that does not represent a valid Unicode
  *      codepoint (encoded surrogate half or beyond U+10FFFF).
  *
- *    - the next UTF-8 sequence to be stored would exceed \c len.
- *      This condition is not checked if \c dest==NULL.
+ *    - the next UTF-8 sequence to be stored would exceed \c len, or
+ *      with the final NUL \c dmax. This is an ESNOSPC error.
  *
  *    With SAFECLIB_STR_NULL_SLACK defined the rest is cleared with 0.
  *
  * @param[out]  retvalp pointer to a \c size_t object where the number of
  *                      UTF-8 bytes written (excluding the final NUL) is
  *                      stored
- * @param[out]  dest    NULL or pointer to UTF-8 byte array for the result
+ * @param[out]  dest    pointer to UTF-8 byte array for the result
  * @param[in]   dmax    restricted maximum length of \c dest
  * @param[in]   src     null-terminated wide character string that will
  *                      be converted to \c dest
  * @param[in]   len     maximal number of UTF-8 bytes to be written to
  *                      \c dest (exclusive the final NUL)
  *
- * @pre retvalp and src shall not be a null pointer.
+ * @pre retvalp, dest and src shall not be a null pointer.
  * @pre dmax shall not equal zero.
  * @pre dmax shall not be greater than \c RSIZE_MAX_STR.
  * @pre Copying shall not take place between objects that overlap.
@@ -80,14 +79,15 @@
  *          is not a null pointer and dmax is greater than zero and
  *          not greater than RSIZE_MAX_STR, then \c wcstou8_s nulls dest.
  * @retval  EOK        on successful conversion.
- * @retval  ESNULLP    when retvalp or src are a NULL pointer
+ * @retval  ESNULLP    when retvalp, dest or src are a NULL pointer
  * @retval  ESZEROL    when dmax = 0
  * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  * @retval  ESOVRLP    when src and dest overlap
- * @retval  ESNOSPC    when the entire src does not fit within len bytes
+ * @retval  ESNOSPC    when the entire src does not fit within len bytes,
+ *                     or with the final NUL within dmax
  * @retval  EILSEQ     when src contains an illegal wide character
  *                     (encoded surrogate half or beyond U+10FFFF)
  * @see
@@ -129,7 +129,7 @@ EXPORT errno_t _wcstou8_s_chk(size_t *restrict retvalp, char8_t *restrict dest,
     orig_dest = dest;
     orig_dmax = dmax;
 
-    while (*src && written < (size_t)len) {
+    while (*src) {
         uint32_t cp = _dec_w16((wchar_t *)src);
         char8_t buf[4];
         int blen;
@@ -150,7 +150,9 @@ EXPORT errno_t _wcstou8_s_chk(size_t *restrict retvalp, char8_t *restrict dest,
                          "wcstou8_s: illegal wide character", EILSEQ);
             return RCNEGATE(EILSEQ);
         }
-        if (unlikely((rsize_t)blen >= dmax)) { /* keep room for final NUL */
+        /* keep room for the final NUL, and stay within len */
+        if (unlikely((rsize_t)blen >= dmax ||
+                     (size_t)blen > (size_t)len - written)) {
             handle_error((char *)orig_dest, orig_dmax,
                          "wcstou8_s: not enough space for src", ESNOSPC);
             return RCNEGATE(ESNOSPC);
