@@ -107,7 +107,9 @@ EXPORT rsize_t _u8nlen_s_chk(const char8_t *str, rsize_t smax, size_t strbos)
     } else {
         if (unlikely(smax != strbos)) {
             handle_str_bos_chk_warn("u8nlen_s", (char *)str, smax, strbos);
-            RETURN_ESLEWRNG;
+#ifdef HAVE_ERROR_DMAX
+            return 0; /* a length, not ESLEWRNG */
+#endif
         }
 #endif
     }

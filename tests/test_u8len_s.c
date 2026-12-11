@@ -10,6 +10,17 @@
 
 int test_u8len_s(void);
 
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+static int h_calls;
+static void test_handler(const char *restrict msg, void *restrict ptr,
+                         errno_t error) {
+    (void)msg;
+    (void)ptr;
+    (void)error;
+    h_calls++;
+}
+#endif
+
 int test_u8len_s(void) {
     rsize_t len;
     int errs = 0;
@@ -63,6 +74,42 @@ int test_u8len_s(void) {
         }
     }
 #endif
+
+    /* the empty and a too long string are no constraint violations */
+    {
+        static volatile size_t usize = RSIZE_MAX_STR + 100;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+        h_calls = 0;
+        set_str_constraint_handler_s(test_handler);
+#endif
+        len = u8len_s((const char8_t *)"");
+        if (len != 0) {
+            debug_printf("%s %u  len=%u, expected 0\n", __FUNCTION__, __LINE__,
+                         (unsigned)len);
+            errs++;
+        }
+        if (ubuf) {
+            memset(ubuf, 'a', usize - 1);
+            ubuf[usize - 1] = '\0';
+            len = u8len_s(ubuf);
+            if (len != RSIZE_MAX_STR) {
+                debug_printf("%s %u  len=%u, expected RSIZE_MAX_STR\n",
+                             __FUNCTION__, __LINE__, (unsigned)len);
+                errs++;
+            }
+            free(ubuf);
+        }
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+        set_str_constraint_handler_s(NULL);
+        if (h_calls != 0) {
+            debug_printf("%s %u  %d handler calls\n", __FUNCTION__, __LINE__,
+                         h_calls);
+            errs++;
+        }
+#endif
+    }
 
     return (errs);
 }
