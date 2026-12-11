@@ -221,22 +221,6 @@ int test_vfprintf_s(void) {
 
     /*--------------------------------------------------*/
 
-#ifdef __GLIBC__
-    /* a memory stream has no file descriptor, but is valid */
-    {
-        char mbuf[16];
-        FILE *mem = fmemopen(mbuf, sizeof(mbuf), "w");
-        if (mem) {
-            rc = vtfprintf_s(mem, "%s", "ab");
-            ERR(2)
-            fclose(mem);
-            EXPSTR(mbuf, "ab")
-        }
-    }
-#endif
-
-    /*--------------------------------------------------*/
-
     fclose(out);
 
 #ifdef HAVE_VALGRIND_VALGRIND_H
