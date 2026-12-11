@@ -93,6 +93,21 @@ int test_tmpnam_s(void) {
 
     /*--------------------------------------------------*/
 
+    {
+        /* too small exact-size dest: the name must not be generated into it */
+        char *heap = (char *)malloc(4);
+        strcpy(heap, "qqq");
+        rc = tmpnam_s(heap, 4);
+        ERR_MSVC(ESNOSPC, ERANGE);
+        if (*heap != '\0') {
+            debug_printf("%s %u   Error rc=%d \n", __FUNCTION__, __LINE__, rc);
+            errs++;
+        }
+        free(heap);
+    }
+
+    /*--------------------------------------------------*/
+
     strcpy(str1, "aaaaaaaaaaaaaaaaa");
 
     rc = tmpnam_s(str1, LEN / 2);
@@ -114,6 +129,11 @@ int test_tmpnam_s(void) {
     }
 
     /*--------------------------------------------------*/
+
+    if (rc == 0 && !*str1) {
+        debug_printf("%s %u   Error empty name\n", __FUNCTION__, __LINE__);
+        errs++;
+    }
 
     return (errs);
 }

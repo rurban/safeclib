@@ -100,6 +100,7 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
 {
     static int count = 0;
     char *result = NULL;
+    char tmp[L_tmpnam];
     char *dp = (char *)dest;
 
     CHK_DEST_NULL("tmpnam_s")
@@ -134,7 +135,7 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
     }
 
 #if !defined SAFECLIB_HAVE_C99 && defined HAVE_CXX
-    result = tmpnam(dp);
+    result = tmpnam(tmp);
 #else
 #ifdef __clang
 #pragma clang diagnostic push
@@ -144,7 +145,7 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
 #pragma GCC diagnostic warning "-Wdeprecated-declarations"
 #endif
 
-    result = tmpnam(dp);
+    result = tmpnam(tmp);
 
 #ifdef __clang
 #pragma clang diagnostic pop
@@ -156,20 +157,13 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
     if (result) {
         size_t len = strlen(result);
 
-        if (unlikely(len > dmax)) {
-            *(char *)dest = '\0';
+        if (unlikely(len >= dmax)) {
+            *dp = '\0';
             invoke_safe_str_constraint_handler("tmpnam_s: length exceeds size",
                                                (void *)dest, ESNOSPC);
             return ESNOSPC;
         }
-
-        if (unlikely(len > L_tmpnam_s)) {
-            *(char *)dest = '\0';
-            invoke_safe_str_constraint_handler(
-                "tmpnam_s: length exceeds L_tmpnam_s", (void *)dest, ESLEMAX);
-            return ESLEMAX;
-        }
-        strncpy_s((char *)dest, dmax, result, len);
+        memcpy(dp, result, len + 1);
 #ifdef SAFECLIB_STR_NULL_SLACK
         memset_s((void *)&dest[len], dmax, 0, dmax - len);
 #endif
