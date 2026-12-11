@@ -93,7 +93,7 @@ EXPORT errno_t _strcpyfldout_s_chk(char *dest, rsize_t dmax, const char *src,
     const char *overlap_bumper;
 
     if (unlikely(slen == 0)) { /* Since C11 slen=0 is allowed */
-        return EOK;
+        return RCNEGATE(EOK);
     }
     CHK_DEST_NULL("strcpyfldout_s")
     CHK_DMAX_ZERO("strcpyfldout_s")
@@ -121,7 +121,7 @@ EXPORT errno_t _strcpyfldout_s_chk(char *dest, rsize_t dmax, const char *src,
         if (unlikely((uintptr_t)src < (uintptr_t)(dest + dmax))) {
             handle_error(orig_dest, orig_dmax,
                          "strcpyfldout_s: overlapping objects", ESOVRLP);
-            return (ESOVRLP);
+            return RCNEGATE(ESOVRLP);
         }
 
         while (dmax > 1 && slen) {
@@ -137,7 +137,7 @@ EXPORT errno_t _strcpyfldout_s_chk(char *dest, rsize_t dmax, const char *src,
             if (unlikely(src == overlap_bumper)) {
                 handle_error(orig_dest, orig_dmax,
                              "strcpyfldout_s: overlapping objects", ESOVRLP);
-                return (ESOVRLP);
+                return RCNEGATE(ESOVRLP);
             }
 
             dmax--;
@@ -156,5 +156,5 @@ EXPORT errno_t _strcpyfldout_s_chk(char *dest, rsize_t dmax, const char *src,
             dest++;
         }
     }
-    return (EOK);
+    return RCNEGATE(EOK);
 }

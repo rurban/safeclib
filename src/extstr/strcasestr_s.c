@@ -134,7 +134,7 @@ EXPORT errno_t _strcasestr_s_uchk(char *dest, rsize_t dmax, const char *src,
      */
     if (unlikely(*src == '\0' || dest == src)) {
         *substring = dest;
-        return (EOK);
+        return RCNEGATE(EOK);
     }
 
     while (dmax && *dest) {
@@ -157,7 +157,7 @@ EXPORT errno_t _strcasestr_s_uchk(char *dest, rsize_t dmax, const char *src,
 
             if (!len || src[i] == '\0') {
                 *substring = dest;
-                return (EOK);
+                return RCNEGATE(EOK);
             }
         }
         dest++;

@@ -110,9 +110,9 @@ EXPORT errno_t _strlastchar_s_uchk(char *dest, rsize_t dmax, char c,
     }
 
     if (*lastp == NULL) {
-        return (ESNOTFND);
+        return RCNEGATE(ESNOTFND);
     } else {
-        return (EOK);
+        return RCNEGATE(EOK);
     }
 }
 #endif

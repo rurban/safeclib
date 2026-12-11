@@ -125,9 +125,9 @@ EXPORT errno_t _strlastdiff_s_uchk(const char *dest, rsize_t dmax,
     }
 
     if (there_is_a_diff) {
-        return (EOK);
+        return RCNEGATE(EOK);
     } else {
-        return (ESNODIFF);
+        return RCNEGATE(ESNODIFF);
     }
 }
 #endif

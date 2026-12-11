@@ -117,7 +117,7 @@ EXPORT errno_t _strfirstsame_s_uchk(const char *dest, rsize_t dmax,
 
         if (*dest == *src) {
             *resultp = (uint32_t)(dest - rp);
-            return (EOK);
+            return RCNEGATE(EOK);
         }
 
         dest++;
@@ -125,6 +125,6 @@ EXPORT errno_t _strfirstsame_s_uchk(const char *dest, rsize_t dmax,
         dmax--;
     }
 
-    return (ESNOTFND);
+    return RCNEGATE(ESNOTFND);
 }
 #endif

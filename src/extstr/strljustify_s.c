@@ -47,10 +47,10 @@ EXPORT errno_t _strljustify_s_uchk(char *dest, rsize_t dmax) {
      */
     if (unlikely(dmax <= RSIZE_MIN_STR)) {
         *dest = '\0';
-        return (EOK);
+        return RCNEGATE(EOK);
     }
     if (unlikely(*dest == '\0')) {
-        return (EOK);
+        return RCNEGATE(EOK);
     }
 
     orig_dmax = dmax;
@@ -71,7 +71,7 @@ EXPORT errno_t _strljustify_s_uchk(char *dest, rsize_t dmax) {
 
         invoke_safe_str_constraint_handler(
             "strljustify_s: dest is unterminated", NULL, ESUNTERM);
-        return (ESUNTERM);
+        return RCNEGATE(ESUNTERM);
     }
 
     /*
@@ -93,7 +93,7 @@ EXPORT errno_t _strljustify_s_uchk(char *dest, rsize_t dmax) {
         *orig_dest = '\0';
     }
 
-    return (EOK);
+    return RCNEGATE(EOK);
 }
 #endif
 

@@ -127,9 +127,9 @@ EXPORT errno_t _strlastsame_s_uchk(const char *dest, rsize_t dmax,
     }
 
     if (found) {
-        return (EOK);
+        return RCNEGATE(EOK);
     } else {
-        return (ESNOTFND);
+        return RCNEGATE(ESNOTFND);
     }
 }
 #endif

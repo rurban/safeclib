@@ -113,13 +113,13 @@ EXPORT errno_t _strfirstdiff_s_uchk(const char *dest, rsize_t dmax,
 
         if (*dest != *src) {
             *resultp = dest - rp;
-            return (EOK);
+            return RCNEGATE(EOK);
         }
         dmax--;
         dest++;
         src++;
     }
 
-    return (ESNODIFF);
+    return RCNEGATE(ESNODIFF);
 }
 #endif

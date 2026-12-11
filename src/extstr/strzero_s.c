@@ -49,7 +49,7 @@ EXPORT errno_t _strzero_s_uchk(char *dest, rsize_t dmax) {
     memset(dest, 0, dmax);
 #endif
 
-    return (EOK);
+    return RCNEGATE(EOK);
 }
 #endif
 

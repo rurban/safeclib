@@ -94,7 +94,7 @@ EXPORT errno_t _strchr_s_chk(const char *restrict dest, rsize_t dmax,
     if (unlikely(ch > 255)) {
         invoke_safe_str_constraint_handler("strchr_s: ch exceeds max",
                                            (void *)dest, ESLEMAX);
-        return (ESLEMAX);
+        return RCNEGATE(ESLEMAX);
     }
 
     return _strchr_s_uchk(dest, dmax, ch, resultp);
@@ -114,7 +114,7 @@ EXPORT errno_t _strchr_s_uchk(const char *dest, rsize_t dmax, const int ch,
     *resultp = (char *)memchr(dest, ch, dmax);
 
     if (!*resultp)
-        return (ESNOTFND);
-    return (EOK);
+        return RCNEGATE(ESNOTFND);
+    return RCNEGATE(EOK);
 }
 #endif
