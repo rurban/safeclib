@@ -405,6 +405,11 @@ int test_vsnprintf_s(void) {
     CHKLIBC("%ld", LONG_MIN)
     CHKLIBC("%lld", LLONG_MIN)
     CHK(-ESLEMAX, "", LEN, "%*d", INT_MIN, 1)
+    /* no wrap to width 1 */
+    CHK(-ESLEMAX, "", LEN, "%4294967297d", 5)
+    CHK(-ESLEMAX, "", LEN, "%99999999999s", "a")
+    CHK(-ESLEMAX, "", LEN, "%.4294967297d", 5)
+    CHK(2, "a|", LEN, "%.4294967297s|", "a")
     /* sign and digits are kept with more than 32 chars */
     CHKLIBC("%.32d", -5)
     CHKLIBC("%040d", -5)

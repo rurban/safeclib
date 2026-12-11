@@ -262,11 +262,12 @@ static inline bool safec_is_digit(char ch) {
     return (ch >= '0') && (ch <= '9');
 }
 
-// internal ASCII string to unsigned int conversion
+// internal ASCII string to unsigned int conversion. saturates at UINT_MAX
 static unsigned int safec_atoi(const char **str) {
     unsigned int i = 0U;
     while (safec_is_digit(**str)) {
-        i = i * 10U + (unsigned int)(*((*str)++) - '0');
+        const unsigned int digit = (unsigned int)(*((*str)++) - '0');
+        i = (i > (UINT_MAX - digit) / 10U) ? UINT_MAX : i * 10U + digit;
     }
     return i;
 }
@@ -362,10 +363,9 @@ static size_t safec_ntoa_format(out_fct_type out, const char *funcname,
     // leading zeros from the precision or the 0 flag
     size_t nzeros = prec > len ? prec - len : 0;
 
-    if (width > 2147483614 || prec > 2147483614) {
+    if (prec > 2147483614) {
         char msg[80];
-        snprintf(msg, sizeof msg, "%s: width or precision exceeds max",
-                 funcname);
+        snprintf(msg, sizeof msg, "%s: precision exceeds max", funcname);
         invoke_safe_str_constraint_handler(msg, buf, ESLEMAX);
         return -ESLEMAX;
     }
@@ -902,6 +902,12 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                 width = (unsigned int)w;
             }
             format++;
+        }
+        if (unlikely(width > 2147483614)) {
+            char msg[80];
+            snprintf(msg, sizeof msg, "%s: width exceeds max", funcname);
+            invoke_safe_str_constraint_handler(msg, buffer, ESLEMAX);
+            return -ESLEMAX;
         }
 
         // evaluate precision field
