@@ -94,15 +94,17 @@
 #include "printf_config.h"
 #endif
 
-// 'ntoa' conversion buffer size, this must be big enough to hold one converted
-// numeric number including padded zeros (dynamically created on stack)
-// default: 32 byte
+// 'ntoa' conversion buffer size, this must be big enough to hold the digits
+// of one converted number, binary for %b, without sign, prefix and padded
+// zeros (dynamically created on stack)
+// default: 64 byte
 #ifndef PRINTF_NTOA_BUFFER_SIZE
-#define PRINTF_NTOA_BUFFER_SIZE 32U
+#define PRINTF_NTOA_BUFFER_SIZE 64U
 #endif
 
-// 'ftoa' conversion buffer size, this must be big enough to hold one converted
-// float number including padded zeros (dynamically created on stack)
+// 'ftoa' conversion buffer size, this must be big enough to hold the digits
+// of one converted float number without sign and padded zeros (dynamically
+// created on stack)
 // default: 32 byte for double
 #ifndef PRINTF_FTOA_BUFFER_SIZE
 #define PRINTF_FTOA_BUFFER_SIZE 32U
@@ -291,78 +293,101 @@ static size_t safec_out_rev(out_fct_type out, char *buffer, size_t idx,
     return idx;
 }
 
+// output the sign and prefix, the leading zeros and the digits in reverse,
+// padded with spaces to the given width
+static size_t safec_out_num(out_fct_type out, char *buffer, size_t idx,
+                            size_t maxlen, const char *pfx, size_t npfx,
+                            size_t nzeros, const char *buf, size_t len,
+                            unsigned int width, unsigned int flags) {
+    const size_t start_idx = idx;
+    size_t i;
+
+    // pad spaces up to given width
+    if (!(flags & FLAGS_LEFT) && !(flags & FLAGS_ZEROPAD)) {
+        for (i = npfx + nzeros + len; i < width; i++) {
+            int rc = out(' ', buffer, idx++, maxlen);
+            if (unlikely(rc < 0))
+                return rc;
+        }
+    }
+    for (i = 0; i < npfx; i++) {
+        int rc = out(pfx[i], buffer, idx++, maxlen);
+        if (unlikely(rc < 0))
+            return rc;
+    }
+    while (nzeros--) {
+        int rc = out('0', buffer, idx++, maxlen);
+        if (unlikely(rc < 0))
+            return rc;
+    }
+    // reverse string
+    while (len) {
+        int rc = out(buf[--len], buffer, idx++, maxlen);
+        if (unlikely(rc < 0))
+            return rc;
+    }
+
+    // append pad spaces up to given width
+    if (flags & FLAGS_LEFT) {
+        while (idx - start_idx < width) {
+            int rc = out(' ', buffer, idx++, maxlen);
+            if (unlikely(rc < 0))
+                return rc;
+        }
+    }
+
+    return idx;
+}
+
 // internal itoa format
 static size_t safec_ntoa_format(out_fct_type out, const char *funcname,
                                 char *buffer, size_t idx, size_t maxlen,
                                 char *buf, size_t len, bool negative,
                                 unsigned int base, unsigned int prec,
                                 unsigned int width, unsigned int flags) {
-    // number of real digits, before any padding
-    const size_t ndigits = len;
-    // pad leading zeros
-    if (!(flags & FLAGS_LEFT)) {
-        if (width && (flags & FLAGS_ZEROPAD) &&
-            (negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
-            width--;
-        }
-        while ((len < prec) && (len < PRINTF_NTOA_BUFFER_SIZE)) {
-            buf[len++] = '0';
-        }
-        while ((flags & FLAGS_ZEROPAD) && (len < width) &&
-               (len < PRINTF_NTOA_BUFFER_SIZE)) {
-            buf[len++] = '0';
-        }
-    }
+    char pfx[3]; // sign, 0x or 0b
+    size_t npfx = 0;
+    // leading zeros from the precision or the 0 flag
+    size_t nzeros = prec > len ? prec - len : 0;
 
-    // handle hash
-    if (flags & FLAGS_HASH) {
-        if (base == 8U) {
-            // octal: a leading 0, unless the padding already provides one
-            if (!len || buf[len - 1] != '0') {
-                if (len < PRINTF_NTOA_BUFFER_SIZE) {
-                    buf[len++] = '0';
-                }
-            }
-        } else if ((base == 16U) || (base == 2U)) {
-            // the 0x/0b prefix is part of the zero-padded width
-            if (!(flags & FLAGS_PRECISION)) {
-                size_t pfx = 2;
-                while (pfx-- && len > ndigits) {
-                    len--;
-                }
-            }
-            if ((base == 16U) && !(flags & FLAGS_UPPERCASE) &&
-                (len < PRINTF_NTOA_BUFFER_SIZE)) {
-                buf[len++] = 'x';
-            } else if ((base == 16U) && (flags & FLAGS_UPPERCASE) &&
-                       (len < PRINTF_NTOA_BUFFER_SIZE)) {
-                buf[len++] = 'X';
-            } else if ((base == 2U) && (len < PRINTF_NTOA_BUFFER_SIZE)) {
-                buf[len++] = 'b';
-            }
-            if (len < PRINTF_NTOA_BUFFER_SIZE) {
-                buf[len++] = '0';
-            }
-        }
-    }
-
-    if (len < PRINTF_NTOA_BUFFER_SIZE) {
-        if (negative) {
-            buf[len++] = '-';
-        } else if (flags & FLAGS_PLUS) {
-            buf[len++] = '+'; // ignore the space if the '+' exists
-        } else if (flags & FLAGS_SPACE) {
-            buf[len++] = ' ';
-        }
-    }
-    if (width > 2147483614) {
+    if (width > 2147483614 || prec > 2147483614) {
         char msg[80];
-        snprintf(msg, sizeof msg, "%s: width exceeds max", funcname);
+        snprintf(msg, sizeof msg, "%s: width or precision exceeds max",
+                 funcname);
         invoke_safe_str_constraint_handler(msg, buf, ESLEMAX);
         return -ESLEMAX;
     }
 
-    return safec_out_rev(out, buffer, idx, maxlen, buf, len, width, flags);
+    if (negative) {
+        pfx[npfx++] = '-';
+    } else if (flags & FLAGS_PLUS) {
+        pfx[npfx++] = '+'; // ignore the space if the '+' exists
+    } else if (flags & FLAGS_SPACE) {
+        pfx[npfx++] = ' ';
+    }
+
+    // handle hash
+    if ((flags & FLAGS_HASH) && ((base == 16U) || (base == 2U))) {
+        pfx[npfx++] = '0';
+        pfx[npfx++] =
+            (base == 2U) ? 'b' : (flags & FLAGS_UPPERCASE) ? 'X' : 'x';
+    }
+
+    // pad leading zeros
+    if ((flags & FLAGS_ZEROPAD) && !(flags & FLAGS_LEFT)) {
+        // the sign and the 0x/0b prefix are part of the zero-padded width
+        const size_t used = nzeros + len + npfx;
+        if (width > used) {
+            nzeros += width - used;
+        }
+    }
+    // octal: a leading 0, unless the padding already provides one
+    if ((flags & FLAGS_HASH) && (base == 8U) && !nzeros) {
+        nzeros = 1;
+    }
+
+    return safec_out_num(out, buffer, idx, maxlen, pfx, npfx, nzeros, buf, len,
+                         width, flags);
 }
 
 // internal itoa for 'long' type
@@ -371,7 +396,7 @@ static size_t safec_ntoa_long(out_fct_type out, const char *funcname,
                               unsigned long value, bool negative,
                               unsigned long base, unsigned int prec,
                               unsigned int width, unsigned int flags) {
-    char buf[PRINTF_NTOA_BUFFER_SIZE + 1];
+    char buf[PRINTF_NTOA_BUFFER_SIZE];
     size_t len = 0U;
 
     // no hash for 0 values
@@ -525,8 +550,10 @@ static size_t safec_ftoa(out_fct_type out, const char *funcname, char *buffer,
                          size_t idx, size_t maxlen, double value,
                          unsigned int prec, unsigned int width,
                          unsigned int flags) {
-    char buf[PRINTF_FTOA_BUFFER_SIZE + 1]; // Add extra byte for safety
+    char buf[PRINTF_FTOA_BUFFER_SIZE];
     size_t len = 0U;
+    size_t nzeros = 0U;
+    char sign = 0;
     double tmp;
     double diff = 0.0;
     unsigned long frac;
@@ -632,27 +659,22 @@ static size_t safec_ftoa(out_fct_type out, const char *funcname, char *buffer,
         }
     }
 
+    if (negative) {
+        sign = '-';
+    } else if (flags & FLAGS_PLUS) {
+        sign = '+'; // ignore the space if the '+' exists
+    } else if (flags & FLAGS_SPACE) {
+        sign = ' ';
+    }
+
     // pad leading zeros
-    if (!(flags & FLAGS_LEFT) && (flags & FLAGS_ZEROPAD)) {
-        if (width && (negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
-            width--;
-        }
-        while ((len < width) && (len < PRINTF_FTOA_BUFFER_SIZE)) {
-            buf[len++] = '0';
-        }
+    if (!(flags & FLAGS_LEFT) && (flags & FLAGS_ZEROPAD) &&
+        (width > len + (sign ? 1U : 0U))) {
+        nzeros = width - len - (sign ? 1U : 0U);
     }
 
-    if (len < PRINTF_FTOA_BUFFER_SIZE) {
-        if (negative) {
-            buf[len++] = '-';
-        } else if (flags & FLAGS_PLUS) {
-            buf[len++] = '+'; // ignore the space if the '+' exists
-        } else if (flags & FLAGS_SPACE) {
-            buf[len++] = ' ';
-        }
-    }
-
-    return safec_out_rev(out, buffer, idx, maxlen, buf, len, width, flags);
+    return safec_out_num(out, buffer, idx, maxlen, &sign, sign ? 1U : 0U,
+                         nzeros, buf, len, width, flags);
 }
 
 #ifdef PRINTF_SUPPORT_LONG_DOUBLE
@@ -879,7 +901,11 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                 precision = safec_atoi(&format);
             } else if (*format == '*') {
                 const int prec = (int)va_arg(va, int);
-                precision = prec > 0 ? (unsigned int)prec : 0U;
+                if (prec < 0) {
+                    flags &= ~FLAGS_PRECISION; // as if omitted
+                } else {
+                    precision = (unsigned int)prec;
+                }
                 format++;
             }
         }

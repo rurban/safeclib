@@ -405,6 +405,18 @@ int test_vsnprintf_s(void) {
     CHKLIBC("%ld", LONG_MIN)
     CHKLIBC("%lld", LLONG_MIN)
     CHK(-ESLEMAX, "", LEN, "%*d", INT_MIN, 1)
+    /* sign and digits are kept with more than 32 chars */
+    CHKLIBC("%.32d", -5)
+    CHKLIBC("%040d", -5)
+    CHKLIBC("%.40d", 7)
+    CHKLIBC("%-45.40d|", -7)
+    CHKLIBC("%#.40x", 255)
+    CHK(33, "100000000000000000000000000000000", LEN, "%llb", 0x100000000ULL)
+    CHK(35, "0b100000000000000000000000000000000", LEN, "%#llb", 0x100000000ULL)
+    CHKLIBC("%-8.3d|", 7)
+    /* a negative precision arg is taken as omitted */
+    CHKLIBCV("%.*d|", -1, 0)
+    CHKLIBCV("%.*s|", -1, "abc")
     CHK(2, "44", LEN, "%hhu", 300u)
     CHK(4, "4464", LEN, "%hd", 70000)
     CHK(4, "4464", LEN, "%hu", 70000u)
@@ -511,6 +523,8 @@ int test_vsnprintf_s(void) {
     CHK(8, "1.500000", LEN, "%f", 1.5)
     CHK(9, "-1.500000", LEN, "%f", -1.5)
     CHK(14, "1.500000000000", LEN, "%.12f", 1.5)
+    CHKLIBC("%040f", -1.5)
+    CHKLIBCV("%.*f|", -1, 1.5)
     /* precision > 9 is beyond the pow10 table */
     CHK(44, "1.500000000000000000000000000000000000000000", LEN, "%.42f", 1.5)
     CHKLIBC("%.31f", 1.5)
