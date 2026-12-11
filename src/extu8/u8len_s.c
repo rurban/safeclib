@@ -48,7 +48,8 @@
  * the terminating null character. If \c str is NULL, then \c u8len_s
  * returns 0. If there is no null character in the first RSIZE_MAX_STR bytes
  * of str then \c u8len_s returns RSIZE_MAX_STR. At most RSIZE_MAX_STR bytes
- * of str are accessed by \c u8len_s.
+ * of str are accessed by \c u8len_s, and not more than the size of str, if
+ * known by the compiler. No constraint handler is invoked.
  *
  * @see
  *    u8nlen_s(), strnlen_s()
