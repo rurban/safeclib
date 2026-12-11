@@ -271,7 +271,7 @@ typedef unsigned long uintptr_t;
 #include <linux/atomic.h>
 #define safec_handler_load(p) READ_ONCE(*(p))
 #define safec_handler_xchg(p, h) xchg((p), (h))
-#elif defined(__ATOMIC_ACQUIRE) && defined(__GCC_ATOMIC_POINTER_LOCK_FREE) && \
+#elif defined(__ATOMIC_ACQUIRE) && defined(__GCC_ATOMIC_POINTER_LOCK_FREE) &&  \
     __GCC_ATOMIC_POINTER_LOCK_FREE == 2
 /* gcc 4.7+, clang, inline without libatomic. Not avr. */
 #define safec_handler_load(p) __atomic_load_n((p), __ATOMIC_ACQUIRE)
@@ -282,7 +282,7 @@ typedef unsigned long uintptr_t;
     ((constraint_handler_t)_InterlockedCompareExchangePointer(                 \
         (void *volatile *)(p), NULL, NULL))
 #define safec_handler_xchg(p, h)                                               \
-    ((constraint_handler_t)_InterlockedExchangePointer((void *volatile *)(p), \
+    ((constraint_handler_t)_InterlockedExchangePointer((void *volatile *)(p),  \
                                                        (void *)(h)))
 #else
 /* no known lock-free atomics, e.g. sdcc, avr: assume a single thread */
