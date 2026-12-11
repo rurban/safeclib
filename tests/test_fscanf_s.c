@@ -185,8 +185,7 @@ int test_fscanf_s(void) {
             errs++;
         }
         if (fgetc(stream) != '\n') {
-            debug_printf("%s %u  Error newline lost\n", __FUNCTION__,
-                         __LINE__);
+            debug_printf("%s %u  Error newline lost\n", __FUNCTION__, __LINE__);
             errs++;
         }
     }
@@ -232,8 +231,8 @@ int test_fscanf_s(void) {
         strcpy(&big[254], "e+x");
         stuff_stream(big);
         c1 = c2 = c3 = 0;
-        rc = fscanf_s(stream, "%lf%c%c%c", &d, &c1, (rsize_t)1, &c2,
-                      (rsize_t)1, &c3, (rsize_t)1);
+        rc = fscanf_s(stream, "%lf%c%c%c", &d, &c1, (rsize_t)1, &c2, (rsize_t)1,
+                      &c3, (rsize_t)1);
         ERR(4);
         if (c1 != 'e' || c2 != '+' || c3 != 'x') {
             debug_printf("%s %u  Error c1=%d c2=%d c3=%d\n", __FUNCTION__,
