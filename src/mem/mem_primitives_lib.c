@@ -454,6 +454,10 @@ void mem_prim_move(void *dest, const void *src, size_t len) {
 
     size_t tsp;
 
+    if (len == 0) {
+        return;
+    }
+
     /*
      * Determine if we need to copy forward or backward (overlap)
      */
@@ -601,6 +605,10 @@ void mem_prim_move(void *dest, const void *src, size_t len) {
     const uint8_t *sp = (uint8_t *)src;
 
     uint64_t tsp;
+
+    if (len == 0) {
+        return;
+    }
 
     /*
      * Determine if we need to copy forward or backward (overlap)
