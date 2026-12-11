@@ -205,6 +205,12 @@ int test_wcsnorm_s(void) {
         rc = wcsnorm_s(hp, 20, str, WCSNORM_NFKD, NULL);
         ERR(ESNOSPC);
         WEXPSTR(hp, L"\0");
+        /* regular compat entry: 1 char + \0 with 1 left */
+        wcscpy(str, L"aaaaaaaaaaaaaaaaaaa"
+                    L"\xa0");
+        rc = wcsnorm_s(hp, 20, str, WCSNORM_NFKD, NULL);
+        ERR(ESNOSPC);
+        WEXPSTR(hp, L"\0");
         rc = wcsnorm_s(hp, 20, L"\xfdfa", WCSNORM_NFKD, &ind);
         ERR(EOK);
         INDCMP(!= 18);
