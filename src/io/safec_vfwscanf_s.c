@@ -277,6 +277,8 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
         }
 
         for (width = 0; iswdigit(*p); p++) {
+            if (unlikely(width > (INT_MAX - 9) / 10))
+                goto fmt_fail;
             width = 10 * width + *p - '0';
         }
 

@@ -202,6 +202,8 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
         }
 
         for (width = 0; isdigit(*p); p++) {
+            if (unlikely(width > (INT_MAX - 9) / 10))
+                goto fmt_fail;
             width = 10 * width + *p - '0';
         }
 
