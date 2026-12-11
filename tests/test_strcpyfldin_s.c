@@ -243,5 +243,35 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* at most slen chars are copied, and read from src */
+    memset(str1, 'x', LEN);
+    strcpy(str2, "abcdef");
+    rc = strcpyfldin_s(str1, 16, str2, 3);
+    ERR(EOK)
+    EXPSTR(str1, "abc")
+    for (j = 3; j < 16; j++) {
+        if (str1[j] != '\0') {
+            debug_printf("%s %u  slack not cleared at %u\n", __FUNCTION__,
+                         __LINE__, (unsigned)j);
+            errs++;
+            break;
+        }
+    }
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4); /* not terminated */
+        memset(str1, 'x', LEN);
+        rc = strcpyfldin_s(str1, 16, hp, 4);
+        ERR(EOK)
+        EXPSTR(str1, "abcd")
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }
