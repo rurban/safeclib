@@ -74,6 +74,24 @@ int test_snwprintf_s(void) {
     rc = snwprintf_s(str1, LEN, L"%s %n", str2, &ind);
     NEGERR(EINVAL)
 
+    /* %n in any form is rejected, nothing is stored */
+    ind = -1;
+    rc = snwprintf_s(str1, LEN, L"%s%hhn", str2, &ind);
+    NEGERR(EINVAL)
+    INDCMP(!= -1)
+    rc = snwprintf_s(str1, LEN, L"%s%%%n", str2, &ind);
+    NEGERR(EINVAL)
+    INDCMP(!= -1)
+    rc = snwprintf_s(str1, LEN, L"%s%5n", str2, &ind);
+    NEGERR(EINVAL)
+    INDCMP(!= -1)
+    rc = snwprintf_s(str1, LEN, L"%s%1$n", str2, &ind);
+    NEGERR(EINVAL)
+    INDCMP(!= -1)
+    rc = snwprintf_s(str1, LEN, L"%%n%s %ln", str2, &ind);
+    NEGERR(EINVAL)
+    INDCMP(!= -1)
+
     rc = snwprintf_s(str1, LEN, L"%s %%n", str2);
     ERR(3)
 

@@ -67,6 +67,26 @@ int test_vfwprintf_s(void) {
     rc = vtwprintf_s(out, L"%s%n\n", wstr, &ind);
     NEGERR(EINVAL)
 
+    /* %n in any form is rejected, nothing is stored */
+    if (!use_msvcrt) {
+        ind = -1;
+        rc = vtwprintf_s(out, L"%s%hhn", wstr, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(out, L"%s%%%n", wstr, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(out, L"%s%5n", wstr, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(out, L"%s%1$n", wstr, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(out, L"%%n%s %ln", wstr, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+    }
+
     if (!out) {
         printf("Failed to open file %s for write: %s\n", TMP, strerror(errno));
         return errs;

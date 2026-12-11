@@ -52,6 +52,18 @@ int test_vprintf_s(void) {
     rc = vtprintf_s("%s%n\n", str1, &ind);
     NEGERR(EINVAL)
 
+    /* %n in any form is rejected, nothing is stored */
+    ind = -1;
+    rc = vtprintf_s("%s%hhn\n", str1, &ind);
+    ANYERR()
+    INDCMP(!= -1)
+    rc = vtprintf_s("%s%%%n\n", str1, &ind);
+    ANYERR()
+    INDCMP(!= -1)
+    rc = vtprintf_s("%s%5n\n", str1, &ind);
+    ANYERR()
+    INDCMP(!= -1)
+
     /*--------------------------------------------------*/
 
     rc = vtprintf_s("%s%%n\n", str1);

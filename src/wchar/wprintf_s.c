@@ -33,6 +33,7 @@
 #include "safe_str_lib.h"
 #else
 #include "safeclib_private.h"
+#include "wprintf_private.h"
 #endif
 
 #if !(defined(TEST_MSVCRT) && defined(HAVE_VWPRINTF_S))
@@ -78,7 +79,6 @@ Any of the arguments corresponding to %s is a null pointer
  */
 
 EXPORT int wprintf_s(const wchar_t *restrict fmt, ...) {
-    wchar_t *p;
     va_list ap;
     int ret;
 
@@ -88,27 +88,11 @@ EXPORT int wprintf_s(const wchar_t *restrict fmt, ...) {
         return -(ESNULLP);
     }
 
-#if defined(HAVE_WCSSTR) || !defined(SAFECLIB_DISABLE_EXTENSIONS)
-    if (unlikely((p = wcsstr((wchar_t *)fmt, L"%n")))) {
-        if ((p - fmt == 0) || *(p - 1) != L'%') {
-            invoke_safe_str_constraint_handler("wprintf_s: illegal %n", NULL,
-                                               EINVAL);
-            return -(EINVAL);
-        }
+    if (unlikely(safec_wfmt_has_n(fmt))) {
+        invoke_safe_str_constraint_handler("wprintf_s: illegal %n", NULL,
+                                           EINVAL);
+        return -(EINVAL);
     }
-#elif defined(HAVE_WCSCHR)
-    if (unlikely((p = wcschr(fmt, flen, L'n')))) {
-        /* at the beginning or if inside, not %%n */
-        if (((p - fmt >= 1) && *(p - 1) == L'%') &&
-            ((p - fmt == 1) || *(p - 2) != L'%')) {
-            invoke_safe_str_constraint_handler("wprintf_s: illegal %n", NULL,
-                                               EINVAL);
-            return -(EINVAL);
-        }
-    }
-#else
-#error need wcsstr or wcschr
-#endif
 
     va_start(ap, fmt);
     ret = vwprintf(fmt, ap);
