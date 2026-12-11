@@ -142,6 +142,17 @@ int test_u8cat_s(void) {
         ERR(EILSEQ)
     }
     /*--------------------------------------------------*/
+#if defined(HAVE___BUILTIN_OBJECT_SIZE) && !defined(HAVE_CT_BOS_OVR)
+    /* dmax > size of dest, in bytes: dest is nulled */
+    strcpy((char *)str1, "abc");
+    EXPECT_BOS("dest overflow")
+    rc = u8cat_s(str1, RSIZE_MAX_STR, (char8_t *)"a");
+    ERR(EOVERFLOW)
+    EXPNULL((char *)str1)
+    CHECK_SLACK((char *)str1, 4);
+#endif
+
+    /*--------------------------------------------------*/
     /* unknown dest size: dmax > RSIZE_MAX_STR */
     {
         static volatile size_t usize = 32;

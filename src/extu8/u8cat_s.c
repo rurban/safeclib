@@ -55,14 +55,14 @@
  *                        if dmax allows. The utf-8 string is null terminated.
  *                        If the resulting concatenated utf-8 string is less
  *                        than dmax, the remaining slack space is nulled.
- * @param[in]   dmax      restricted maximum wchar_t length of the resulting
- * dest, including the null
+ * @param[in]   dmax      restricted maximum byte-length of the resulting
+ *                        dest, including the null
  * @param[in]   src       pointer to the utf-8 string that will be concatenaed
  *                        to string dest
  *
  * @pre  Neither dest nor src shall be a null pointer
  * @pre  dmax shall not equal zero
- * @pre  dmax shall not be greater than RSIZE_MAX_WSTR and size of dest
+ * @pre  dmax shall not be greater than RSIZE_MAX_STR and size of dest
  * @pre  dmax shall be greater than u8nlen_s(src,m).
  * @pre  Copying shall not take place between objects that overlap
  *
@@ -76,7 +76,7 @@
  *                     terminated.
  * @retval  ESNULLP    when dest or src is a NULL pointer
  * @retval  ESZEROL    when dmax = 0
- * @retval  ESLEMAX    when dmax > RSIZE_MAX_WSTR
+ * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
@@ -109,7 +109,7 @@ EXPORT errno_t _u8cat_s_chk(char8_t *restrict dest, rsize_t dmax,
         CHK_DMAX_MAX("u8cat_s", RSIZE_MAX_STR)
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
-        CHK_DESTW_OVR("u8cat_s", dmax, destbos)
+        CHK_DEST_OVR_CLEAR("u8cat_s", destbos)
     }
     CHK_SRC_NULL_CLEAR("u8cat_s", src)
 

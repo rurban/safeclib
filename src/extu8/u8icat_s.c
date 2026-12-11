@@ -114,7 +114,7 @@ EXPORT errno_t _u8icat_s_chk(char8i_t *restrict dest, rsize_t dmax,
         CHK_DMAX_MAX("u8icat_s", RSIZE_MAX_STR)
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
-        CHK_DESTW_OVR("u8icat_s", dmax, destbos)
+        CHK_DEST_OVR_CLEAR("u8icat_s", destbos)
     }
     CHK_SRC_NULL_CLEAR("u8icat_s", src)
 
