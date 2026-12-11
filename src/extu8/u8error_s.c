@@ -63,6 +63,7 @@
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  * @retval  ESLEMIN    when the result would be longer than 4 and dmax < 4
+ * @retval  ESNOSPC    when the message was truncated
  *
  * @see
  *    u8errorlen_s(), strerror_s()

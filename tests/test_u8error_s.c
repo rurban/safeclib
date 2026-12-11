@@ -48,9 +48,10 @@ int test_u8error_s(void) {
 
     /*--------------------------------------------------*/
 
-    /* dmax too small for the message: truncate with "..." */
+    /* dmax too small for the message: truncate with "...", which is not
+       the entire message */
     rc = u8error_s(str1, 6, ESNULLP);
-    ERR(EOK)
+    ERR(ESNOSPC)
     if (strlen((char *)str1) >= 6 ||
         strcmp((char *)&str1[strlen((char *)str1) - 3], "...")) {
         debug_printf("%s %u  expected truncated \"...\", got \"%s\"\n",
