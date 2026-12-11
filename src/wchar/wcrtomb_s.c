@@ -113,7 +113,8 @@
  * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR, unless dest is NULL
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax and
  *                     dest != NULL
- * @retval  ESNOSPC    when dmax is smaller than the number of required bytes
+ * @retval  ESNOSPC    when dmax is not greater than the number of required
+ *                     bytes. dest is always zero terminated.
  *
  * @see
  *    wctomb_s()
@@ -132,6 +133,7 @@ EXPORT errno_t _wcrtomb_s_chk(size_t *restrict retvalp, char *restrict dest,
     char tmp[MB_LEN_MAX];
 
     CHK_SRC_NULL("wcrtomb_s", retvalp)
+    *retvalp = (size_t)-1;
     CHK_SRC_NULL("wcrtomb_s", ps)
     /* GLIBC asserts with len=0 and wrong state. darwin and musl is fine. */
     if (dest) {
@@ -153,10 +155,11 @@ EXPORT errno_t _wcrtomb_s_chk(size_t *restrict retvalp, char *restrict dest,
 
     /* libc ignores dmax and writes up to MB_CUR_MAX bytes. Convert into
        a temp. buffer, and only copy when it fits into dest. */
-    len = *retvalp = wcrtomb(dest ? tmp : NULL, wc, ps);
+    len = wcrtomb(dest ? tmp : NULL, wc, ps);
 
     /* with a NULL dest only the size (with dmax 0) is returned */
     if (likely(len < dmax || (!dest && len != (size_t)-1))) {
+        *retvalp = len;
         if (dest) {
             memcpy(dest, tmp, len);
 #ifdef SAFECLIB_STR_NULL_SLACK

@@ -234,13 +234,16 @@ int test_wcrtomb_s(void) {
             return errs + 1;
         }
         memset(hp, 'x', hsz);
+        ind = 0;
         rc = wcrtomb_s(&ind, hp, RSIZE_MAX_STR + 1, L'a', &ps);
         ERR(ESLEMAX);
+        INDCMP(!= -1);
 
         /* must not write past dmax */
         memset(hp, 'x', hsz);
         rc = wcrtomb_s(&ind, hp, 1, L'\x2219', &ps);
         ERR(ESNOSPC);
+        INDCMP(!= -1);
         if (hp[0] != '\0' || hp[1] != 'x' || hp[2] != 'x') {
             printf("%s %u  Error  rc=%d %x %x %x\n", __FUNCTION__, __LINE__,
                    rc, hp[0], hp[1], hp[2]);
