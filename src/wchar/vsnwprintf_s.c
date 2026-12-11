@@ -181,6 +181,12 @@ EXPORT int _vsnwprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
 #else
     va_copy(ap2, ap);
     ret = vswprintf(dest, dmax, fmt, ap);
+#ifdef SAFECLIB_STR_NULL_SLACK
+    /* null the slack after the terminating NUL */
+    if (likely(ret >= 0 && (rsize_t)ret < dmax)) {
+        memset(&dest[ret], 0, (dmax - ret) * sizeof(wchar_t));
+    }
+#endif
 
     /* dest is too small (errno E2BIG or EOVERFLOW, libc dependent) or some
      * other error. vswprintf does not return the needed length, so format

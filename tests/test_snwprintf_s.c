@@ -258,6 +258,12 @@ int test_snwprintf_s(void) {
     NOERR()
     WEXPSTR(str2, L"56789")
 
+    /* the slack after the terminating NUL is nulled */
+    wmemset(str2, L'x', 10);
+    rc = snwprintf_s(str2, 10, L"%ls", str1);
+    NOERR()
+    WCHECK_SLACK(&str2[5], 10 - 5);
+
     /*--------------------------------------------------*/
 
 #ifndef __APPLE__

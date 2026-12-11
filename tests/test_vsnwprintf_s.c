@@ -238,6 +238,12 @@ int test_vsnwprintf_s(void) {
     NOERR();
     WEXPSTR(str2, L"56789");
 
+    /* the slack after the terminating NUL is nulled */
+    wmemset(str2, L'x', 10);
+    rc = vtwprintf_s(str2, 10, L"%ls", str1);
+    NOERR()
+    WCHECK_SLACK(&str2[5], 10 - 5);
+
     /*--------------------------------------------------*/
 
     /* crashes with g++ -std=c11 or darwin clang-mp-4.0 -std=c99 */

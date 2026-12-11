@@ -177,6 +177,12 @@ EXPORT int swprintf_s(wchar_t *restrict dest, rsize_t dmax,
     va_start(ap, fmt);
     ret = vswprintf(dest, dmax, fmt, ap);
     va_end(ap);
+#ifdef SAFECLIB_STR_NULL_SLACK
+    /* null the slack after the terminating NUL */
+    if (likely(ret >= 0 && (rsize_t)ret < dmax)) {
+        memset(&dest[ret], 0, (dmax - ret) * sizeof(wchar_t));
+    }
+#endif
 
     /* check for ESNOSPC or some other error */
     if (unlikely(ret == -1)) {
