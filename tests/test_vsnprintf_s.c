@@ -470,11 +470,16 @@ int test_vsnprintf_s(void) {
     CHK(-EINVAL, "", LEN, "ab%%%-*.*lln", 1, 1, 1)
     CHK(4, "%n %", LEN, "%%n %%")
     /* illegal formats */
+#ifndef ENABLE_ILLEGAL_FORMATSPECIFIER
     CHK(-1, "", LEN, "abc%")
     CHK(-1, "", LEN, "%l")
-#ifndef ENABLE_ILLEGAL_FORMATSPECIFIER
     CHK(-1, "", LEN, "%y", 1)
     CHK(-1, "", LEN, "%Ld", 1)
+#else
+    /* the format ends after a lone % */
+    CHK(3, "abc", LEN, "abc%")
+    CHK(3, "abc", LEN, "abc%l")
+    CHK(3, "ayb", LEN, "a%yb%")
 #endif
 
 #ifndef SAFECLIB_DISABLE_WCHAR
