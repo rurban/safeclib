@@ -455,6 +455,17 @@ int test_vsnprintf_s(void) {
     CHK(-ESNOSPC, "", 3, "%ls|", L"abc")
     CHK(-ESNOSPC, "", 3, "%ls|", L"abcd") /* %ls arg exceeds dmax */
     CHK(-ESNOSPC, "", 3, "%s|", "abcd")   /* %s arg exceeds dmax */
+    /* the precision bounds the read: arg needs no NUL. 0 is 0 */
+    {
+        char *src = (char *)malloc(4);
+        memcpy(src, "abcd", 4);
+        CHK(5, "abcd|", LEN, "%.4s|", src)
+        CHK(3, "ab|", LEN, "%.2s|", src)
+        CHK(1, "|", LEN, "%.*s|", 0, src)
+        CHK(1, "|", LEN, "%.s|", src)
+        CHK(1, "|", 8, "%.0s|", "0123456789")
+        free(src);
+    }
     CHK(-ESNOSPC, "", 8, "%9ls", L"abc")
     CHK(-ESNOSPC, "", 5, "%10ls", L"a")
     CHK(-ESNOSPC, "", 5, "%-10ls", L"ab")
