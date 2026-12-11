@@ -268,6 +268,8 @@ EXPORT char8_t *_u8tok_s_chk(char8_t *restrict dest, rsize_t *restrict dmaxp,
         return (NULL);
     }
 
+    /* the next call finds the end of the string there */
+    *ptr = dest;
     *dmaxp = dlen;
     return (ptoken);
 }

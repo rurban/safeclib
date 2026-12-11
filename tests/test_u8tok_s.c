@@ -80,6 +80,43 @@ int test_u8tok_s(void) {
     }
 
     /*--------------------------------------------------*/
+    /* dmax is the size of dest: ptr is stored also with the last token,
+       further calls return no token and leave the last one intact */
+
+    strcpy((char *)str1, "abc");
+    dmax = LEN;
+    ptr = NULL;
+    tok = u8tok_s(str1, &dmax, (char8_t *)",", &ptr);
+    if (tok != str1 || ptr != str1 + 3 || dmax != LEN - 3) {
+        debug_printf("%s %u  tok=%p ptr=%p dmax=%u\n", __FUNCTION__, __LINE__,
+                     (void *)tok, (void *)ptr, (unsigned)dmax);
+        errs++;
+    }
+    errno = 0;
+    tok = u8tok_s(NULL, &dmax, (char8_t *)",", &ptr);
+    TOKERR(0)
+
+    strcpy((char *)str1, "a,bcd");
+    dmax = LEN;
+    tok = u8tok_s(str1, &dmax, (char8_t *)",", &ptr);
+    tok = u8tok_s(NULL, &dmax, (char8_t *)",", &ptr);
+    if (tok != str1 + 2 || strcmp((char *)tok, "bcd")) {
+        debug_printf("%s %u  tok=\"%s\", expected \"bcd\"\n", __FUNCTION__,
+                     __LINE__, tok ? (char *)tok : "(null)");
+        errs++;
+    }
+    errno = 0;
+    tok = u8tok_s(NULL, &dmax, (char8_t *)",", &ptr);
+    TOKERR(0)
+    tok = u8tok_s(NULL, &dmax, (char8_t *)",", &ptr);
+    TOKERR(0)
+    if (strcmp((char *)str1 + 2, "bcd")) {
+        debug_printf("%s %u  last token changed to \"%s\"\n", __FUNCTION__,
+                     __LINE__, (char *)str1 + 2);
+        errs++;
+    }
+
+    /*--------------------------------------------------*/
     /* runtime-constraint violations */
 
 #ifndef HAVE_CT_BOS_OVR
