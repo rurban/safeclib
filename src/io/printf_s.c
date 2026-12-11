@@ -76,6 +76,7 @@ EXPORT int printf_s(const char *restrict fmt, ...) {
                                            ESNULLP);
         return -ESNULLP;
     }
+    errno = 0;
     va_start(va, fmt);
     ret = safec_vsnprintf_s(safec_out_char, "printf_s", buffer, (rsize_t)-1,
                             fmt, va);
