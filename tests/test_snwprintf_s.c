@@ -60,6 +60,14 @@ int test_snwprintf_s(void) {
 #endif
 #endif
 
+    /* nothing may be written with dmax 0 */
+    str1[0] = L'a';
+    len2 = 0;
+    rc = snwprintf_s(str1, len2, L"%ls", str2);
+    NEGERR(ESZEROL)
+    ind = str1[0] != L'a';
+    INDZERO()
+
     /*--------------------------------------------------*/
 
     str2[0] = '\0';
