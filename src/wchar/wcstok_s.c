@@ -305,9 +305,10 @@ EXPORT wchar_t *_wcstok_s_chk(wchar_t *restrict dest, rsize_t *restrict dmaxp,
 
     /*
      * if the beginning of a token was not found, then no
-     * need to continue the scan.
+     * need to continue the scan. Subsequent calls stay at the end.
      */
     if (ptoken == NULL) {
+        *ptr = dest;
         *dmaxp = dlen;
         return (ptoken);
     }
@@ -352,6 +353,8 @@ EXPORT wchar_t *_wcstok_s_chk(wchar_t *restrict dest, rsize_t *restrict dmaxp,
         dlen--;
     }
 
+    /* the token extends to the end: subsequent calls find no token */
+    *ptr = dest;
     *dmaxp = dlen;
     return (ptoken);
 }
