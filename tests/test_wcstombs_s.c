@@ -215,6 +215,25 @@ int test_wcstombs_s(void) {
         ERR(ESLEMAX);
         rc = wcstombs_s(&ind, hp, 8, (cs = L"abc", cs), vrmw);
         ERR(ESLEMAX);
+
+        /* known dest size, len exceeds it: clears only dmax */
+        {
+            struct {
+                char name[4];
+                char canary[4];
+            } r;
+            memset(r.name, 'x', 4);
+            memset(r.canary, 'x', 4);
+            rc = wcstombs_s(&ind, r.name, 4, (cs = L"abc", cs), v20);
+            if (rc != EOK) {
+                ERR(EOVERFLOW);
+            }
+            if (r.canary[0] != 'x' || r.canary[3] != 'x') {
+                debug_printf("%s %u  Error cleared past dmax\n", __FUNCTION__,
+                             __LINE__);
+                errs++;
+            }
+        }
         free(hp);
     }
 

@@ -216,6 +216,26 @@ int test_mbstowcs_s(void) {
         hsz = (size_t)-1 / sizeof(wchar_t) + 1 + LEN;
         rc = mbstowcs_s(&ind, dest, hsz, (cs = "abc", cs), 3);
         ERR(ESLEMAX);
+
+        /* known dest size, len exceeds it: clears only dmax */
+        {
+            struct {
+                wchar_t name[4];
+                wchar_t canary[4];
+            } r;
+            wmemset(r.name, L'x', 4);
+            wmemset(r.canary, L'x', 4);
+            hsz = 9;
+            rc = mbstowcs_s(&ind, r.name, 4, (cs = "abc", cs), hsz);
+            if (rc != EOK) {
+                ERR(EOVERFLOW);
+            }
+            if (r.canary[0] != L'x' || r.canary[3] != L'x') {
+                debug_printf("%s %u  Error cleared past dmax\n", __FUNCTION__,
+                             __LINE__);
+                errs++;
+            }
+        }
         free(hp);
     }
 

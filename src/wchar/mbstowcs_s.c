@@ -161,7 +161,9 @@ EXPORT errno_t _mbstowcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
             BND_CHK_PTR_BOUNDS(dest, destsz);
         } else {
             if (unlikely(destsz > destbos || len * sizeof(wchar_t) > destbos)) {
-                handle_error((char *)(void *)dest, destbos,
+                /* clear at most dmax */
+                handle_error((char *)(void *)dest,
+                             destsz > destbos ? destbos : destsz,
                              "mbstowcs"
                              ": dmax/len exceeds destsz",
                              EOVERFLOW);
