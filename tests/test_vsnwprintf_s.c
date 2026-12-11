@@ -46,6 +46,7 @@ static inline int vtwprintf_s(wchar_t *restrict dest, rsize_t dmax,
 
 int test_vsnwprintf_s(void) {
     errno_t rc;
+    int32_t ind;
     size_t len2;
     size_t len3;
     int errs = 0;
@@ -74,6 +75,14 @@ int test_vsnwprintf_s(void) {
     rc = vtwprintf_s(str1, (RSIZE_MAX_WSTR + 1), L"%ls", str2);
     NEGERR(ESLEMAX);
 #endif
+
+    /* nothing may be written with dmax 0 */
+    str1[0] = L'a';
+    len2 = 0;
+    rc = vtwprintf_s(str1, len2, L"%ls", str2);
+    NEGERR(ESZEROL)
+    ind = str1[0] != L'a';
+    INDZERO()
     /*--------------------------------------------------*/
 
     str2[0] = '\0';
