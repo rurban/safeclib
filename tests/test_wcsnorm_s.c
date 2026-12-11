@@ -196,6 +196,20 @@ int test_wcsnorm_s(void) {
     rc = wcsnorm_s(str1, 18, str, WCSNORM_NFKC, NULL);
     ERR(ESLEMIN);
     WEXPSTR(str1, L"\0");
+
+    /* overlong exception list entry (18) with not enough room left */
+    {
+        wchar_t *hp = (wchar_t *)malloc(20 * sizeof(wchar_t));
+        wcscpy(str, L"aaaaaaaaaaaaaaaaaaa"
+                    L"\xfdfa");
+        rc = wcsnorm_s(hp, 20, str, WCSNORM_NFKD, NULL);
+        ERR(ESNOSPC);
+        WEXPSTR(hp, L"\0");
+        rc = wcsnorm_s(hp, 20, L"\xfdfa", WCSNORM_NFKD, &ind);
+        ERR(EOK);
+        INDCMP(!= 18);
+        free(hp);
+    }
 #endif
 
     /* echo "Aᾳ" | unorm -n nfd | iconv -t UTF-32LE | od -h */
