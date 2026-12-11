@@ -129,10 +129,11 @@ static uint32_t _dec_w16_n(wchar_t *src, const wchar_t *e) {
 #define UNWIF_compat_exc_t UNWIF_canon_exc_t
 #endif
 
+/* ptr1 is the key, the uint32_t cp. The cp of an entry has 16 or 32 bit */
 static int _bsearch_exc(const void *ptr1, const void *ptr2) {
-    UNWIF_compat_exc_t *e1 = (UNWIF_compat_exc_t *)ptr1;
-    UNWIF_compat_exc_t *e2 = (UNWIF_compat_exc_t *)ptr2;
-    return e1->cp > e2->cp ? 1 : e1->cp == e2->cp ? 0 : -1;
+    const uint32_t cp = *(const uint32_t *)ptr1;
+    const UNWIF_compat_exc_t *e = (const UNWIF_compat_exc_t *)ptr2;
+    return cp > e->cp ? 1 : cp == e->cp ? 0 : -1;
 }
 
 #endif
