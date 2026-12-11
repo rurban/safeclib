@@ -71,7 +71,8 @@
  *                     knows the object_size statically)
  * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
- * @retval  ESNOSPC    when dmax is smaller than the required bytes + NUL
+ * @retval  ESNOSPC    when dmax is smaller than the required bytes + NUL.
+ *                     L'\0' is its own NUL, and needs only 1 byte
  * @retval  EILSEQ     when wc is an encoded surrogate half or exceeds
  *                     U+10FFFF
  * @see
@@ -105,7 +106,8 @@ EXPORT errno_t _wctou8_s_chk(int *restrict retvalp, char8_t *restrict dest,
                      EILSEQ);
         return RCNEGATE(EILSEQ);
     }
-    if (unlikely((rsize_t)blen >= dmax)) {
+    /* L'\0' is stored as its own terminating NUL */
+    if (unlikely((rsize_t)blen >= dmax && wc != L'\0')) {
         handle_error((char *)dest, dmax, "wctou8_s: not enough space", ESNOSPC);
         return RCNEGATE(ESNOSPC);
     }
@@ -115,7 +117,8 @@ EXPORT errno_t _wctou8_s_chk(int *restrict retvalp, char8_t *restrict dest,
 #ifdef SAFECLIB_STR_NULL_SLACK
     memset(&dest[blen], 0, dmax - (rsize_t)blen);
 #else
-    dest[blen] = '\0';
+    if ((rsize_t)blen < dmax)
+        dest[blen] = '\0';
 #endif
 
     return RCNEGATE(EOK);
