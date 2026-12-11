@@ -187,10 +187,11 @@ static int safec_in_wset(const wchar_t *set, int c) {
         p++;
     }
     for (; *p && *p != ']'; p++) {
-        if (*p == '-' && p[1] && p[1] != ']')
-            for (j = p++ [-1]; j < *p; j++)
-                if (wc == j)
-                    return 1;
+        if (*p == '-' && p[1] && p[1] != ']') {
+            j = p++[-1];
+            if (wc >= j && wc < *p)
+                return 1;
+        }
         if (wc == *p)
             return 1;
     }
