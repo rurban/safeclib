@@ -70,7 +70,6 @@
 EXPORT int fprintf_s(FILE *restrict stream, const char *restrict fmt, ...) {
     va_list ap;
     int ret;
-    const char *p;
     out_fct_wrap_type wrap;
 
     if (unlikely(stream == NULL)) {
@@ -83,15 +82,6 @@ EXPORT int fprintf_s(FILE *restrict stream, const char *restrict fmt, ...) {
                                            ESNULLP);
         return -(ESNULLP);
     }
-    if (unlikely((p = strnstr(fmt, "%n", RSIZE_MAX_STR)))) {
-        /* at the beginning or if inside, not %%n */
-        if ((p - fmt == 0) || *(p - 1) != '%') {
-            invoke_safe_str_constraint_handler("fprintf_s: illegal %n", NULL,
-                                               EINVAL);
-            return -(EINVAL);
-        }
-    }
-
     errno = 0;
     wrap.arg = stream;
     va_start(ap, fmt);

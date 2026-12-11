@@ -69,7 +69,6 @@
 EXPORT int printf_s(const char *restrict fmt, ...) {
     va_list va;
     int ret;
-    const char *p;
     char buffer[1];
 
     if (unlikely(fmt == NULL)) {
@@ -77,16 +76,6 @@ EXPORT int printf_s(const char *restrict fmt, ...) {
                                            ESNULLP);
         return -ESNULLP;
     }
-    // catch %n early, before it outputs anything
-    if (unlikely((p = strnstr(fmt, "%n", RSIZE_MAX_STR)))) {
-        /* at the beginning or if inside, not %%n */
-        if ((p - fmt == 0) || *(p - 1) != '%') {
-            invoke_safe_str_constraint_handler("vsnprintf_s: illegal %n", NULL,
-                                               EINVAL);
-            return -(EINVAL);
-        }
-    }
-
     va_start(va, fmt);
     ret = safec_vsnprintf_s(safec_out_char, "printf_s", buffer, (rsize_t)-1,
                             fmt, va);

@@ -464,9 +464,12 @@ int test_vsnprintf_s(void) {
     /* just fits: truncated by the terminating \0 */
     CHK(4, "0xf", 4, "%#x", 255u)
 
+    /* %n in any form */
+    CHK(-EINVAL, "", LEN, "%5n", 1)
+    CHK(-EINVAL, "", LEN, "%hhn", 1)
+    CHK(-EINVAL, "", LEN, "ab%%%-*.*lln", 1, 1, 1)
+    CHK(4, "%n %", LEN, "%%n %%")
     /* illegal formats */
-    CHK(-1, "", LEN, "%5n", 1)
-    CHK(-1, "", LEN, "%hhn", 1)
     CHK(-1, "", LEN, "abc%")
     CHK(-1, "", LEN, "%l")
 #ifndef ENABLE_ILLEGAL_FORMATSPECIFIER
