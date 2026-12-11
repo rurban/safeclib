@@ -246,6 +246,13 @@ int test_wcsnatcmp_s(void) {
     ERR(EOK)
     INDCMP(!= -1)
 
+    /* dest is not terminated within dmax */
+    wcscpy(str1, L"abc");
+    wcscpy(str2, L"abcdef");
+    rc = wcsnatcmp_s(str1, 3, str2, LEN, &ind);
+    ERR(ESUNTERM)
+    INDZERO()
+
     /* src is not terminated within smax */
     wcscpy(str1, L"abcdef");
     wcscpy(str2, L"abcdef");
