@@ -144,6 +144,30 @@ int test_u8ncat_s(void) {
     }
 
     /*--------------------------------------------------*/
+    /* src is only slen bytes big, without a NUL: nothing at or behind
+       src[slen] may be read */
+
+    {
+        static volatile size_t usize = 3;
+        char8_t *usrc = (char8_t *)malloc(usize);
+        if (usrc) {
+            memcpy(usrc, "ab\xC3", 3);
+            strcpy((char *)dest, "x");
+            rc = u8ncat_s(dest, LEN, usrc, usize);
+            ERR(EOK)
+            EXPSTR((char *)dest, "xab")
+
+            /* already illegal within slen */
+            memcpy(usrc, "\xE2" "ab", 3);
+            strcpy((char *)dest, "x");
+            rc = u8ncat_s(dest, LEN, usrc, usize);
+            ERR(EILSEQ)
+            EXPNULL((char *)dest)
+            free(usrc);
+        }
+    }
+
+    /*--------------------------------------------------*/
     /* illegal UTF-8 (overlong encoding of NUL) */
 
     {

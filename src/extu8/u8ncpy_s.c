@@ -34,6 +34,20 @@
 #else
 #include "safeclib_private.h"
 #include "u8_private.h"
+
+/* true if src starts a multi-byte sequence which is well-formed within the
+   slen bytes that may be read, but needs more than slen bytes */
+static bool u8_seq_is_cut(const char8_t *src, rsize_t slen) {
+    const int len = utf8_len(*src);
+
+    if (len < 2 || len > 4 || (rsize_t)len <= slen)
+        return false;
+    for (rsize_t i = 1; i < slen; i++) {
+        if ((src[i] & 0xc0) != 0x80)
+            return false;
+    }
+    return true;
+}
 #endif
 
 /**
@@ -137,17 +151,11 @@ EXPORT errno_t _u8ncpy_s_chk(char8_t *restrict dest, rsize_t dmax,
             }
 
             if (u8_need == 0) {
-                u8_need = u8_seqlen(src, RSIZE_MAX_STR);
-                if (unlikely(!u8_need)) {
-                    handle_error(orig_dest, orig_dmax,
-                                 "u8ncpy_s: illegal UTF-8 sequence in src",
-                                 EILSEQ);
-                    return RCNEGATE(EILSEQ);
-                }
-                if (unlikely((rsize_t)u8_need > slen)) {
-                    /* the next UTF-8 character doesn't fit within the
-                     * remaining slen budget: truncate here, at a
-                     * character boundary, instead of splitting it. */
+                if (unlikely(slen == 0 || u8_seq_is_cut(src, slen))) {
+                    /* slen is exhausted, or the next UTF-8 character
+                     * doesn't fit within the remaining slen budget:
+                     * truncate here, at a character boundary, instead of
+                     * splitting it. */
 #ifdef SAFECLIB_STR_NULL_SLACK
                     if (dmax > 0x20)
                         memset(dest, 0, dmax);
@@ -162,6 +170,13 @@ EXPORT errno_t _u8ncpy_s_chk(char8_t *restrict dest, rsize_t dmax,
                     *dest = L'\0';
 #endif
                     return RCNEGATE(EOK);
+                }
+                u8_need = u8_seqlen(src, slen);
+                if (unlikely(!u8_need)) {
+                    handle_error(orig_dest, orig_dmax,
+                                 "u8ncpy_s: illegal UTF-8 sequence in src",
+                                 EILSEQ);
+                    return RCNEGATE(EILSEQ);
                 }
             }
 
@@ -201,17 +216,11 @@ EXPORT errno_t _u8ncpy_s_chk(char8_t *restrict dest, rsize_t dmax,
             }
 
             if (u8_need == 0) {
-                u8_need = u8_seqlen(src, RSIZE_MAX_STR);
-                if (unlikely(!u8_need)) {
-                    handle_error(orig_dest, orig_dmax,
-                                 "u8ncpy_s: illegal UTF-8 sequence in src",
-                                 EILSEQ);
-                    return RCNEGATE(EILSEQ);
-                }
-                if (unlikely((rsize_t)u8_need > slen)) {
-                    /* the next UTF-8 character doesn't fit within the
-                     * remaining slen budget: truncate here, at a
-                     * character boundary, instead of splitting it. */
+                if (unlikely(slen == 0 || u8_seq_is_cut(src, slen))) {
+                    /* slen is exhausted, or the next UTF-8 character
+                     * doesn't fit within the remaining slen budget:
+                     * truncate here, at a character boundary, instead of
+                     * splitting it. */
 #ifdef SAFECLIB_STR_NULL_SLACK
                     if (dmax > 0x20)
                         memset(dest, 0, dmax);
@@ -226,6 +235,13 @@ EXPORT errno_t _u8ncpy_s_chk(char8_t *restrict dest, rsize_t dmax,
                     *dest = L'\0';
 #endif
                     return RCNEGATE(EOK);
+                }
+                u8_need = u8_seqlen(src, slen);
+                if (unlikely(!u8_need)) {
+                    handle_error(orig_dest, orig_dmax,
+                                 "u8ncpy_s: illegal UTF-8 sequence in src",
+                                 EILSEQ);
+                    return RCNEGATE(EILSEQ);
                 }
             }
 
