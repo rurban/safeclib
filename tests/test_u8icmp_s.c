@@ -176,6 +176,64 @@ int test_u8icmp_s(void) {
         }
     }
 
+    /*--------------------------------------------------*/
+
+    /* identifiers stored by u8icpy_s and u8icat_s are valid and NFC, as
+       u8icmp_s requires: canonically equivalent strings compare equal */
+    rc = u8icpy_s(str1, LEN, (const char8_t *)"caf\x65\xCC\x81");
+    ERR(EOK)
+    EXPSTR((char *)str1, "caf\xC3\xA9")
+    rc = u8icpy_s(str2, LEN, (const char8_t *)"caf\xC3\xA9");
+    ERR(EOK)
+    rc = u8icmp_s(str1, LEN, str2, &result);
+    ERR(EOK)
+    if (result != 0) {
+        debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__, __LINE__,
+                     result);
+        errs++;
+    }
+
+    /* the combining mark composes with the end of dest */
+    rc = u8icpy_s(str1, LEN, (const char8_t *)"cafe");
+    ERR(EOK)
+    rc = u8icat_s(str1, LEN, (const char8_t *)"\xCC\x81s");
+    ERR(EOK)
+    EXPSTR((char *)str1, "caf\xC3\xA9s")
+
+    /* illegal utf-8 is rejected, dest is nulled */
+    rc = u8icpy_s(str1, LEN, (const char8_t *)"a\xFF");
+    ERR(EILSEQ)
+    EXPNULL((char *)str1)
+    strcpy((char *)str1, "abc");
+    rc = u8icat_s(str1, LEN, (const char8_t *)"\xE2\x82");
+    ERR(EILSEQ)
+    EXPNULL((char *)str1)
+
+    /* only the composed result has to fit into dest */
+    {
+        static volatile size_t usize = 3;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        if (ubuf) {
+            rc = u8icpy_s(ubuf, usize, (const char8_t *)"\x65\xCC\x81");
+            ERR(EOK)
+            EXPSTR((char *)ubuf, "\xC3\xA9")
+            rc = u8icpy_s(ubuf, usize, (const char8_t *)"abc");
+            ERR(ESNOSPC)
+            EXPNULL((char *)ubuf)
+            strcpy((char *)ubuf, "a");
+            rc = u8icat_s(ubuf, usize, (const char8_t *)"b");
+            ERR(EOK)
+            EXPSTR((char *)ubuf, "ab")
+            rc = u8icat_s(ubuf, usize, (const char8_t *)"c");
+            ERR(ESNOSPC)
+            EXPNULL((char *)ubuf)
+            memcpy(ubuf, "abc", 3);
+            rc = u8icat_s(ubuf, usize, (const char8_t *)"d");
+            ERR(ESUNTERM)
+            free(ubuf);
+        }
+    }
+
     return (errs);
 }
 

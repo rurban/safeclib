@@ -43,11 +43,12 @@ extern "C" {
 #include "safe_compile.h"
 #include "safe_str_lib.h"
 
-/* char8i_t[] is a NFC normalized UTF8 string, disallowing mixed strings as with
-   Unicode identifiers, and forbidding changes of Bidirectional Text. See
-   http://unicode.org/reports/tr36/ and http://perl11.org/blog/foldcase.html
-   They make up safer strings, and are easier to compare with, as you can skip
-   the normalization step.
+/* char8i_t[] is a valid, NFC normalized UTF8 string, as stored by u8icpy_s
+   and u8icat_s. They make up safer strings, and are easier to compare with,
+   as you can skip the normalization step.
+   TODO: disallow mixed scripts as with Unicode identifiers, and forbid
+   changes of Bidirectional Text. See http://unicode.org/reports/tr36/ and
+   http://perl11.org/blog/foldcase.html
  */
 typedef char8_t char8i_t;
 

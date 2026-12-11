@@ -33,18 +33,17 @@
 #include "safe_u8_lib.h"
 #else
 #include "safeclib_private.h"
-#include "u8_private.h"
 #endif
 
 /**
  * @def u8icat_s(dest,dmax,src)
  * @brief
- *    The u8icat_s function appends a copy of the utf-8 string src
- *    (including the terminating null character) to
- *    the end of the utf-8 normalized identifier-like dest. The initial
- *    utf-8 character from src overwrites the null
- *    character at the end of dest.  Identifier-like strings follow stricter
- *    rules for mixed scripts, src will be normalized.
+ *    The u8icat_s function appends the utf-8 string src to the end of the
+ *    utf-8 normalized identifier-like dest, and normalizes the result to
+ *    NFC. So a combining mark at the start of src is composed with the
+ *    last character of dest. The result is null terminated.
+ *    The mixed scripts and bidi restrictions for identifiers (TR36, TR39)
+ *    are not checked yet.
  * @details
  *    All elements following the terminating null utf-8 character (if
  *    any) written by u8icat_s in the array of dmax characters
@@ -54,25 +53,18 @@
  *    0.
  *
  * @param[out]  dest      pointer to a normalized utf-8 string that will be
- *                        extended by a normalized copy of src if dmax allows.
- *                        The utf-8 string is normalized, follows the strict
- *                        security guidelines for identifiers (esp. no bidi
- * changes, no mixed scripts) and will be null terminated. If the resulting
- * concatenated utf-8 string is less than dmax, the remaining slack space is
- * nulled.
+ *                        extended by src if dmax allows. The resulting
+ *                        utf-8 string is normalized and null terminated.
  * @param[in]   dmax      restricted maximum byte-length of the resulting
  *                        dest buffer, including the null.
- * @param[in]   src       pointer to the utf-8 string that will be normalized
- * and concatenated to identifier dest.
+ * @param[in]   src       pointer to the utf-8 string that will be
+ *                        concatenated to identifier dest and normalized.
  *
  * @pre  Neither dest nor src shall be a null pointer
- * @pre  dest must be already normalized and contain no disallowed mixed scripts
- *       characters or bidi changes.
- * @pre  src must not contain mixed scripts characters.
- * @pre  The union of src and dest must not contain mixed scripts characters.
  * @pre  dmax shall not equal zero
- * @pre  dmax shall not be greater than RSIZE_MAX_WSTR and size of dest
- * @pre  dmax shall be greater than u8nlen_s(src,m).
+ * @pre  dmax shall not be greater than RSIZE_MAX_STR and size of dest
+ * @pre  dmax shall be greater than the byte-length of the normalized result.
+ * @pre  The concatenated string shall be shorter than RSIZE_MAX_STR.
  * @pre  Copying shall not take place between objects that overlap
  *
  * @note C11 uses RSIZE_MAX, not RSIZE_MAX_STR.
@@ -80,25 +72,28 @@
  * @return  If there is a runtime-constraint violation, then if dest is
  *          not a null pointer and dmax is greater than zero and not
  *          greater than RSIZE_MAX_STR, then u8icat_s nulls dest.
- * @retval  EOK        when successful operation, all the normalized utf-8
- * characters from src were appended to dest and the result in dest is null
- *                     terminated.
+ * @retval  EOK        when successful operation, all the utf-8 characters
+ *                     from src were appended to dest, and the normalized
+ *                     result in dest is null terminated.
  * @retval  ESNULLP    when dest or src is a NULL pointer
  * @retval  ESZEROL    when dmax = 0
- * @retval  ESLEMAX    when dmax > RSIZE_MAX_WSTR
+ * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  * @retval  ESUNTERM   when dest not terminated in the first dmax utf-8
  *                     bytes
  * @retval  ESOVRLP    when src overlaps with dest
- * @retval  EILSEQ     when src contains an illegal or truncated UTF-8
+ * @retval  ESNOSPC    when the normalized result does not fit into dest, or
+ *                     the concatenated string is not shorter than
+ *                     RSIZE_MAX_STR
+ * @retval  EILSEQ     when dest or src contains an illegal or truncated UTF-8
  *                     sequence
- * @retval  ESU8I      when disallowed mixed scripts or bidi changes were
- * detected.
+ * @retval  ENOMEM     when a scratch buffer could not be allocated
+ * @retval  *          any error returned by u8norm_s() while normalizing
  *
  * @see
- *    u8icat_s(), wcscat_s(), strcpy_s(), strncpy_s()
+ *    u8icpy_s(), u8cat_s(), u8icmp_s(), u8norm_s()
  */
 #ifdef FOR_DOXYGEN
 errno_t u8icat_s(char8i_t *restrict dest, rsize_t dmax,
@@ -108,11 +103,10 @@ EXPORT errno_t _u8icat_s_chk(char8i_t *restrict dest, rsize_t dmax,
                              const char8_t *restrict src, const size_t destbos)
 #endif
 {
-    rsize_t orig_dmax;
-    char *orig_dest;
-    const char8_t *overlap_bumper;
-    int u8_need = 0; /* bytes remaining in the UTF-8 sequence in progress;
-                         0 means the next byte starts a new sequence */
+    char8_t stackbuf[128];
+    char8_t *buf = stackbuf;
+    rsize_t dlen, slen;
+    errno_t rc;
 
     CHK_DEST_NULL("u8icat_s")
     CHK_DMAX_ZERO("u8icat_s")
@@ -124,147 +118,37 @@ EXPORT errno_t _u8icat_s_chk(char8i_t *restrict dest, rsize_t dmax,
     }
     CHK_SRC_NULL_CLEAR("u8icat_s", src)
 
-    /* hold base of dest in case src was not copied */
-    orig_dmax = dmax;
-    orig_dest = (char *)dest;
-
-    if (dest < src) {
-        overlap_bumper = src;
-
-        /* Find the end of dest */
-        while (*dest != L'\0') {
-
-            if (unlikely(dest == overlap_bumper)) {
-                handle_error(orig_dest, orig_dmax,
-                             "u8icat_s: "
-                             "overlapping objects",
-                             ESOVRLP);
-                return RCNEGATE(ESOVRLP);
-            }
-
-            dest++;
-            dmax--;
-            if (unlikely(dmax == 0)) {
-                handle_error(orig_dest, orig_dmax,
-                             "u8icat_s: "
-                             "dest unterminated",
-                             ESUNTERM);
-                return RCNEGATE(ESUNTERM);
-            }
-        }
-
-        while (dmax > 0) {
-            if (unlikely(dest == overlap_bumper)) {
-                handle_error(orig_dest, orig_dmax,
-                             "u8icat_s: "
-                             "overlapping objects",
-                             ESOVRLP);
-                return RCNEGATE(ESOVRLP);
-            }
-
-            if (u8_need == 0) {
-                u8_need = u8_seqlen(src, RSIZE_MAX_STR);
-                if (unlikely(!u8_need)) {
-                    handle_error(orig_dest, orig_dmax,
-                                 "u8icat_s: illegal UTF-8 sequence in src",
-                                 EILSEQ);
-                    return RCNEGATE(EILSEQ);
-                }
-            }
-
-            *dest = *src;
-            if (unlikely(*dest == L'\0')) {
-#ifdef SAFECLIB_STR_NULL_SLACK
-                /* null slack to clear any data */
-                if (dmax > 0x20)
-                    memset(dest, 0, dmax);
-                else {
-                    while (dmax) {
-                        *dest = L'\0';
-                        dmax--;
-                        dest++;
-                    }
-                }
-#endif
-                return RCNEGATE(EOK);
-            }
-
-            u8_need--;
-            dmax--;
-            dest++;
-            src++;
-        }
-    } else {
-        overlap_bumper = dest;
-
-        /* Find the end of dest */
-        while (*dest != L'\0') {
-
-            /*
-             * NOTE: no need to check for overlap here since src comes first
-             * in memory and we're not incrementing src here.
-             */
-            dest++;
-            dmax--;
-            if (unlikely(dmax == 0)) {
-                handle_error(orig_dest, orig_dmax,
-                             "u8icat_s: "
-                             "dest unterminated",
-                             ESUNTERM);
-                return RCNEGATE(ESUNTERM);
-            }
-        }
-
-        while (dmax > 0) {
-            if (unlikely(src == overlap_bumper)) {
-                handle_error(orig_dest, orig_dmax,
-                             "u8icat_s: "
-                             "overlapping objects",
-                             ESOVRLP);
-                return RCNEGATE(ESOVRLP);
-            }
-
-            if (u8_need == 0) {
-                u8_need = u8_seqlen(src, RSIZE_MAX_STR);
-                if (unlikely(!u8_need)) {
-                    handle_error(orig_dest, orig_dmax,
-                                 "u8icat_s: illegal UTF-8 sequence in src",
-                                 EILSEQ);
-                    return RCNEGATE(EILSEQ);
-                }
-            }
-
-            *dest = *src;
-            if (*dest == L'\0') {
-#ifdef SAFECLIB_STR_NULL_SLACK
-                /* null slack to clear any data */
-                if (dmax > 0x20)
-                    memset(dest, 0, dmax);
-                else {
-                    while (dmax) {
-                        *dest = L'\0';
-                        dmax--;
-                        dest++;
-                    }
-                }
-#endif
-                return RCNEGATE(EOK);
-            }
-
-            u8_need--;
-            dmax--;
-            dest++;
-            src++;
-        }
+    dlen = _u8nlen_s_uchk(dest, dmax);
+    if (unlikely(dlen == dmax)) {
+        handle_error((char *)dest, dmax, "u8icat_s: dest unterminated",
+                     ESUNTERM);
+        return RCNEGATE(ESUNTERM);
+    }
+    /* at most RSIZE_MAX_STR bytes of src are examined */
+    slen = _u8nlen_s_uchk(src, RSIZE_MAX_STR);
+    if (unlikely(CHK_OVRLP(dest, dmax, src, slen + 1))) {
+        handle_error((char *)dest, dmax, "u8icat_s: overlapping objects",
+                     ESOVRLP);
+        return RCNEGATE(ESOVRLP);
     }
 
-    /*
-     * the entire src was not copied, so null the string
-     */
-    handle_error(orig_dest, orig_dmax,
-                 "u8icat_s: not enough "
-                 "space for src",
-                 ESNOSPC);
+    if (dlen + slen + 1 > sizeof(stackbuf)) {
+        buf = (char8_t *)malloc(dlen + slen + 1);
+        if (unlikely(!buf)) {
+            handle_error((char *)dest, dmax, "u8icat_s: Cannot allocate memory",
+                         ENOMEM);
+            return RCNEGATE(ENOMEM);
+        }
+    }
+    memcpy(buf, dest, dlen);
+    memcpy(buf + dlen, src, slen);
+    buf[dlen + slen] = '\0';
 
-    return RCNEGATE(ESNOSPC);
+    /* The concatenation of two NFC strings is not always NFC: validate and
+       normalize the whole string. On errors dest is nulled. */
+    rc = _u8icpy_s_chk(dest, dmax, buf, BOS_UNKNOWN);
+
+    if (buf != stackbuf)
+        free(buf);
+    return rc;
 }
