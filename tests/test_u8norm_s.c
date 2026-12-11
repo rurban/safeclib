@@ -237,6 +237,16 @@ static int check_norm_edges(void) {
     INDCMP(!= 200)
     EXPSTR((char *)big, (char *)longsrc);
 
+    /* an exact fit into a dest of known size: the bigger scratch buffer of
+       the reordering is not checked against the size of dest */
+    {
+        char8_t d6[6];
+        rc = u8norm_s(d6, 6, (const char8_t *)"\xC7\x98", WCSNORM_NFD, &ind);
+        ERR(EOK)
+        EXPSTR((char *)d6, "u\xCC\x88\xCC\x81");
+        INDCMP(!= 5)
+    }
+
     /*--------------------------------------------------*/
     /* reorder */
 
