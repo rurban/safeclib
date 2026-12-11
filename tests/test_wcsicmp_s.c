@@ -229,6 +229,26 @@ int test_wcsicmp_s(void) {
     ERR(EOK)
     INDZERO()
 
+    /* full, unterminated buffers: no read of dest[dmax] or src[smax] */
+    {
+        wchar_t *h1 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+        wchar_t *h2 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+
+        wmemcpy(h1, L"ABCD", 4);
+        wmemcpy(h2, L"abcd", 4);
+        ind = 1;
+        rc = wcsicmp_s(h1, 4, h2, 4, &ind);
+        ERR(EOK)
+        INDZERO()
+
+        h2[3] = L'e';
+        rc = wcsicmp_s(h1, 4, h2, 4, &ind);
+        ERR(EOK)
+        INDCMP(>= 0)
+        free(h1);
+        free(h2);
+    }
+
     return (errs);
 }
 

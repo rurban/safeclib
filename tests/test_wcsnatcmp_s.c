@@ -73,8 +73,9 @@ int test_wcsnatcmp_s(void) {
     wcscpy(str1, L"keep it simple");
     wcscpy(str2, L"keep it simple");
 
+    /* dest is not terminated within dmax */
     rc = wcsnatcmp_s(str1, 5, str2, LEN, &ind);
-    ERR(EOK)
+    ERR(ESUNTERM)
     INDZERO()
 
     /*--------------------------------------------------*/
@@ -295,6 +296,33 @@ int test_wcsnatcmp_s(void) {
     rc = wcsnaticmp_s(str2, LEN, str1, 2, &ind);
     ERR(EOK)
     INDCMP(!= -1)
+
+    /* full, unterminated buffers: no read of dest[dmax] or src[smax] */
+    {
+        wchar_t *h1 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+        wchar_t *h2 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+
+        /* run of digits */
+        wmemcpy(h1, L"1234", 4);
+        wmemcpy(h2, L"1234", 4);
+        rc = wcsnatcmp_s(h1, 4, h2, 4, &ind);
+        ERR(ESUNTERM)
+
+        /* run of spaces */
+        wmemcpy(h1, L"a   ", 4);
+        wmemcpy(h2, L"a   ", 4);
+        rc = wcsnatcmp_s(h1, 4, h2, 4, &ind);
+        ERR(ESUNTERM)
+
+        wmemcpy(h1, L"ABCD", 4);
+        wmemcpy(h2, L"abcd", 4);
+        ind = 1;
+        rc = wcsnaticmp_s(h1, 4, h2, 4, &ind);
+        ERR(EOK)
+        INDZERO()
+        free(h1);
+        free(h2);
+    }
 
     return (errs);
 }

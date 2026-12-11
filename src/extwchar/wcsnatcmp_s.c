@@ -80,15 +80,19 @@
  *    strnatcmp_s() wcscmp_s()
  */
 
-/* TODO: bounds check */
-static int compare_right(wchar_t const *a, wchar_t const *b) {
+/* result of compare_left/compare_right when max was reached within the
+   digit run, i.e. one of the strings is not terminated within its bound */
+#define NAT_UNTERM 2
+
+/* max: the remaining length of the shorter of a and b */
+static int compare_right(wchar_t const *a, wchar_t const *b, size_t max) {
     int bias = 0;
 
     /* The longest run of digits wins.  That aside, the greatest
        value wins, but we can't know that it will until we've scanned
        both numbers to know that they have the same magnitude, so we
        remember it in BIAS. */
-    for (;; a++, b++) {
+    for (; max; a++, b++, max--) {
         if (!iswdigit((wint_t)*a) && !iswdigit((wint_t)*b))
             return bias;
         if (!iswdigit((wint_t)*a))
@@ -105,14 +109,14 @@ static int compare_right(wchar_t const *a, wchar_t const *b) {
             return bias;
     }
 
-    return 0;
+    return NAT_UNTERM;
 }
 
-/* TODO: bounds check */
-static int compare_left(wchar_t const *a, wchar_t const *b) {
+/* max: the remaining length of the shorter of a and b */
+static int compare_left(wchar_t const *a, wchar_t const *b, size_t max) {
     /* Compare two left-aligned numbers: the first to have a
        different value wins. */
-    for (;; a++, b++) {
+    for (; max; a++, b++, max--) {
         if (!iswdigit((wint_t)*a) && !iswdigit((wint_t)*b))
             return 0;
         if (!iswdigit((wint_t)*a))
@@ -124,7 +128,22 @@ static int compare_left(wchar_t const *a, wchar_t const *b) {
         if (*a > *b)
             return +1;
     }
-    return 0;
+    return NAT_UNTERM;
+}
+
+/* wcsfc_s only stops at the NUL. Returns str if it is terminated within max,
+   else a terminated copy of its first max chars in buf. */
+static const wchar_t *_wcs_bounded(const wchar_t *str, rsize_t max,
+                                   wchar_t *buf) {
+    rsize_t i;
+
+    for (i = 0; i < max; i++) {
+        if (!str[i])
+            return str;
+    }
+    memcpy(buf, str, max * sizeof(wchar_t));
+    buf[max] = L'\0';
+    return buf;
 }
 
 #ifdef FOR_DOXYGEN
@@ -180,21 +199,24 @@ EXPORT errno_t _wcsnatcmp_s_chk(const wchar_t *dest, rsize_t dmax,
         rsize_t l1, l2;
         errno_t rc;
 
-        /* wcsfc_s needs 5 spare elements per char, and expands up to 4 */
-        d1 = (wchar_t *)malloc((4 * dmax + 5) * sizeof(wchar_t));
+        /* wcsfc_s needs 5 spare elements per char, and expands up to 4.
+           Behind that is room for a terminated copy of dest. */
+        d1 = (wchar_t *)malloc((5 * dmax + 6) * sizeof(wchar_t));
         if (!d1) {
             invoke_safe_str_constraint_handler("wcsnatcmp_s"
                                                ": Cannot allocate memory",
                                                (void *)src, ENOMEM);
             return RCNEGATE(ENOMEM);
         }
-        rc = wcsfc_s(d1, 4 * dmax + 5, (wchar_t *restrict)dest, &l1);
+        rc = _wcsfc_s_chk(d1, 4 * dmax + 5,
+                          _wcs_bounded(dest, dmax, d1 + 4 * dmax + 5), &l1,
+                          BOS_UNKNOWN);
         if (rc != EOK) {
             free(d1);
             return rc;
         }
 
-        d2 = (wchar_t *)malloc((4 * smax + 5) * sizeof(wchar_t));
+        d2 = (wchar_t *)malloc((5 * smax + 6) * sizeof(wchar_t));
         if (!d2) {
             free(d1);
             invoke_safe_str_constraint_handler("wcsnatcmp_s"
@@ -202,7 +224,9 @@ EXPORT errno_t _wcsnatcmp_s_chk(const wchar_t *dest, rsize_t dmax,
                                                (void *)src, ENOMEM);
             return RCNEGATE(ENOMEM);
         }
-        rc = wcsfc_s(d2, 4 * smax + 5, (wchar_t *restrict)src, &l2);
+        rc = _wcsfc_s_chk(d2, 4 * smax + 5,
+                          _wcs_bounded(src, smax, d2 + 4 * smax + 5), &l2,
+                          BOS_UNKNOWN);
         if (rc != EOK) {
             free(d1);
             free(d2);
@@ -221,21 +245,39 @@ EXPORT errno_t _wcsnatcmp_s_chk(const wchar_t *dest, rsize_t dmax,
         wchar_t cb = src[bi];
 
         /* skip over leading spaces or zeros */
-        while (iswspace((wint_t)ca))
-            ca = dest[++ai];
+        while (iswspace((wint_t)ca)) {
+            if (unlikely(++ai >= dmax))
+                goto dest_unterm;
+            ca = dest[ai];
+        }
 
-        while (iswspace((wint_t)cb))
-            cb = src[++bi];
+        while (iswspace((wint_t)cb)) {
+            if (unlikely(++bi >= smax))
+                goto src_unterm;
+            cb = src[bi];
+        }
 
         /* process run of digits */
         if (iswdigit((wint_t)ca) && iswdigit((wint_t)cb)) {
+            const size_t amax = dmax - ai;
+            const size_t bmax = smax - bi;
+            const size_t max = amax < bmax ? amax : bmax;
+            int result;
+
             fractional = (ca == L'0' || cb == L'0');
 
             if (fractional) {
-                if ((*resultp = compare_left(dest + ai, src + bi)) != 0) {
-                    goto eok;
-                }
-            } else if ((*resultp = compare_right(dest + ai, src + bi)) != 0) {
+                result = compare_left(dest + ai, src + bi, max);
+            } else {
+                result = compare_right(dest + ai, src + bi, max);
+            }
+            if (unlikely(result == NAT_UNTERM)) {
+                if (amax <= bmax)
+                    goto dest_unterm;
+                goto src_unterm;
+            }
+            if (result != 0) {
+                *resultp = result;
                 goto eok;
             }
         }
@@ -259,16 +301,8 @@ EXPORT errno_t _wcsnatcmp_s_chk(const wchar_t *dest, rsize_t dmax,
         ++ai;
         ++bi;
 
-        if (unlikely(bi >= smax)) {
-            invoke_safe_str_constraint_handler("wcsnatcmp_s"
-                                               ": src unterminated",
-                                               (void *)src, ESUNTERM);
-            if (fold_case) {
-                free(d1);
-                free(d2);
-            }
-            return RCNEGATE(ESUNTERM);
-        }
+        if (unlikely(bi >= smax))
+            goto src_unterm;
     }
 eok:
     if (fold_case) {
@@ -276,6 +310,26 @@ eok:
         free(d2);
     }
     return RCNEGATE(EOK);
+
+dest_unterm:
+    invoke_safe_str_constraint_handler("wcsnatcmp_s"
+                                       ": dest unterminated",
+                                       (void *)dest, ESUNTERM);
+    if (fold_case) {
+        free(d1);
+        free(d2);
+    }
+    return RCNEGATE(ESUNTERM);
+
+src_unterm:
+    invoke_safe_str_constraint_handler("wcsnatcmp_s"
+                                       ": src unterminated",
+                                       (void *)src, ESUNTERM);
+    if (fold_case) {
+        free(d1);
+        free(d2);
+    }
+    return RCNEGATE(ESUNTERM);
 }
 
 #ifdef __KERNEL__

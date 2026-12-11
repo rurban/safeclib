@@ -125,7 +125,16 @@ int test_wcscoll_s(void) {
     wcscpy(str1, L"keep it simple");
     wcscpy(str2, L"keep it simple");
 
+    /* not terminated within dmax */
     rc = wcscoll_s(str1, 5, str2, LEN, &ind);
+    ERR(ESUNTERM)
+    INDZERO()
+
+    rc = wcscoll_s(str1, LEN, str2, 14, &ind);
+    ERR(ESUNTERM)
+    INDZERO()
+
+    rc = wcscoll_s(str1, 15, str2, 15, &ind);
     ERR(EOK)
     INDZERO()
 
@@ -199,6 +208,21 @@ int test_wcscoll_s(void) {
         ERR(ESLEMAX)
         INDZERO()
         free(hd);
+    }
+
+    /* full, unterminated buffers: no read behind dmax/smax */
+    {
+        wchar_t *h1 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+        wchar_t *h2 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+
+        wmemcpy(h1, L"abcd", 4);
+        wmemcpy(h2, L"abc", 4);
+        rc = wcscoll_s(h1, 4, h2, 4, &ind);
+        ERR(ESUNTERM)
+        rc = wcscoll_s(h2, 4, h1, 4, &ind);
+        ERR(ESUNTERM)
+        free(h1);
+        free(h2);
     }
 
     return (errs);
