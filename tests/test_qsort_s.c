@@ -44,6 +44,12 @@ static int comp(const void *ptr1, const void *ptr2, void *ctx) {
     return i1->iv > i2->iv ? 1 : i1->iv == i2->iv ? 0 : -1;
 }
 
+static int comp_byte(const void *ptr1, const void *ptr2, void *ctx) {
+    (void)ctx;
+    return (int)*(const unsigned char *)ptr1 -
+           (int)*(const unsigned char *)ptr2;
+}
+
 int test_qsort_s(void) {
     errno_t rc;
     int errs = 0;
@@ -164,6 +170,34 @@ int test_qsort_s(void) {
                 }
             }
         }
+    }
+
+    /*--------------------------------------------------*/
+
+    /* more than L(34) elements: the heap forest mask needs more than 32 bit.
+       already sorted, so it is linear */
+    if (!use_msvcrt) {
+        static volatile size_t bigsz = 18454930UL;
+        size_t n = bigsz, j;
+        unsigned char *bp = (unsigned char *)malloc(n);
+
+        if (!bp) {
+            return errs + 1;
+        }
+        for (j = 0; j < n; j++) {
+            bp[j] = (unsigned char)(j >> 17);
+        }
+        rc = qsort_s(bp, n, 1, comp_byte, NULL);
+        ERR(EOK);
+        for (j = 0; j < n; j++) {
+            if (bp[j] != (unsigned char)(j >> 17)) {
+                debug_printf("%s %u  n=%u not sorted at %u\n", __FUNCTION__,
+                             __LINE__, (unsigned)n, (unsigned)j);
+                errs++;
+                break;
+            }
+        }
+        free(bp);
     }
 
     /*--------------------------------------------------*/
