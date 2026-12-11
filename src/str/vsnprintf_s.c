@@ -521,7 +521,9 @@ static size_t safec_ftoa(out_fct_type out, const char *funcname, char *buffer,
     // test for very large values
     // standard printf behavior is to print EVERY whole number digit -- which
     // could be 100s of characters overflowing your buffers == bad
-    if ((value > PRINTF_MAX_FLOAT) || (value < -PRINTF_MAX_FLOAT)) {
+    // and a precision > 9 exceeds the pow10 table and the unsigned long frac
+    if ((value > PRINTF_MAX_FLOAT) || (value < -PRINTF_MAX_FLOAT) ||
+        ((flags & FLAGS_PRECISION) && prec > maxprec)) {
         return safec_dtoa_libc(out, funcname, buffer, idx, maxlen, value, prec,
                                width, flags, 'f');
     }
@@ -537,12 +539,6 @@ static size_t safec_ftoa(out_fct_type out, const char *funcname, char *buffer,
     if (!(flags & FLAGS_PRECISION)) {
         prec = PRINTF_DEFAULT_FLOAT_PRECISION;
     }
-    // limit precision to 9, cause a prec >= 10 can lead to overflow errors
-    while ((len < PRINTF_FTOA_BUFFER_SIZE) && (prec > maxprec)) {
-        buf[len++] = '0';
-        prec--;
-    }
-
     whole = (int)value;
     tmp = (value - whole) * pow10[prec];
     frac = (unsigned long)tmp;
