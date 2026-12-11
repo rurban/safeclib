@@ -125,8 +125,7 @@ int test_strcoll_s(void) {
 
     rc = strcoll_s(str1, 15, str2, &ind);
     ERR(EOK)
-    INDZERO()
-    {
+    INDZERO() {
         char *hp = (char *)malloc(4);
 
         if (!hp) {

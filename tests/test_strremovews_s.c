@@ -179,11 +179,11 @@ int main(void) {
     /*--------------------------------------------------*/
 
     /* only whitespace: must not strip backwards before dest */
-    strcpy(str, "AB  " "  ");
+    strcpy(str, "AB  "
+                "  ");
     rc = strremovews_s(str + 4, 3);
     ERR(EOK)
-    EXPSTR(str, "AB  ")
-    {
+    EXPSTR(str, "AB  ") {
         char *hp = (char *)malloc(2);
 
         if (!hp) {

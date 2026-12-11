@@ -181,8 +181,7 @@ int test_strcasecmp_s(void) {
     strcpy(str2, "ABCy");
     rc = strcasecmp_s(str1, 3, str2, &ind);
     ERR(EOK)
-    INDZERO()
-    {
+    INDZERO() {
         char *hp = (char *)malloc(4);
 
         if (!hp) {
