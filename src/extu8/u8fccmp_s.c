@@ -67,7 +67,8 @@ static errno_t u8fc_next(u8fc_iter_t *iter, uint32_t *codepoint) {
 static errno_t u8fccmp_normalize(const char8_t *src, rsize_t inlen,
                                  bool terminated, char8_t *stackbuf,
                                  rsize_t stackcap, char8_t **outp) {
-    rsize_t cap = (inlen + 1) * 4;
+    /* u8norm_s does not take more than RSIZE_MAX_STR */
+    rsize_t cap = inlen < RSIZE_MAX_STR / 4 ? (inlen + 1) * 4 : RSIZE_MAX_STR;
     rsize_t need;
     char8_t *buf;
     rsize_t outlen;
@@ -121,9 +122,12 @@ static errno_t u8fccmp_normalize(const char8_t *src, rsize_t inlen,
  * @pre   dmax shall not be 0
  * @pre   dmax shall not be greater than RSIZE_MAX_STR and size of dest
  *
+ * @return  The error code of the result. On EOK, see resultp. On any error
+ *          *resultp is 0, which does not mean equal.
  * @retval  EOK        when comparison is complete and the result is returned
  *                     in resultp
  * @retval  ESNULLP    when dest/src/resultp is NULL pointer
+ * @retval  ESUNTERM   when src is not terminated within RSIZE_MAX_STR bytes
  * @retval  ESZEROL    when dmax = 0
  * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
@@ -132,7 +136,9 @@ static errno_t u8fccmp_normalize(const char8_t *src, rsize_t inlen,
  * @retval  EILSEQ     when dest/src contains illegal utf-8
  * @retval  ENOMEM     when a normalization scratch buffer could not be
  *                     allocated
- * @retval  *          any error returned by u8norm_s() while normalizing
+ * @retval  *          any error returned by u8norm_s() while normalizing,
+ *                     e.g. ESNOSPC when the decomposed form of dest or src
+ *                     does not fit into RSIZE_MAX_STR bytes
  *
  * @see
  *    u8cmp_s(), u8u8_s(), u8norm_s()
@@ -171,7 +177,13 @@ EXPORT errno_t _u8fccmp_s_chk(const char8_t *dest, rsize_t dmax,
         p++;
         destlen++;
     }
-    srclen = strlen((const char *)src);
+    srclen = _u8nlen_s_uchk(src, RSIZE_MAX_STR);
+    if (unlikely(srclen == RSIZE_MAX_STR)) {
+        invoke_safe_str_constraint_handler("u8fccmp_s"
+                                           ": src unterminated",
+                                           (void *)src, ESUNTERM);
+        return RCNEGATE(ESUNTERM);
+    }
 
     /* u8norm_s decodes without validating: a truncated sequence would
        step over the terminator, a stray byte would end the string. */

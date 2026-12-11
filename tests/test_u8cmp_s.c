@@ -270,6 +270,36 @@ int test_u8cmp_s(void) {
         ERR(EILSEQ)
     }
 
+    /* strings of RSIZE_MAX_STR/4 bytes and more. u8norm_s needs some room
+       for the last character */
+    {
+        static char8_t max1[RSIZE_MAX_STR], max2[RSIZE_MAX_STR];
+        static const rsize_t lens[] = {RSIZE_MAX_STR / 4 - 1,
+                                       RSIZE_MAX_STR / 4, RSIZE_MAX_STR - 16};
+        size_t i;
+        for (i = 0; i < sizeof(lens) / sizeof(lens[0]); i++) {
+            memset(max1, 'a', lens[i]);
+            max1[lens[i]] = 0;
+            memset(max2, 'a', lens[i]);
+            max2[lens[i]] = 0;
+            rc = u8cmp_s(max1, sizeof(max1), max2, &result);
+            ERR(EOK)
+            if (result != 0) {
+                debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            max2[lens[i] - 1] = 'b';
+            rc = u8cmp_s(max1, sizeof(max1), max2, &result);
+            ERR(EOK)
+            if (result >= 0) {
+                debug_printf("%s %u  result=%d, expected <0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+        }
+    }
+
     return (errs);
 }
 
