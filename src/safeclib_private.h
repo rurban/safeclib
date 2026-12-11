@@ -304,12 +304,6 @@ typedef unsigned long uintptr_t;
 #define RETURN_ESLEWRNG
 #endif
 
-#ifdef HAVE_ERROR_DMAX
-#define RETURN_ESLEWRNG return (RCNEGATE(ESLEWRNG))
-#else
-#define RETURN_ESLEWRNG
-#endif
-
 #define CHK_DEST_NULL(func)                                                    \
     if (unlikely(dest == NULL)) {                                              \
         invoke_safe_str_constraint_handler(func ": dest is null",              \
