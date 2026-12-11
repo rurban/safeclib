@@ -40,9 +40,16 @@ int test_gmtime_s(void) {
     /*--------------------------------------------------*/
 
     timer = 0;
+    memset(&tm, 0x55, sizeof(tm));
     tmptr = gmtime_s(&timer, &tm);
     ERRNO(0);
     PTRNN(tmptr);
+    /* the result is in the user-provided tm */
+    if (tmptr != &tm || tm.tm_year != 70 || tm.tm_mday != 1) {
+        debug_printf("%s %u  Error tm_year=%d\n", __FUNCTION__, __LINE__,
+                     tm.tm_year);
+        errs++;
+    }
 #ifdef BSD_OR_DARWIN_LIKE
     /* leak needs to be supressed, darwin valgrind bug */
 #endif

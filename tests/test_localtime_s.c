@@ -42,9 +42,16 @@ int test_localtime_s(void) {
 /* unreliable on BSD or DARWIN, esp. with TZ!=GMT */
 #ifndef BSD_OR_DARWIN_LIKE
     timer = 12; /* This is timezone sensitive, may lead to <0 if 0 */
+    memset(&tm, 0x55, sizeof(tm));
     tmptr = localtime_s(&timer, &tm);
     ERRNO(0);
     PTRNN(tmptr);
+    /* the result is in the user-provided tm */
+    if (tmptr != &tm || (tm.tm_year != 70 && tm.tm_year != 69)) {
+        debug_printf("%s %u  Error tm_year=%d\n", __FUNCTION__, __LINE__,
+                     tm.tm_year);
+        errs++;
+    }
     /* leak needs to be supressed, darwin valgrind bug */
 #endif
 
