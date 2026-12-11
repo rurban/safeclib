@@ -75,6 +75,7 @@ int test_strpbrk_s(void) {
 #endif
     NOFIRST()
 
+    strcpy(str1, "hello");
     EXPECT_BOS("src overflow")
     rc = strpbrk_s(str1, LEN, str2, LEN + 1, &first);
 #ifdef HAVE___BUILTIN_OBJECT_SIZE
@@ -83,6 +84,7 @@ int test_strpbrk_s(void) {
     ERR(ESNOTFND);
 #endif
     NOFIRST()
+    EXPSTR(str1, "hello") /* and untouched */
 #endif
 
     strcpy(str1, "keep it simple");
