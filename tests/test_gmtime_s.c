@@ -54,15 +54,15 @@ int test_gmtime_s(void) {
 
     tmptr = gmtime(&timer);
     /* memset(&tm, 0, sizeof(struct tm)); */
-#if SIZEOF_TIME_T < 8
-    /* year 10000, ie 313392063599L would overflow on 32bit */
-    timer = MAX_TIME_T_STR;
-#else
-    tmptr->tm_year = 10000;
-    timer = mktime(tmptr);
-    debug_printf("year 10000 = %" PRId64 "\n", timer);
-    timer++;
-#endif
+    if (sizeof(time_t) < 8) {
+        /* year 10000, ie 313392063599L would overflow on 32bit */
+        timer = 0x7fffffff;
+    } else {
+        tmptr->tm_year = 10000;
+        timer = mktime(tmptr);
+        debug_printf("year 10000 = %" PRId64 "\n", timer);
+        timer++;
+    }
 #ifdef BSD_OR_DARWIN_LIKE
     /* leak needs to be supressed, darwin valgrind bug */
 #endif
@@ -71,6 +71,26 @@ int test_gmtime_s(void) {
     tmptr = gmtime_s(&timer, &tm);
     ERRNO(EOVERFLOW);
     PTRNULL(tmptr);
+
+    /* exactly the year 10000, resp. the max. with a 32bit time_t */
+    timer = (time_t)(sizeof(time_t) < 8 ? 0x7fffffffLL : 253402300800LL);
+    tmptr = gmtime_s(&timer, &tm);
+    ERRNO(EOVERFLOW);
+    PTRNULL(tmptr);
+
+#if (defined(SIZEOF_TIME_T) && SIZEOF_TIME_T >= 8) || defined(__LP64__) ||     \
+    defined(_WIN64)
+    /* the last second of the year 9999 */
+    timer = (time_t)253402300799LL;
+    tmptr = gmtime_s(&timer, &tm);
+    ERRNO(0);
+    PTRNN(tmptr);
+    if (tmptr && tm.tm_year != 9999 - 1900) {
+        debug_printf("%s %u  Error tm_year=%d\n", __FUNCTION__, __LINE__,
+                     tm.tm_year);
+        errs++;
+    }
+#endif
 
     /*--------------------------------------------------*/
 #if defined __aarch64__ || defined __arm__ || defined __s390x__

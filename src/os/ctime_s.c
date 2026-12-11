@@ -85,8 +85,8 @@ char *ctime_r(const time_t *, char *);
  * @retval  ESNULLP    when dest or tm is a NULL pointer
  * @retval  ESLEMIN    when dmax < 26 or *timer < 0
  * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR.
- *                     Or when *timer > 313360441200L, the year 10000,
- *                     resp. LONG_MAX on 32bit systems.
+ *                     Or when *timer >= 253402300800, the year 10000,
+ *                     resp. INT32_MAX with a 32bit time_t.
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
