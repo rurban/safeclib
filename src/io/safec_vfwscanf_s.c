@@ -201,7 +201,7 @@ static int safec_in_wset(const wchar_t *set, int c) {
     }
     for (; *p && *p != ']'; p++) {
         if (*p == '-' && p[1] && p[1] != ']') {
-            j = p++[-1];
+            j = p++ [-1];
             if (wc >= j && wc < *p)
                 return 1;
         }
@@ -404,8 +404,8 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
         destsize = (rsize_t)-1;
         if (chk_destsize && dest && !alloc &&
             (t == 'c' || t == 's' || t == '[')) {
-            destsize = argpos ? safec_arg_size_n(ap, argpos)
-                              : va_arg(ap, rsize_t);
+            destsize =
+                argpos ? safec_arg_size_n(ap, argpos) : va_arg(ap, rsize_t);
             if (unlikely(destsize == 0 ||
                          destsize > (size == SIZE_l ? RSIZE_MAX_WSTR
                                                     : RSIZE_MAX_STR))) {

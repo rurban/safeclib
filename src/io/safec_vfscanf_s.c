@@ -327,8 +327,8 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
         destsize = (rsize_t)-1;
         if (chk_destsize && dest && !alloc &&
             (t == 'c' || t == 's' || t == '[')) {
-            destsize = argpos ? safec_arg_size_n(ap, argpos)
-                              : va_arg(ap, rsize_t);
+            destsize =
+                argpos ? safec_arg_size_n(ap, argpos) : va_arg(ap, rsize_t);
             if (unlikely(destsize == 0 ||
                          destsize > (size == SIZE_l ? RSIZE_MAX_WSTR
                                                     : RSIZE_MAX_STR))) {
