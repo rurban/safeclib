@@ -424,6 +424,22 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* an empty delim: the whole string is the token */
+    if (!use_msvcrt) {
+        strcpy(str1, "a,b");
+        len = LEN;
+        p2str = NULL;
+        rc = strtok_s(str1, &len, "", &p2str);
+        ERRPTR(str1);
+        ERRNO(EOK);
+        EXPSTR(str1, "a,b");
+        rc = strtok_s(NULL, &len, "", &p2str);
+        ERRPTR(NULL);
+        ERRNO(EOK);
+    }
+
+    /*--------------------------------------------------*/
+
     /* dest is NULL and the saved context is NULL too */
     p2str = NULL;
     len = LEN;
