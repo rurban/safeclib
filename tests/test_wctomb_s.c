@@ -75,6 +75,7 @@ int test_wctomb_s(void) {
 
     /*--------------------------------------------------*/
 
+    memset(dest, 'x', LEN);
     rc = wctomb_s(&ind, dest, LEN, L'\a');
     ERR(EOK);
     INDCMP(!= 1);

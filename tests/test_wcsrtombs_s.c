@@ -142,12 +142,17 @@ int test_wcsrtombs_s(void) {
     /*--------------------------------------------------*/
     CLRPS;
 
+    /* truncated by len, but terminated */
+    memset(dest, 'x', LEN);
     rc = wcsrtombs_s(&ind, dest, LEN, (cs = L"abcdef", &cs), 3, &ps);
     ERR(EOK);
     if (!use_msvcrt) {
         INDCMP(!= 3);
     } else {
         INDCMP(!= 4); /* !!! */
+    }
+    if (!use_msvcrt) {
+        EXPSTR(dest, "abc");
     }
     CHECK_SLACK(&dest[3], LEN - 3);
     CLRPS;
