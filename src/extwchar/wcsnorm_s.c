@@ -299,7 +299,7 @@ static int _decomp_compat_s(wchar_t *dest, rsize_t dmax, uint32_t cp) {
 #if 0 && defined(DEBUG)
             printf("U+%04X vi=0x%x (>>12, &&fff) => TBL(%d)|%d\n", cp, vi, l, i);
 #endif
-            if (unlikely(dmax < (rsize_t)l)) {
+            if (unlikely(dmax <= (rsize_t)l)) {
                 *dest = 0;
                 return -(ESNOSPC);
             }
