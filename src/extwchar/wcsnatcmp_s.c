@@ -304,6 +304,9 @@ EXPORT errno_t _wcsnatcmp_s_chk(const wchar_t *dest, rsize_t dmax,
         if (unlikely(bi >= smax))
             goto src_unterm;
     }
+    /* dest is not terminated within dmax */
+    goto dest_unterm;
+
 eok:
     if (fold_case) {
         free(d1);
