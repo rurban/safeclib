@@ -125,7 +125,7 @@ EXPORT errno_t _strcmp_s_uchk(const char *dest, rsize_t dmax, const char *src,
             return RCNEGATE(ESUNTERM);
         }
     }
-    *resultp = dmax ? *dest - *src : 0;
+    *resultp = dmax ? (unsigned char)*dest - (unsigned char)*src : 0;
     return RCNEGATE(EOK);
 }
 #ifdef __KERNEL__
