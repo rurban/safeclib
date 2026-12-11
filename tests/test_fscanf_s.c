@@ -169,6 +169,30 @@ int test_fscanf_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* the input after the first conversion is still there for the next
+       call */
+    {
+        int i2 = 0;
+        stuff_stream("1 2");
+        i1 = 0;
+        rc = fscanf_s(stream, "%d", &i1);
+        ERR(1);
+        rc = fscanf_s(stream, "%d", &i2);
+        ERR(1);
+        if (i1 != 1 || i2 != 2) {
+            debug_printf("%s %u  Error i1=%d i2=%d\n", __FUNCTION__, __LINE__,
+                         i1, i2);
+            errs++;
+        }
+        if (fgetc(stream) != '\n') {
+            debug_printf("%s %u  Error newline lost\n", __FUNCTION__,
+                         __LINE__);
+            errs++;
+        }
+    }
+
+    /*--------------------------------------------------*/
+
     str1[0] = '\0';
     stuff_stream(str1);
 

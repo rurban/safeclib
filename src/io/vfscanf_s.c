@@ -82,7 +82,7 @@ EXPORT int vfscanf_s(FILE *restrict stream, const char *restrict fmt,
     char *p;
 #endif
     int ret;
-    unsigned char buf[SAFEC_UNGET + 256];
+    unsigned char buf[SAFEC_UNGET + 1];
     _SAFEC_FILE sf = {.f = stream,
                       .buf = buf + SAFEC_UNGET,
                       .buf_size = sizeof buf - SAFEC_UNGET,
@@ -128,6 +128,7 @@ EXPORT int vfscanf_s(FILE *restrict stream, const char *restrict fmt,
 
     errno = 0;
     ret = _safec_vfscanf_impl(&sf, "vfscanf_s", fmt, ap, 1);
+    safec_stream_unread(&sf);
 
     if (unlikely(ret < 0)) { /* always -1 EOF */
         char errstr[128] = "vfscanf_s: ";

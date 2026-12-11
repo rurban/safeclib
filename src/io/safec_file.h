@@ -64,10 +64,11 @@ int safec_shgetc(_SAFEC_FILE *sf);
 size_t safec_string_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len);
 
 /* sf->read callback for a real stdio stream (fscanf_s/vfscanf_s/
- * scanf_s/vscanf_s); sf->f is the stream, sf->buf/buf_size the
- * caller-owned scratch buffer to refill through fread(), with
- * SAFEC_UNGET writable bytes below sf->buf. */
+ * scanf_s/vscanf_s); sf->f is the stream, sf->buf the caller-owned
+ * scratch buffer of one char, with SAFEC_UNGET writable bytes below
+ * it. Call safec_stream_unread() when the scan is done. */
 size_t safec_stream_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len);
+void safec_stream_unread(_SAFEC_FILE *sf);
 
 /* chk_destsize: when nonzero, %c/%s/%[ (with a non-suppressed, non-%m
  * destination) consume an extra rsize_t destination-size argument

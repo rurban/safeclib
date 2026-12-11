@@ -63,22 +63,21 @@ size_t safec_string_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len) {
 }
 
 #ifndef SAFECLIB_DISABLE_IO
-/* Same contract, but for a real stdio stream: fread() a chunk into
- * sf->buf (the caller-owned scratch buffer), return up to len bytes
- * of it via `buf', and leave the rest buffered in rpos/rend for the
- * shgetc() fast path. The last SAFEC_UNGET bytes of the previous
- * chunk are kept below sf->buf, so that shunget() can step back over
- * a refill. */
+/* Same contract, but for a real stdio stream: sf->buf (the caller-owned
+ * scratch buffer) is a window of one char, so that nothing is read
+ * ahead of the scanner and lost for the next reader of the stream. The
+ * chars read before are kept in the SAFEC_UNGET bytes below sf->buf, so
+ * that shunget() can step back over them. */
 size_t safec_stream_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len) {
-    size_t n;
+    int c;
 
     if (!sf->f || !sf->buf || !sf->buf_size) {
         sf->rpos = sf->rend = sf->buf;
         return 0;
     }
     memmove(sf->buf - SAFEC_UNGET, sf->rend - SAFEC_UNGET, SAFEC_UNGET);
-    n = fread(sf->buf, 1, sf->buf_size, sf->f);
-    if (!n) {
+    c = getc(sf->f);
+    if (c == EOF) {
 #ifdef _WIN32
         /* Windows CRTs may leave errno 0 (and not even set ferror) when
            reading a write-only stream. A failed read without EOF is EBADF. */
@@ -88,12 +87,18 @@ size_t safec_stream_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len) {
         sf->rpos = sf->rend = sf->buf;
         return 0;
     }
-    if (len > n)
-        len = n;
-    memcpy(buf, sf->buf, len);
-    sf->rpos = sf->buf + len;
-    sf->rend = sf->buf + n;
-    return len;
+    *sf->buf = *buf = (unsigned char)c;
+    sf->rpos = sf->rend = sf->buf + 1;
+    return 1;
+}
+
+/* The scanner is done: hand the chars it pushed back, but did not
+ * read again, back to the stream. More than one is pending only after
+ * a failed numeric conversion; what the libc does not take back then
+ * is consumed, as with its own scanf. */
+void safec_stream_unread(_SAFEC_FILE *sf) {
+    while (sf->rend > sf->rpos && ungetc(*--sf->rend, sf->f) != EOF)
+        ;
 }
 #endif
 
