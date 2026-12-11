@@ -660,6 +660,13 @@ done:
     return EOK;
 }
 
+/* The reordering itself. The arguments are checked by the callers:
+   u8norm_reorder_s(), and u8norm_s() with its scratch buffer.
+   Stores the length of the result in *lenp, if not NULL. */
+static errno_t _u8norm_reorder(char8_t *restrict dest, rsize_t dmax,
+                               const char8_t *restrict src, const rsize_t len,
+                               rsize_t *restrict lenp);
+
 /**
  * @def u8norm_reorder_s(dest,dmax,src,len)
  * @brief
@@ -703,16 +710,6 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
                                      const rsize_t len, const size_t destbos)
 #endif
 {
-    UN8IF_cc seq_ary[CC_SEQ_SIZE];
-    UN8IF_cc *seq_ptr = (UN8IF_cc *)seq_ary; /* start with stack */
-    UN8IF_cc *seq_ext = NULL;                /* heap when needed */
-    size_t seq_max = CC_SEQ_SIZE;
-    size_t cc_pos = 0;
-    char *p = (char *)src;
-    const char *e;
-    char *orig_dest = (char *)dest;
-    rsize_t orig_dmax = dmax;
-
     CHK_DEST_NULL("u8norm_reorder_s")
     CHK_DMAX_ZERO("u8norm_reorder_s")
     if (destbos == BOS_UNKNOWN) {
@@ -722,11 +719,25 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
         CHK_DEST_OVR_CLEAR("u8norm_reorder_s", destbos)
     }
     if (unlikely(src == NULL)) {
-        handle_error(orig_dest, orig_dmax, "u8norm_reorder_s: src is null",
+        handle_error((char *)dest, dmax, "u8norm_reorder_s: src is null",
                      ESNULLP);
         return RCNEGATE(ESNULLP);
     }
-    e = p + len;
+    return _u8norm_reorder(dest, dmax, src, len, NULL);
+}
+
+static errno_t _u8norm_reorder(char8_t *restrict dest, rsize_t dmax,
+                               const char8_t *restrict src, const rsize_t len,
+                               rsize_t *restrict lenp) {
+    UN8IF_cc seq_ary[CC_SEQ_SIZE];
+    UN8IF_cc *seq_ptr = (UN8IF_cc *)seq_ary; /* start with stack */
+    UN8IF_cc *seq_ext = NULL;                /* heap when needed */
+    size_t seq_max = CC_SEQ_SIZE;
+    size_t cc_pos = 0;
+    char *p = (char *)src;
+    const char *e = p + len;
+    char *orig_dest = (char *)dest;
+    rsize_t orig_dmax = dmax;
 
     while (p < e) {
         uint8_t cur_cc;
@@ -832,6 +843,8 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
 #ifdef SAFECLIB_STR_NULL_SLACK
     memset(dest + 1, 0, dmax - 1);
 #endif
+    if (lenp)
+        *lenp = orig_dmax - dmax;
     return EOK;
 }
 
@@ -1196,7 +1209,8 @@ EXPORT errno_t _u8norm_s_chk(char8_t *restrict dest, rsize_t dmax,
         }
     }
 
-    rc = _u8norm_reorder_s_chk(tmp_ptr, len + 2, dest, len, destbos);
+    /* dest is the src here, the scratch buffer has its own size */
+    rc = _u8norm_reorder(tmp_ptr, len + 2, dest, len, &len);
     if (unlikely(rc)) {
         if (tmp)
             free(tmp);
