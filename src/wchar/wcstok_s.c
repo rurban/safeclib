@@ -280,6 +280,8 @@ EXPORT wchar_t *_wcstok_s_chk(wchar_t *restrict dest, rsize_t *restrict dmaxp,
          */
         slen = STRTOK_DELIM_MAX_LEN;
         pt = delim;
+        /* the start of a token, unless it is a delimiter */
+        ptoken = dest;
         while (*pt != L'\0') {
 
             if (unlikely(slen == 0)) {
@@ -296,10 +298,8 @@ EXPORT wchar_t *_wcstok_s_chk(wchar_t *restrict dest, rsize_t *restrict dmaxp,
             if (*dest == *pt) {
                 ptoken = NULL;
                 break;
-            } else {
-                pt++;
-                ptoken = dest;
             }
+            pt++;
         }
         dest++;
         dlen--;

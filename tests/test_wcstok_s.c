@@ -475,6 +475,22 @@ int main(void) {
     ERRPTR(NULL);
     ERRNO(EOK);
 
+    /* no delimiters: the rest of dest is the token */
+    wcscpy(str1, L"a,b");
+    str2[0] = L'\0';
+    p2str = NULL;
+    len = 4;
+    p2tok = wcstok_s(str1, &len, str2, &p2str);
+    ERRNO(EOK);
+    if (p2tok != str1 || wcscmp(str1, L"a,b")) {
+        debug_printf("%s %u token %p Error \n", __FUNCTION__, __LINE__,
+                     (void *)p2tok);
+        errs++;
+    }
+    rc = wcstok_s(NULL, &len, str2, &p2str);
+    ERRPTR(NULL);
+    ERRNO(EOK);
+
     /*--------------------------------------------------*/
 
     return (errs);
