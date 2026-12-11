@@ -108,9 +108,11 @@ EXPORT_SYMBOL(set_mem_constraint_handler_s);
  *    as the set_mem_constraint_handler_s function except that it sets the
  *    runtime-constraint handler to the handler only for the calling thread and
  *    for any threads that are yet to be created by the calling thread. The
- *    function has no effect on other threads in the program. The
- *    remaining effects of the two functions are identical, as are their
- *    return values.
+ *    function has no effect on other threads in the program.
+ *    If the handler argument is a null pointer, the thread-local handler is
+ *    removed, and the handler set by set_mem_constraint_handler_s is used
+ *    again for the calling thread. The return values of the two functions
+ *    are identical.
  *
  * @remark SPECIFIED IN
  *    ISO/IEC JTC1 SC22 WG14 N2809
@@ -122,11 +124,7 @@ EXPORT_SYMBOL(set_mem_constraint_handler_s);
 EXPORT constraint_handler_t
 thrd_set_mem_constraint_handler_s(constraint_handler_t handler) {
     constraint_handler_t prev_handler = thrd_mem_handler;
-    if (NULL == handler) {
-        thrd_mem_handler = sl_default_handler;
-    } else {
-        thrd_mem_handler = handler;
-    }
+    thrd_mem_handler = handler;
     return prev_handler;
 }
 #ifdef __KERNEL__
