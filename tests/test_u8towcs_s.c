@@ -55,6 +55,15 @@ int test_u8towcs_s(void) {
         errs++;
     }
 
+    /* len is the room in dest, independent of the size of src */
+    {
+        char8_t s4[4] = {'a', 'b', 'c', 0};
+        n = 0;
+        rc = u8towcs_s(&n, wdest, LEN, s4, LEN - 1);
+        ERR(EOK)
+        WEXPSTR(wdest, L"abc")
+    }
+
     /*--------------------------------------------------*/
     /* illegal UTF-8 (overlong encoding of NUL) */
 

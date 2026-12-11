@@ -36,11 +36,10 @@ int test_wcstou8_s(void) {
     {
         wchar_t wsrc[3] = {0xE9, 0x2713, 0};
         n = 0;
-#ifndef HAVE_CT_BOS_OVR
+        /* len is independent of the size of src */
         rc = wcstou8_s(&n, dest, LEN, wsrc, LEN);
         ERR(EOK)
         EXPSTR((char *)dest, "\xC3\xA9\xE2\x9C\x93")
-#endif
     }
 
     /*--------------------------------------------------*/
@@ -49,10 +48,8 @@ int test_wcstou8_s(void) {
     {
         wchar_t wsrc[2] = {0xD800, 0};
         n = 0;
-#ifndef HAVE_CT_BOS_OVR
         rc = wcstou8_s(&n, dest, LEN, wsrc, LEN);
         ERR(EILSEQ)
-#endif
     }
 
     /*--------------------------------------------------*/
