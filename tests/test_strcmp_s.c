@@ -202,6 +202,15 @@ int test_strcmp_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* chars >= 0x80 compare as unsigned char, as with strcmp */
+    strcpy(str1, "\x80");
+    strcpy(str2, "a");
+    rc = strcmp_s(str1, LEN, str2, &ind);
+    ERR(EOK)
+    INDCMP(<= 0)
+
+    /*--------------------------------------------------*/
+
     /* only dmax chars are compared, no read at dest[dmax] */
     strcpy(str1, "abcX");
     strcpy(str2, "abcY");
