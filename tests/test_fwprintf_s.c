@@ -42,6 +42,14 @@ int test_fwprintf_s(void) {
 
     /*--------------------------------------------------*/
 
+    if (!have_wine) {
+        FILE *nullf = NULL;
+        rc = fwprintf_s(nullf, L"");
+        NEGERR(ESNULLP);
+    }
+
+    /*--------------------------------------------------*/
+
     wstr[0] = L'\0';
     rc = fwprintf_s(out, L"%s%n\n", wstr, &ind);
     NEGERR(EINVAL)
