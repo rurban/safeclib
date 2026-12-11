@@ -136,7 +136,7 @@ EXPORT errno_t _strremovews_s_uchk(char *dest, rsize_t dmax) {
  * @pre  dest shall not be a null pointer.
  * @pre  dmax shall not be 0
  * @pre  dmax shall not be greater than RSIZE_MAX_STR and size of dest
- * @pre  dest shall be zero terminated
+ * @pre  dest shall be zero terminated within dmax
  *
  * @retval  EOK        when successful operation
  * @retval  ESNULLP    when dest is NULL pointer

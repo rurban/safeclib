@@ -131,7 +131,7 @@ EXPORT bool _strispassword_s_uchk(const char *dest, rsize_t dmax) {
  * @pre  dest shall not be a null pointer.
  * @pre  dmax > SAFE_STR_PASSWORD_MIN_LENGTH
  * @pre  dmax < SAFE_STR_PASSWORD_MAX_LENGTH
- * @pre  dest shall not be unterminated
+ * @pre  dest shall be zero terminated within dmax
  *
  * @return  true   when string iss valid password
  * @return  false  when string does not meet requirements or an error occurred
