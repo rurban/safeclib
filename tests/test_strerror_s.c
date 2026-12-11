@@ -86,7 +86,7 @@ int test_strerror_s(void) {
                              __FUNCTION__, __LINE__, i, (int)len,
                              (int)strlen(str1), str1);
             }
-            ERR(EOK);
+            ERR_MSVC(ESNOSPC, 0); /* truncated */
         }
     }
 
@@ -103,8 +103,30 @@ int test_strerror_s(void) {
                              __FUNCTION__, __LINE__, i, (int)len,
                              (int)strlen(str1), str1);
             }
-            ERR(EOK);
+            ERR_MSVC(ESNOSPC, 0); /* truncated */
         }
+    }
+
+    /*--------------------------------------------------*/
+
+    /* truncated, and too small for the truncation */
+    if (!use_msvcrt) {
+        static volatile size_t hsz = 8;
+        char *hp = (char *)malloc(hsz);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memset(hp, 'S', 8);
+        rc = strerror_s(hp, 8, ESNULLP);
+        ERR(ESNOSPC);
+        EXPSTR(hp, "null...");
+
+        memset(hp, 'S', 8);
+        rc = strerror_s(hp, 3, ESNULLP);
+        ERR(ESLEMIN);
+        EXPNULL(hp);
+        free(hp);
     }
 
     /*--------------------------------------------------*/

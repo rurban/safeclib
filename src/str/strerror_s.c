@@ -82,6 +82,7 @@
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  * @retval  ESLEMIN    when the result would be longer than 4 and dmax < 4
+ * @retval  ESNOSPC    when the message was truncated
  *
  * @see
  *    strerrorlen_s()
@@ -126,10 +127,10 @@ EXPORT errno_t _strerror_s_uchk(char *dest, rsize_t dmax, errno_t errnum) {
     } else if (dmax > 3) { /* truncate */
         memcpy(dest, tmpbuf, dmax - 4);
         memcpy(&dest[dmax - 4], "...", 4);
+        return RCNEGATE(ESNOSPC);
     } else {
-        invoke_safe_str_constraint_handler("strerror_s: dmax is too small",
-                                           dest, ESLEMIN);
-        return ESLEMIN;
+        handle_error(dest, dmax, "strerror_s: dmax is too small", ESLEMIN);
+        return RCNEGATE(ESLEMIN);
     }
 
     return EOK;
