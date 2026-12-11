@@ -157,7 +157,7 @@ EXPORT errno_t _wcsrtombs_s_chk(size_t *restrict retvalp, char *restrict dest,
                                                    (void *)dest, ESLEMAX);
                 return RCNEGATE(ESLEMAX);
             }
-            BND_CHK_PTR_BOUNDS(dest, destbos);
+            BND_CHK_PTR_BOUNDS(dest, dmax);
         } else {
             if (unlikely(dmax > destbos || len > destbos)) {
                 /* clear at most dmax */
