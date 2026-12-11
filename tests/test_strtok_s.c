@@ -370,6 +370,60 @@ int main(void) {
     }
     /*--------------------------------------------------*/
 
+    /* the last token extends to the end of the string: the context is
+       stored there and the next calls find no more tokens */
+    if (!use_msvcrt) {
+        strcpy(str1, "one,two");
+        len = LEN;
+        strcpy(str2, ",");
+        p2str = NULL;
+        rc = strtok_s(str1, &len, str2, &p2str);
+        ERRPTR(str1);
+        rc = strtok_s(NULL, &len, str2, &p2str);
+        ERRPTR(str1 + 4);
+        ERRNO(EOK);
+        if (p2str != str1 + 7 || len != LEN - 7) {
+            debug_printf("%s %u  context not stored: len=%d\n", __FUNCTION__,
+                         __LINE__, (int)len);
+            errs++;
+        }
+        rc = strtok_s(NULL, &len, str2, &p2str);
+        ERRPTR(NULL);
+        ERRNO(EOK);
+        rc = strtok_s(NULL, &len, str2, &p2str);
+        ERRPTR(NULL);
+        ERRNO(EOK);
+        EXPSTR(str1 + 4, "two");
+
+        /* a single token */
+        strcpy(str1, "abc");
+        len = LEN;
+        p2str = NULL;
+        rc = strtok_s(str1, &len, str2, &p2str);
+        ERRPTR(str1);
+        if (p2str != str1 + 3) {
+            debug_printf("%s %u  context not stored\n", __FUNCTION__, __LINE__);
+            errs++;
+        }
+        rc = strtok_s(NULL, &len, str2, &p2str);
+        ERRPTR(NULL);
+        ERRNO(EOK);
+
+        /* no token */
+        strcpy(str1, ",,");
+        len = LEN;
+        p2str = NULL;
+        rc = strtok_s(str1, &len, str2, &p2str);
+        ERRPTR(NULL);
+        ERRNO(EOK);
+        if (p2str != str1 + 2) {
+            debug_printf("%s %u  context not stored\n", __FUNCTION__, __LINE__);
+            errs++;
+        }
+    }
+
+    /*--------------------------------------------------*/
+
     /* dest is NULL and the saved context is NULL too */
     p2str = NULL;
     len = LEN;
