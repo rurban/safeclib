@@ -148,10 +148,16 @@ EXPORT errno_t _strncat_s_chk(char *restrict dest, rsize_t dmax,
     CHK_SLEN_MAX_CLEAR("strncat_s", slen, RSIZE_MAX_STR)
     else if (unlikely(slen == 0)) {
         /* Special case, analog to msvcrt: when dest is big enough
-           return EOK, but clear dest. */
-        errno_t error = (strnlen_s(dest, dmax) < dmax) ? EOK : ESZEROL;
-        handle_error(dest, dmax, "strncat_s: slen is 0", error);
-        return RCNEGATE(error);
+           return EOK, and only clear the rest of dest. */
+        rsize_t len = _strnlen_s_uchk(dest, dmax);
+        if (unlikely(len == dmax)) {
+            handle_error(dest, dmax, "strncat_s: slen is 0", ESZEROL);
+            return RCNEGATE(ESZEROL);
+        }
+#ifdef SAFECLIB_STR_NULL_SLACK
+        memset(&dest[len], 0, dmax - len);
+#endif
+        return EOK;
     }
     if (srcbos == BOS_UNKNOWN) {
         BND_CHK_PTR_BOUNDS(src, slen);

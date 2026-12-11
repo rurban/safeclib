@@ -28,6 +28,17 @@ static char str1[LEN];
 static char str2[LEN];
 int test_strncat_s(void);
 
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+static int h_calls;
+static void count_handler(const char *restrict msg, void *restrict ptr,
+                          errno_t error) {
+    (void)msg;
+    (void)ptr;
+    (void)error;
+    h_calls++;
+}
+#endif
+
 int test_strncat_s(void) {
     errno_t rc;
     int len;
@@ -85,6 +96,29 @@ int test_strncat_s(void) {
     GCC_POP_WARN_DMAX
     ERR(EOK);
     EXPSTR(str1, "");
+
+    /* slen 0 keeps dest and is no constraint violation */
+    {
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+        constraint_handler_t prev = set_str_constraint_handler_s(count_handler);
+        h_calls = 0;
+#endif
+        strcpy(str1, "keep");
+        memset(&str1[5], 'x', 3);
+        rc = strncat_s(str1, LEN, str2, 0);
+        ERR(EOK);
+        EXPSTR(str1, "keep");
+        if (!use_msvcrt) {
+            CHECK_SLACK_FILLED(&str1[4], LEN - 4);
+        }
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+        if (h_calls && !use_msvcrt) {
+            debug_printf("%s %u  handler called\n", __FUNCTION__, __LINE__);
+            errs++;
+        }
+        set_str_constraint_handler_s(prev);
+#endif
+    }
 
     /*--------------------------------------------------*/
 

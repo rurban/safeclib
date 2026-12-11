@@ -348,6 +348,28 @@ int test_strncpy_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* slen 0 clears dest, but only after the dest and dmax checks */
+    if (!use_msvcrt) {
+        static volatile size_t hsz = 8;
+        char *hp = (char *)malloc(hsz);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        strcpy(hp, "secret");
+        rc = strncpy_s(hp, 8, str2, 0);
+        ERR(EOK);
+        CHECK_SLACK(hp, 8);
+
+        strcpy(hp, "ab");
+        rc = strncpy_s(hp, RSIZE_MAX_STR + 1, str2, 0);
+        ERR(ESLEMAX);
+        EXPSTR(hp, "ab"); /* not touched */
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
 #ifdef HAVE___BUILTIN_OBJECT_SIZE
     /* slen exceeds src, with an unknown dest size: clear dest */
     if (!use_msvcrt) {
