@@ -83,7 +83,7 @@
  * @retval  EOK        on successful conversion.
  * @retval  ESNULLP    when retvalp or src are a NULL pointer
  * @retval  ESZEROL    when dmax = 0, unless dest is NULL
- * @retval  ESLEMAX    when dmax > RSIZE_MAX_WSTR, unless dest is NULL
+ * @retval  ESLEMAX    when dmax or len > RSIZE_MAX_WSTR, unless dest is NULL
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax and
@@ -114,14 +114,21 @@ EXPORT errno_t _u8towcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
     CHK_SRCW_NULL_CLEAR("u8towcs_s", src)
 
     if (dest) {
-        const size_t destsz = dmax * sizeof(wchar_t);
+        size_t destsz;
         CHK_DMAX_ZERO("u8towcs_s")
-        if (destbos == BOS_UNKNOWN) {
-            if (unlikely(dmax > RSIZE_MAX_WSTR || len > RSIZE_MAX_WSTR)) {
+        /* in wide characters: dmax scaled to bytes may wrap around */
+        if (unlikely(dmax > RSIZE_MAX_WSTR || len > RSIZE_MAX_WSTR)) {
+            if (destbos == BOS_UNKNOWN) {
                 invoke_safe_str_constraint_handler(
                     "u8towcs_s: dmax/len exceeds max", (void *)dest, ESLEMAX);
-                return RCNEGATE(ESLEMAX);
+            } else {
+                handle_werror(dest, destbos / sizeof(wchar_t),
+                              "u8towcs_s: dmax/len exceeds max", ESLEMAX);
             }
+            return RCNEGATE(ESLEMAX);
+        }
+        destsz = dmax * sizeof(wchar_t);
+        if (destbos == BOS_UNKNOWN) {
             BND_CHK_PTR_BOUNDS(dest, destsz);
         } else {
             CHK_DESTW_OVR_CLEAR("u8towcs_s", destsz, destbos)

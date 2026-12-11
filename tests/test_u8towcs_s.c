@@ -100,8 +100,7 @@ int test_u8towcs_s(void) {
     }
 
     /*--------------------------------------------------*/
-    /* dmax/len > RSIZE_MAX_WSTR is only checked for a dest of unknown size.
-       Hide the size from the compiler. */
+    /* dmax/len > RSIZE_MAX_WSTR. Hide the size from the compiler. */
     {
         static volatile size_t hsz = 8 * sizeof(wchar_t);
         wchar_t *hp = (wchar_t *)malloc(hsz);
@@ -117,6 +116,17 @@ int test_u8towcs_s(void) {
         if (n != 3 || hp[0] != L'a' || hp[2] != L'c' || hp[3] != L'\0') {
             debug_printf("%s %u  wrong result\n", __FUNCTION__, __LINE__);
             errs++;
+        }
+
+        /* with a known size of dest: dmax * sizeof(wchar_t) wraps around
+           to exactly this size */
+        {
+            volatile rsize_t vdmax = RSIZE_MAX / sizeof(wchar_t) + 1 + 8;
+            hp[0] = L'x';
+            rc = _u8towcs_s_chk(&n, hp, vdmax,
+                                (const char8_t *)"0123456789abcdef", 16, hsz);
+            ERR(ESLEMAX)
+            WEXPNULL(hp)
         }
         free(hp);
     }
