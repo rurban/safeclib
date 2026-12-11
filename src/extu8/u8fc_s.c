@@ -94,7 +94,6 @@ EXPORT errno_t _u8fc_s_chk(char8_t *restrict dest, rsize_t dmax,
 {
     const char8_t *s = src;
     char8_t *out = dest;
-    rsize_t remaining;
     rsize_t used = 0;
 
     if (lenp)
@@ -119,11 +118,10 @@ EXPORT errno_t _u8fc_s_chk(char8_t *restrict dest, rsize_t dmax,
         return RCNEGATE(ESOVRLP);
     }
 
-    /* remaining measures only the bound on how far we may scan src; src
-       itself is NUL-terminated and not otherwise length-limited */
-    remaining = RSIZE_MAX_STR;
+    /* src is NUL-terminated and not otherwise length-limited: a longer one
+       than RSIZE_MAX_STR does not fit, but is not illegal */
     while (*s) {
-        int bytes = u8_seqlen(s, remaining);
+        int bytes = u8_seqlen(s, RSIZE_MAX_STR);
         uint32_t cp;
         uint32_t tmp[4];
         int n, i;
@@ -140,7 +138,6 @@ EXPORT errno_t _u8fc_s_chk(char8_t *restrict dest, rsize_t dmax,
             return RCNEGATE(ESOVRLP);
         }
         cp = dec_utf8((char8_t **)&s);
-        remaining -= (rsize_t)bytes;
 
         n = _u8_towfc(tmp, cp);
         if (n < 0)
