@@ -104,14 +104,16 @@ EXPORT errno_t _u8chr_s_chk(const char8_t *restrict dest, rsize_t dmax,
    compile-time. GH #48 */
 EXPORT errno_t _u8chr_s_uchk(const char8_t *dest, rsize_t dmax, const int ch,
                              char8_t **resultp) {
-    *resultp = (char8_t *)strchr((const char *)dest, ch);
+    /* search up to the terminating null, but not past dmax */
+    const char8_t *end = (const char8_t *)memchr(dest, '\0', dmax);
+
+    if (end) {
+        dmax = (rsize_t)(end - dest) + 1;
+    }
+    *resultp = (char8_t *)memchr(dest, ch, dmax);
 
     if (!*resultp)
         return (ESNOTFND);
-    else if ((long)((char8_t *)*resultp - dest) > (long)dmax) {
-        *resultp = NULL;
-        return (ESNOTFND);
-    }
     return (EOK);
 }
 #endif

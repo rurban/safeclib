@@ -226,6 +226,46 @@ int test_u8fccmp_s(void) {
         }
     }
 
+    /* only the first dmax bytes of dest are compared, nothing is read
+       past them */
+    {
+        static volatile size_t usize = 3;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        if (ubuf) {
+            memcpy(ubuf, "ABC", 3);
+            strcpy((char *)str2, "abc");
+            rc = u8fccmp_s(ubuf, usize, str2, &result);
+            ERR(EOK)
+            if (result != 0) {
+                debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            strcpy((char *)str2, "abcd");
+            rc = u8fccmp_s(ubuf, usize, str2, &result);
+            ERR(EOK)
+            if (result >= 0) {
+                debug_printf("%s %u  result=%d, expected <0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            free(ubuf);
+        }
+        strcpy((char *)str1, "ABCX");
+        strcpy((char *)str2, "abc");
+        rc = u8fccmp_s(str1, 3, str2, &result);
+        ERR(EOK)
+        if (result != 0) {
+            debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__,
+                         __LINE__, result);
+            errs++;
+        }
+        /* dmax splits a multi-byte character */
+        strcpy((char *)str1, "ab\xC3\xA9");
+        rc = u8fccmp_s(str1, 3, str2, &result);
+        ERR(EILSEQ)
+    }
+
     return (errs);
 }
 

@@ -119,12 +119,6 @@ EXPORT errno_t _u8str_s_chk(char8_t *restrict dest, rsize_t dmax,
             }
         }
     }
-    if (unlikely(slen > dmax)) { /* now check the actual lengths */
-        len = strlen((const char *)src);
-        dlen = strlen((const char *)dest);
-        if (len > dmax || len > dlen)
-            return RCNEGATE(ESNOTFND);
-    }
 
     /*
      * src points to a string with zero length, or

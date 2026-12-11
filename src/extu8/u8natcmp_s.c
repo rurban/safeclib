@@ -28,7 +28,8 @@
  *    folds ASCII case before comparing.
  *
  * @param[in]   dest       pointer to utf-8 string to compare against
- * @param[in]   dmax       restricted maximum byte-length of string dest
+ * @param[in]   dmax       restricted maximum byte-length of string dest.
+ *                         dmax ends the comparison of an unterminated dest
  * @param[in]   src        pointer to the utf-8 string to be compared to dest
  * @param[in]   fold_case  fold ASCII case before comparing (1/0)
  * @param[out]  resultp    pointer to int result, greater than 0,
@@ -56,15 +57,17 @@
  *    u8cmp_s(), strnatcmp_s()
  */
 
-/* TODO: bounds check */
-static int u8_compare_right(char const *a, char const *b) {
+/* max: the remaining length of the shorter of a and b. *boundp is set
+   when max was reached within the digit run. */
+static int u8_compare_right(char const *a, char const *b, size_t max,
+                            bool *boundp) {
     int bias = 0;
 
     /* The longest run of digits wins.  That aside, the greatest
        value wins, but we can't know that it will until we've scanned
        both numbers to know that they have the same magnitude, so we
        remember it in BIAS. */
-    for (;; a++, b++) {
+    for (; max; a++, b++, max--) {
         if (!isdigit((int)*a) && !isdigit((int)*b))
             return bias;
         if (!isdigit((int)*a))
@@ -81,14 +84,17 @@ static int u8_compare_right(char const *a, char const *b) {
             return bias;
     }
 
-    return 0;
+    *boundp = true;
+    return bias;
 }
 
-/* TODO: bounds check */
-static int u8_compare_left(char const *a, char const *b) {
+/* max: the remaining length of the shorter of a and b. *boundp is set
+   when max was reached within the digit run. */
+static int u8_compare_left(char const *a, char const *b, size_t max,
+                           bool *boundp) {
     /* Compare two left-aligned numbers: the first to have a
        different value wins. */
-    for (;; a++, b++) {
+    for (; max; a++, b++, max--) {
         if (!isdigit((int)*a) && !isdigit((int)*b))
             return 0;
         if (!isdigit((int)*a))
@@ -100,6 +106,7 @@ static int u8_compare_left(char const *a, char const *b) {
         if (*a > *b)
             return +1;
     }
+    *boundp = true;
     return 0;
 }
 
@@ -136,26 +143,45 @@ EXPORT errno_t _u8natcmp_s_chk(const char8_t *dest, rsize_t dmax,
         cb = (char)src[bi];
 
         /* skip over leading spaces or zeros */
-        while (isspace((int)(unsigned char)ca))
-            ca = (char)dest[++ai];
+        while (isspace((int)(unsigned char)ca)) {
+            if (unlikely(++ai >= dmax)) {
+                return RCNEGATE(EOK);
+            }
+            ca = (char)dest[ai];
+        }
 
-        while (isspace((int)(unsigned char)cb))
-            cb = (char)src[++bi];
+        while (isspace((int)(unsigned char)cb)) {
+            if (unlikely(++bi >= srcbos)) {
+                goto src_unterm;
+            }
+            cb = (char)src[bi];
+        }
 
         /* process run of digits */
         if (isdigit((int)(unsigned char)ca) &&
             isdigit((int)(unsigned char)cb)) {
+            const size_t amax = dmax - ai;
+            const size_t bmax = srcbos - bi;
+            const size_t max = amax < bmax ? amax : bmax;
+            bool bound = false;
+            int result;
+
             fractional = (ca == '0' || cb == '0');
 
             if (fractional) {
-                if ((*resultp = u8_compare_left((const char *)dest + ai,
-                                                (const char *)src + bi)) != 0) {
-                    return RCNEGATE(EOK);
-                }
+                result = u8_compare_left((const char *)dest + ai,
+                                         (const char *)src + bi, max, &bound);
             } else {
-                if ((*resultp = u8_compare_right((const char *)dest + ai,
-                                                 (const char *)src + bi)) != 0)
-                    return RCNEGATE(EOK);
+                result = u8_compare_right((const char *)dest + ai,
+                                          (const char *)src + bi, max, &bound);
+            }
+            if (unlikely(bound && bmax < amax)) {
+                goto src_unterm;
+            }
+            /* decided, or dmax ends the comparison */
+            if (result != 0 || bound) {
+                *resultp = result;
+                return RCNEGATE(EOK);
             }
         }
 
@@ -185,13 +211,16 @@ EXPORT errno_t _u8natcmp_s_chk(const char8_t *dest, rsize_t dmax,
 
         /* sentinel srcbos -1 = ULONG_MAX */
         if (unlikely(bi >= srcbos)) {
-            invoke_safe_str_constraint_handler("u8natcmp_s"
-                                               ": src unterminated",
-                                               (void *)src, ESUNTERM);
-            return RCNEGATE(ESUNTERM);
+            goto src_unterm;
         }
     }
     return RCNEGATE(EOK);
+
+src_unterm:
+    invoke_safe_str_constraint_handler("u8natcmp_s"
+                                       ": src unterminated",
+                                       (void *)src, ESUNTERM);
+    return RCNEGATE(ESUNTERM);
 }
 
 #ifdef __KERNEL__
