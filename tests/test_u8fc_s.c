@@ -201,6 +201,54 @@ int test_u8fc_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* overlapping src and dest. exact sized, with the size hidden from the
+       compiler */
+    {
+        static volatile size_t osize = 16;
+        char8_t *obuf = (char8_t *)malloc(osize);
+        if (obuf) {
+            char8_t *volatile alias = obuf;
+
+            /* in-place: U+0390 folds to 6 bytes, over its own NUL */
+            memset(obuf, 'A', osize);
+            obuf[0] = 0xCE;
+            obuf[1] = 0x90;
+            obuf[2] = '\0';
+            rc = u8fc_s(obuf, osize, alias, &len);
+            ERR(ESOVRLP)
+            EXPNULL((char *)obuf)
+
+            /* src starts within dest */
+            memset(obuf, 'A', osize);
+            obuf[osize - 1] = '\0';
+            rc = u8fc_s(obuf, osize, alias + 4, &len);
+            ERR(ESOVRLP)
+            EXPNULL((char *)obuf)
+
+            /* src runs into dest */
+            memset(obuf, 'A', osize);
+            obuf[osize - 1] = '\0';
+            rc = u8fc_s(obuf + 4, osize - 4, alias, &len);
+            ERR(ESOVRLP)
+            EXPNULL((char *)obuf + 4)
+
+            /* adjacent: src ends just before dest */
+            memcpy(obuf, "AB", 3);
+            rc = u8fc_s(obuf + 3, osize - 3, alias, &len);
+            ERR(EOK)
+            EXPSTR((char *)obuf + 3, "ab")
+
+            /* adjacent: dest ends just before src */
+            memcpy(obuf + 4, "AB", 3);
+            rc = u8fc_s(obuf, 4, alias + 4, &len);
+            ERR(EOK)
+            EXPSTR((char *)obuf, "ab")
+            free(obuf);
+        }
+    }
+
+    /*--------------------------------------------------*/
+
     /* unknown dest size: dmax > RSIZE_MAX_STR */
     {
         static volatile size_t usize = 32;
