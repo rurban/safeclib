@@ -43,9 +43,6 @@
  *    The \b vsprintf_s function composes a string with the same content that
  *    would be printed if format was used on \c printf. Instead of being
  *    printed, the content is stored in dest.
- *    If dmax is zero, nothing is written and dest may be a null pointer,
- *    however the return value (number of bytes that would be written) is
- *    still calculated and returned.
  *
  * @remark SPECIFIED IN
  *    * C11 standard (ISO/IEC 9899:2011):
@@ -59,7 +56,8 @@
  *
  * @pre fmt shall not be a null pointer.
  * @pre dmax shall not be greater than RSIZE_MAX_STR or the size of dest.
- * @pre dmax shall not equal zero if dest is not null.
+ * @pre dest shall not be a null pointer.
+ * @pre dmax shall not equal zero.
  * @pre fmt  shall not contain the conversion specifier %n
  * @pre None of the arguments corresponding to %s is a null pointer (not yet)
  * @pre No encoding error shall occur.
@@ -73,14 +71,13 @@
  *          including the terminating null, then the buffer is cleared, and the
  *          invalid parameter handler is invoked.
  *
- * @retval -ESNULLP    when \c fmt is NULL pointer, or
- *                     when \c dest is NULL and dmax > 0, or
+ * @retval -ESNULLP    when \c dest or \c fmt is NULL pointer, or
  *                     when a \c %s argument is NULL
- * @retval -ESZEROL    when \c dmax = 0 and dest is not NULL
+ * @retval -ESZEROL    when \c dmax = 0
  * @retval -ESLEMAX    when \c dmax > \c RSIZE_MAX_STR
  * @retval -EOVERFLOW  when \c dmax > size of dest
- * @retval -ESNOSPC    when return value exceeds dmax unless dmax is zero and
- * dest is NULL
+ * @retval -ESNOSPC    when the formatted text, including the terminating
+ *                     null, exceeds dmax
  * @retval -EINVAL     when \c fmt contains \c %n
  *
  * @note The C11 standard was most likely wrong with changing the return value
