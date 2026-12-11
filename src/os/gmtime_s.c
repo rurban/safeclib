@@ -125,7 +125,12 @@ EXPORT struct tm *gmtime_s(const time_t *restrict timer,
 #if defined(HAVE_GMTIME_R)
     dest = gmtime_r(timer, dest);
 #else
-    dest = gmtime(timer);
+    {
+        const struct tm *tmp = gmtime(timer);
+        if (!tmp)
+            return NULL;
+        *dest = *tmp;
+    }
 #endif
 
     return dest;

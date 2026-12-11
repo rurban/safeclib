@@ -127,7 +127,12 @@ EXPORT struct tm *localtime_s(const time_t *restrict timer,
 #if defined(HAVE_LOCALTIME_R)
     dest = localtime_r(timer, dest);
 #else
-    dest = localtime(timer);
+    {
+        const struct tm *tmp = localtime(timer);
+        if (!tmp)
+            return NULL;
+        *dest = *tmp;
+    }
 #endif
 
     return dest;
