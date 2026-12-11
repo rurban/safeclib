@@ -221,6 +221,18 @@ int main(void) {
             }
         }
 
+        /* slen * 2 wraps below dmax */
+        {
+            static volatile size_t xwrap =
+                ((size_t)1 << (sizeof(size_t) * 8 - 1)) | 2;
+            rc = memmove16_s(xhp, xhsz, xhs, xwrap);
+            ERR(ESLEMAX); /* and cleared */
+            if (xhp[0] != 0 || xhp[63] != 0) {
+                debug_printf("%s %u  not cleared\n", __FUNCTION__, __LINE__);
+                errs++;
+            }
+        }
+
         /* known too small src, unknown dest */
 #if !defined(HAVE_CT_BOS_OVR) && defined(HAVE___BUILTIN_OBJECT_SIZE)
         {
