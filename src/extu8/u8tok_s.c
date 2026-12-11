@@ -183,10 +183,12 @@ EXPORT char8_t *_u8tok_s_chk(char8_t *restrict dest, rsize_t *restrict dmaxp,
     while (dlen && *dest != '\0' && !ptoken) {
 
         /*
-         * must scan the entire delimiter list
+         * must scan the entire delimiter list.
+         * with no delimiter matching (or an empty delim) the token starts here
          */
         slen = STRTOK_DELIM_MAX_LEN;
         pt = delim;
+        ptoken = dest;
         while (*pt != '\0') {
 
             if (unlikely(slen == 0)) {
@@ -205,7 +207,6 @@ EXPORT char8_t *_u8tok_s_chk(char8_t *restrict dest, rsize_t *restrict dmaxp,
                 break;
             } else {
                 pt++;
-                ptoken = dest;
             }
         }
         dest++;

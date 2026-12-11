@@ -198,6 +198,21 @@ int test_u8tok_s(void) {
         errs++;
     }
 
+    /* empty delim: the whole string is the token */
+    strcpy((char *)str1, "xyz");
+    dmax = LEN;
+    errno = 0;
+    tok = u8tok_s(str1, &dmax, (char8_t *)"", &ptr);
+    if (tok != str1 || strcmp((char *)tok, "xyz") || errno != 0 ||
+        dmax != LEN - 3) {
+        debug_printf("%s %u  tok=\"%s\" errno=%d dmax=%u\n", __FUNCTION__,
+                     __LINE__, tok ? (char *)tok : "(null)", errno,
+                     (unsigned)dmax);
+        errs++;
+    }
+    tok = u8tok_s(NULL, &dmax, (char8_t *)"", &ptr);
+    TOKERR(0)
+
     /* only delimiters: no token, not an error */
     strcpy((char *)str1, ",;,;");
     dmax = (rsize_t)strlen((char *)str1);
