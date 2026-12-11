@@ -60,6 +60,36 @@ int test_wcsrtou8_s(void) {
         WEXPNULL(p)
     }
 
+    /* a character is only converted when all its bytes fit into len */
+
+    rc = memset_s(&ps, sizeof(ps), 0, sizeof(ps));
+    ERR(EOK) {
+        const wchar_t wsrc[3] = {L'A', 0xE9, 0};
+        const wchar_t *p = wsrc;
+        char8_t chunk[8];
+
+        n = 0;
+        rc = wcsrtou8_s(&n, chunk, 8, &p, 2, &ps);
+        ERR(EOK)
+        EXPSTR((char *)chunk, "A")
+        if (n != 1 || p != &wsrc[1]) {
+            debug_printf("%s %u  n=%zu, expected 1\n", __FUNCTION__, __LINE__,
+                         n);
+            errs++;
+        }
+
+        n = 0;
+        rc = wcsrtou8_s(&n, chunk, 8, &p, 2, &ps);
+        ERR(EOK)
+        EXPSTR((char *)chunk, "\xC3\xA9")
+        if (n != 2) {
+            debug_printf("%s %u  n=%zu, expected 2\n", __FUNCTION__, __LINE__,
+                         n);
+            errs++;
+        }
+        WEXPNULL(p)
+    }
+
     /*--------------------------------------------------*/
     /* illegal wide character: encoded surrogate half */
 

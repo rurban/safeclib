@@ -102,6 +102,29 @@ int test_wcstou8_s(void) {
             debug_printf("%s %u  wrong result\n", __FUNCTION__, __LINE__);
             errs++;
         }
+
+        /* the 2 bytes of the 2nd character would exceed len */
+        {
+            wchar_t wsrc[3] = {L'A', 0xE9, 0};
+            strcpy((char *)hp, "zzz");
+            n = 99;
+            rc = wcstou8_s(&n, hp, 16, wsrc, 2);
+            ERR(ESNOSPC)
+            EXPNULL((char *)hp)
+            if (n != 0) {
+                debug_printf("%s %u  n=%zu, expected 0\n", __FUNCTION__,
+                             __LINE__, n);
+                errs++;
+            }
+            rc = wcstou8_s(&n, hp, 16, wsrc, 3);
+            ERR(EOK)
+            EXPSTR((char *)hp, "A\xC3\xA9")
+            if (n != 3) {
+                debug_printf("%s %u  n=%zu, expected 3\n", __FUNCTION__,
+                             __LINE__, n);
+                errs++;
+            }
+        }
         free(hp);
     }
 
