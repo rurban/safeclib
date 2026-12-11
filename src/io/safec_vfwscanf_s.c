@@ -486,17 +486,18 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
                     if (s) {
                         if (chk_destsize && i + (size_t)l > cap)
                             goto overflow_fail;
+                        /* room for l bytes and the terminator */
+                        if (alloc && i + (size_t)l >= k) {
+                            char *news;
+                            k += k + (size_t)l;
+                            news = (char *)realloc(s, k);
+                            if (!news)
+                                goto alloc_fail;
+                            s = news;
+                        }
                         memcpy(s + i, mbbuf, (size_t)l);
                     }
                     i += l;
-                    if (alloc && i > k - 4) {
-                        char *news;
-                        k += k + 1;
-                        news = (char *)realloc(s, k);
-                        if (!news)
-                            goto alloc_fail;
-                        s = news;
-                    }
                 }
                 width -= (width > 0);
                 gotmatch = 1;

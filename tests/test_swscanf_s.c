@@ -477,6 +477,26 @@ static int test_wscan_core(void) {
                     WCKINT(heap[0], 0)
                     free(heap);
                 }
+                {
+                    /* %mc: the multibyte output is longer than width + 1 */
+                    const wchar_t euro[] = {0x20ac, 0x20ac, 0};
+                    rc = swscanf_s(euro, L"%mc", &p1);
+                    WCKRC(1)
+                    if (p1) {
+                        WCKINT((unsigned char)p1[0], 0xe2)
+                        WCKINT((unsigned char)p1[2], 0xac)
+                        free(p1);
+                        p1 = NULL;
+                    }
+                    rc = swscanf_s(euro, L"%2mc", &p1);
+                    WCKRC(1)
+                    if (p1) {
+                        WCKINT((unsigned char)p1[3], 0xe2)
+                        WCKINT((unsigned char)p1[5], 0xac)
+                        free(p1);
+                        p1 = NULL;
+                    }
+                }
             }
             SETLOCALE_C;
             errno = 0;
