@@ -593,7 +593,9 @@ typedef unsigned long uintptr_t;
 #define CHK_SLEN_MAX_CLEAR(func, slen, max)                                    \
     if (unlikely(slen > (max))) {                                              \
         handle_error((char *)dest,                                             \
-                     _BOS_KNOWN(dest) ? BOS(dest) : strnlen_s(dest, dmax),     \
+                     _BOS_KNOWN(dest)                                          \
+                         ? BOS(dest)                                           \
+                         : _strnlen_s_uchk((const char *)dest, dmax),          \
                      func ": " _XSTR(slen) " exceeds max", ESLEMAX);           \
         return RCNEGATE(ESLEMAX);                                              \
     }
@@ -601,8 +603,9 @@ typedef unsigned long uintptr_t;
     if (unlikely(slen > dmax)) {                                               \
         errno_t error = slen > max ? ESLEMAX : ESNOSPC;                        \
         handle_error((char *)dest,                                             \
-                     _BOS_KNOWN(dest) ? BOS(dest)                              \
-                                      : strnlen_s((char *)dest, dmax),         \
+                     _BOS_KNOWN(dest)                                          \
+                         ? BOS(dest)                                           \
+                         : _strnlen_s_uchk((const char *)dest, dmax),          \
                      func ": " _XSTR(slen) " exceeds max", error);             \
         return RCNEGATE(error);                                                \
     }
