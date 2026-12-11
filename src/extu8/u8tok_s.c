@@ -56,6 +56,9 @@
  *    are required to have the values stored by the previous call in the
  *    sequence, which are then updated. The separator string pointed to
  *    by delim may be different from call to call.
+ *    At most *dmaxp bytes of dest are examined: a string without a NUL
+ *    in its first *dmaxp bytes ends there, and the last token is then
+ *    returned without being modified.
  *
  *    delim uses a STRTOK_DELIM_MAX_LEN of 16.
  *
@@ -85,7 +88,8 @@
  *          ESLEMAX     when *dmaxp > RSIZE_MAX_STR
  *          EOVERFLOW   when *dmaxp > size of dest
  *          ESLEWRNG    when *dmaxp != size of dest and --enable-error-dmax
- *          ESUNTERM    when unterminated string
+ *          ESUNTERM    when *dmaxp is the known size of dest and dest
+ *                      contains no NUL, or delim is unterminated
  *
  * @see
  *    strtok_s()
@@ -176,15 +180,7 @@ EXPORT char8_t *_u8tok_s_chk(char8_t *restrict dest, rsize_t *restrict dmaxp,
     dlen = *dmaxp;
     ptoken = NULL;
     errno = 0;
-    while (*dest != '\0' && !ptoken) {
-
-        if (unlikely(dlen == 0)) {
-            *ptr = NULL;
-            invoke_safe_str_constraint_handler("u8tok_s: dest is unterminated",
-                                               (void *)dest, ESUNTERM);
-            errno = ESUNTERM;
-            return (NULL);
-        }
+    while (dlen && *dest != '\0' && !ptoken) {
 
         /*
          * must scan the entire delimiter list
@@ -217,28 +213,10 @@ EXPORT char8_t *_u8tok_s_chk(char8_t *restrict dest, rsize_t *restrict dmaxp,
     }
 
     /*
-     * if the beginning of a token was not found, then no
-     * need to continue the scan.
+     * Now we need to locate the end of the token,
+     * if the beginning of a token was found
      */
-    if (ptoken == NULL) {
-        *dmaxp = dlen;
-        return (ptoken);
-    }
-
-    /*
-     * Now we need to locate the end of the token
-     */
-    while (*dest != '\0') {
-
-        if (unlikely(dlen == 0)) {
-            *ptr = NULL;
-            *dmaxp = 0;
-            *dest = '\0';
-            invoke_safe_str_constraint_handler("u8tok_s: dest is unterminated",
-                                               (void *)dest, ESUNTERM);
-            errno = ESUNTERM;
-            return (NULL);
-        }
+    while (ptoken && dlen && *dest != '\0') {
 
         slen = STRTOK_DELIM_MAX_LEN;
         pt = delim;
@@ -273,6 +251,21 @@ EXPORT char8_t *_u8tok_s_chk(char8_t *restrict dest, rsize_t *restrict dmaxp,
         }
         dest++;
         dlen--;
+    }
+
+    /*
+     * dest[dmax] is never accessed, the string ends there at the latest.
+     * Only when dmax is the size of the whole object, dest is known to be
+     * unterminated.
+     */
+    if (unlikely(dlen == 0 && orig_dest && destbos != BOS_UNKNOWN &&
+                 dmax == destbos)) {
+        *ptr = NULL;
+        *dmaxp = 0;
+        invoke_safe_str_constraint_handler("u8tok_s: dest is unterminated",
+                                           (void *)orig_dest, ESUNTERM);
+        errno = ESUNTERM;
+        return (NULL);
     }
 
     *dmaxp = dlen;
