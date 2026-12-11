@@ -234,10 +234,14 @@ EXPORT errno_t _wcsfc_s_chk(wchar_t *restrict dest, rsize_t dmax,
             //     continue;
             // }
             if (unlikely(c == 0 &&
-                         (*src == 0x1cbb || *src == 0x1cbc || *src == 0x1057B ||
-                          *src == 0x1058B || *src == 0x10593))) {
-                *dest++ = *src++;
-                dmax--;
+                         (cp == 0x1cbb || cp == 0x1cbc || cp == 0x1057B ||
+                          cp == 0x1058B || cp == 0x10593))) {
+#if SIZEOF_WCHAR_T == 2
+                if (unlikely(cp > 0xffff && dmax < 3))
+                    goto too_small;
+#endif
+                _ENC_W16(dest, dmax, cp);
+                src++;
             } else if (unlikely(*src == 0x3a3)) {
                 if (iswspace(*(src + 1))) /* final sigma? */
                     *dest++ = 0x3c2;
@@ -327,23 +331,29 @@ EXPORT errno_t _wcsfc_s_chk(wchar_t *restrict dest, rsize_t dmax,
                     dmax--;
                 } else {
                 is_single:
-                    /* writes dest[1] also */
+                    /* needs room for the \0 also */
                     if (unlikely(dmax < 2))
                         goto too_small;
-                    (void)_towfc_single(dest, _dec_w16((wchar_t *)src));
+                    /* src is at the low surrogate already */
+                    (void)_towfc_single(tmp, cp);
                     src++;
-                    /* even if not found dest[0] still contains towlower */
-                    dest++;
-                    dmax--;
+                    /* even if not found tmp still contains towlower */
+                    cp = _dec_w16(tmp);
+#if SIZEOF_WCHAR_T == 2
+                    if (unlikely(cp > 0xffff && dmax < 3))
+                        goto too_small;
+#endif
+                    _ENC_W16(dest, dmax, cp);
                 }
             } else {
                 if (unlikely(dmax < 5))
                     goto too_small;
 #if 1
-                (void)_towfc_single(tmp, _dec_w16((wchar_t *)src));
+                /* src is at the low surrogate already */
+                (void)_towfc_single(tmp, cp);
                 src++;
-                if (tmp[0] >= 0xc0) {
-                    cp = _dec_w16(tmp);
+                cp = _dec_w16(tmp);
+                if (cp >= 0xc0) {
                     /* needed? I thought only 0x1f80-0x1ff4 needs to be
                      * decomposed */
                     c = _decomp_s(dest, dmax, cp, false);
@@ -357,8 +367,7 @@ EXPORT errno_t _wcsfc_s_chk(wchar_t *restrict dest, rsize_t dmax,
                 } else
                     c = 0;
                 if (!c) {
-                    *dest++ = tmp[0];
-                    dmax--;
+                    _ENC_W16(dest, dmax, cp);
                 } else {
                     /* eg accents 101 => 61 304 */
                     dest += c;
