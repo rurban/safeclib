@@ -118,9 +118,9 @@ EXPORT errno_t _memcpy16_s_chk(uint16_t *dest, rsize_t dmax,
         BND_CHK_PTR_BOUNDS(src, smax);
     } else {
         if (unlikely(smax > srcbos)) {
-            handle_mem_error(dest, dmax, "memcmp16_s: slen exceeds src",
-                             ESLEMAX);
-            return (RCNEGATE(ESLEMAX));
+            handle_mem_error(dest, dmax, "memcpy16_s: slen exceeds src",
+                             EOVERFLOW);
+            return (RCNEGATE(EOVERFLOW));
         }
     }
 
