@@ -68,15 +68,19 @@
  *    strcmp_s()
  */
 
-/* TODO: bounds check */
-static int compare_right(char const *a, char const *b) {
+/* result of compare_left/compare_right when max was reached within the
+   digit run, i.e. one of the strings is not terminated within its bound */
+#define NAT_UNTERM 2
+
+/* max: the remaining length of the shorter of a and b */
+static int compare_right(char const *a, char const *b, size_t max) {
     int bias = 0;
 
     /* The longest run of digits wins.  That aside, the greatest
        value wins, but we can't know that it will until we've scanned
        both numbers to know that they have the same magnitude, so we
        remember it in BIAS. */
-    for (;; a++, b++) {
+    for (; max; a++, b++, max--) {
         if (!isdigit((int)*a) && !isdigit((int)*b))
             return bias;
         if (!isdigit((int)*a))
@@ -93,14 +97,14 @@ static int compare_right(char const *a, char const *b) {
             return bias;
     }
 
-    return 0;
+    return NAT_UNTERM;
 }
 
-/* TODO: bounds check */
-static int compare_left(char const *a, char const *b) {
+/* max: the remaining length of the shorter of a and b */
+static int compare_left(char const *a, char const *b, size_t max) {
     /* Compare two left-aligned numbers: the first to have a
        different value wins. */
-    for (;; a++, b++) {
+    for (; max; a++, b++, max--) {
         if (!isdigit((int)*a) && !isdigit((int)*b))
             return 0;
         if (!isdigit((int)*a))
@@ -112,7 +116,7 @@ static int compare_left(char const *a, char const *b) {
         if (*a > *b)
             return +1;
     }
-    return 0;
+    return NAT_UNTERM;
 }
 
 #ifdef FOR_DOXYGEN
@@ -160,23 +164,43 @@ EXPORT errno_t _strnatcmp_s_uchk(const char *dest, rsize_t dmax,
         cb = src[bi];
 
         /* skip over leading spaces or zeros */
-        while (isspace((int)ca))
-            ca = dest[++ai];
+        while (isspace((int)ca)) {
+            if (unlikely(++ai >= dmax)) {
+                goto dest_unterm;
+            }
+            ca = dest[ai];
+        }
 
-        while (isspace((int)cb))
-            cb = src[++bi];
+        while (isspace((int)cb)) {
+            if (unlikely(++bi >= srcbos)) {
+                goto src_unterm;
+            }
+            cb = src[bi];
+        }
 
         /* process run of digits */
         if (isdigit((int)ca) && isdigit((int)cb)) {
+            const size_t amax = dmax - ai;
+            const size_t bmax = srcbos - bi;
+            const size_t max = amax < bmax ? amax : bmax;
+            int result;
+
             fractional = (ca == '0' || cb == '0');
 
             if (fractional) {
-                if ((*resultp = compare_left(dest + ai, src + bi)) != 0) {
-                    return RCNEGATE(EOK);
-                }
+                result = compare_left(dest + ai, src + bi, max);
             } else {
-                if ((*resultp = compare_right(dest + ai, src + bi)) != 0)
-                    return RCNEGATE(EOK);
+                result = compare_right(dest + ai, src + bi, max);
+            }
+            if (unlikely(result == NAT_UNTERM)) {
+                if (amax <= bmax) {
+                    goto dest_unterm;
+                }
+                goto src_unterm;
+            }
+            if (result != 0) {
+                *resultp = result;
+                return RCNEGATE(EOK);
             }
         }
 
@@ -206,13 +230,21 @@ EXPORT errno_t _strnatcmp_s_uchk(const char *dest, rsize_t dmax,
 
         /* sentinel srcbos -1 = ULONG_MAX */
         if (unlikely(bi >= srcbos)) {
-            invoke_safe_str_constraint_handler("strnatcmp_s"
-                                               ": src unterminated",
-                                               (void *)src, ESUNTERM);
-            return RCNEGATE(ESUNTERM);
+            goto src_unterm;
         }
     }
-    return RCNEGATE(EOK);
+
+dest_unterm:
+    invoke_safe_str_constraint_handler("strnatcmp_s"
+                                       ": dest unterminated",
+                                       (void *)dest, ESUNTERM);
+    return RCNEGATE(ESUNTERM);
+
+src_unterm:
+    invoke_safe_str_constraint_handler("strnatcmp_s"
+                                       ": src unterminated",
+                                       (void *)src, ESUNTERM);
+    return RCNEGATE(ESUNTERM);
 }
 #ifdef __KERNEL__
 EXPORT_SYMBOL(_strnatcmp_s_uchk);

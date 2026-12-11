@@ -81,9 +81,60 @@ int test_strnatcmp_s(void) {
     strcpy(str1, "keep it simple");
     strcpy(str2, "keep it simple");
 
+    /* no null within dmax */
     rc = strnatcmp_s(str1, 5, str2, &ind);
+    ERR(ESUNTERM)
+    INDZERO()
+
+    rc = strnatcmp_s(str1, 15, str2, &ind);
     ERR(EOK)
     INDZERO()
+
+    /*--------------------------------------------------*/
+
+    /* exact-size buffers without null: the digit runs and the whitespace
+       skips must stay within dmax and the size of src */
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "1234", 4);
+        rc = strnatcmp_s(hp, 4, "12345", &ind);
+        ERR(ESUNTERM)
+        INDZERO()
+
+        memcpy(hp, "0123", 4);
+        rc = strnatcmp_s(hp, 4, "01234", &ind);
+        ERR(ESUNTERM)
+        INDZERO()
+
+        memcpy(hp, "ab  ", 4);
+        rc = strnatcmp_s(hp, 4, "ab", &ind);
+        ERR(ESUNTERM)
+        INDZERO()
+
+        /* decided before the bound */
+        memcpy(hp, "12a4", 4);
+        rc = strnatcmp_s(hp, 4, "123", &ind);
+        ERR(EOK)
+        INDCMP(!= -1)
+        free(hp);
+    }
+#if defined(HAVE___BUILTIN_OBJECT_SIZE) && !defined(HAVE_CT_BOS_OVR)
+    memcpy(str4, "1234", 4);
+    strcpy(str1, "12345");
+    rc = strnatcmp_s(str1, LEN, str4, &ind);
+    ERR(ESUNTERM)
+    INDZERO()
+
+    memcpy(str4, "ab  ", 4);
+    strcpy(str1, "ab");
+    rc = strnatcmp_s(str1, LEN, str4, &ind);
+    ERR(ESUNTERM)
+    INDZERO()
+#endif
 
     /*--------------------------------------------------*/
 
