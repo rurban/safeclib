@@ -129,6 +129,15 @@ int test_vsprintf_s(void) {
     ERR_MSVC(-ESLEMAX, 0);
     ERRNO_MSVC(0, 0);
 
+    /* dmax negative as int: must be rejected without clearing dmax bytes */
+    rc = vtprintf_s(str1, (rsize_t)INT_MAX + 1, "%s", str2);
+    ERR_MSVC(-ESLEMAX, 0);
+    ERRNO_MSVC(0, 0);
+
+    rc = vtprintf_s(str1, (rsize_t)-1000, "%s", str2);
+    ERR_MSVC(-ESLEMAX, 0);
+    ERRNO_MSVC(0, 0);
+
     /*--------------------------------------------------*/
 
     str2[0] = '\0';

@@ -105,7 +105,7 @@ EXPORT int _vsprintf_s_chk(char *restrict dest, const rsize_t dmax,
     int ret;
     ret = _vsnprintf_s_chk(dest, dmax, destbos, fmt, ap);
 
-    if (unlikely(dmax && ret >= (int)dmax)
+    if (unlikely(ret >= 0 && (rsize_t)ret >= dmax)
 #ifdef HAVE_MINGW32
         || (ret == -1 && errno == ERANGE)
 #endif
