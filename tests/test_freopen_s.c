@@ -14,7 +14,7 @@
 #endif
 
 #define TMP "tmpfreopen"
-#if defined(HAVE_SYS_STAT_H) && defined(HAVE_FCNTL_H) && \
+#if defined(HAVE_SYS_STAT_H) && defined(HAVE_FCNTL_H) &&                       \
     defined(HAVE_FDOPEN) && !defined(_WIN32)
 #include <sys/stat.h>
 #define TEST_PERMS

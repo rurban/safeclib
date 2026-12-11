@@ -34,7 +34,7 @@
    a 'w' or 'a' mode gets a file permission that prevents other users from
    accessing it, to the extent the system supports it. POSIX has open(2)
    modes for that, but no exclusive (non-shared) access. */
-#if defined(HAVE_FCNTL_H) && defined(HAVE_SYS_STAT_H) &&                      \
+#if defined(HAVE_FCNTL_H) && defined(HAVE_SYS_STAT_H) &&                       \
     defined(HAVE_FDOPEN) && !defined(_WIN32)
 #define SAFEC_PRIVATE_CREATE 1
 #include <fcntl.h>
