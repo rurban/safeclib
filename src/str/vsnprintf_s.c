@@ -244,6 +244,18 @@ static inline unsigned int safec_strnlen_s(const char *str, size_t maxsize) {
     return (unsigned int)(s - str);
 }
 
+#ifndef SAFECLIB_DISABLE_WCHAR
+// internal secure wcslen
+// \return The length of the wide string (excluding the terminating 0) limited
+// by 'maxsize'
+static inline size_t safec_wcsnlen_s(const wchar_t *str, size_t maxsize) {
+    const wchar_t *s;
+    for (s = str; maxsize && *s; --maxsize, ++s)
+        ;
+    return (size_t)(s - str);
+}
+#endif
+
 // internal test if char is a digit (0-9)
 // \return true if char is a digit
 static inline bool safec_is_digit(char ch) {
@@ -1187,8 +1199,13 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             unsigned int l;
             if (flags & FLAGS_LONG) {
 #ifndef SAFECLIB_DISABLE_WCHAR
-                size_t len;
-                errno_t err;
+                size_t len, wlen;
+                // the precision is the max. number of bytes, each wide char
+                // needs at least one. don't read more than that or what fits
+                const size_t maxbytes =
+                    (flags & FLAGS_PRECISION) ? precision : (size_t)-1;
+                const size_t rest = bufsize - idx;
+                wchar_t *tmp = NULL;
                 const wchar_t *lp = va_arg(va, wchar_t *);
                 if (!lp) {
                     char msg[80];
@@ -1196,24 +1213,52 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                     invoke_safe_str_constraint_handler(msg, buffer, ESNULLP);
                     return -(ESNULLP);
                 }
-                l = wcsnlen_s(lp, precision ? precision : RSIZE_MAX_WSTR);
-                p = (char *)malloc(l + 1);
+                wlen = safec_wcsnlen_s(lp, maxbytes <= rest ? maxbytes : rest + 1);
+                if (wlen > rest) {
+                    char msg[80];
+                    snprintf(msg, sizeof msg, "%s: %%ls arg exceeds dmax",
+                             funcname);
+                    invoke_safe_str_constraint_handler(msg, buffer, ESNOSPC);
+                    return -(ESNOSPC);
+                }
+                if (wlen == maxbytes) {
+                    // not known to be terminated within the precision
+                    tmp = (wchar_t *)malloc((wlen + 1) * sizeof(wchar_t));
+                    if (!tmp) {
+                        invoke_safe_str_constraint_handler(
+                            "vsnprintf_s: malloc precision arg failed", buffer,
+                            RCNEGATE(ENOMEM));
+                        return -(ENOMEM);
+                    }
+                    memcpy(tmp, lp, wlen * sizeof(wchar_t));
+                    tmp[wlen] = L'\0';
+                    lp = tmp;
+                }
+                len = wcstombs(NULL, lp, 0);
+                if (len == (size_t)-1) {
+                    char msg[80];
+                    snprintf(msg, sizeof msg,
+                             "%s: wcstombs for %%ls arg failed", funcname);
+                    invoke_safe_str_constraint_handler(msg, buffer,
+                                                       RCNEGATE(EILSEQ));
+                    free(tmp);
+                    return -(EILSEQ);
+                }
+                if (len > maxbytes)
+                    len = maxbytes;
+                p = (char *)malloc(len + 1);
                 if (!p) {
                     invoke_safe_str_constraint_handler(
                         "vsnprintf_s: malloc precision arg failed", buffer,
                         RCNEGATE(ENOMEM));
+                    free(tmp);
                     return -(ENOMEM);
                 }
-                err = wcstombs_s(&len, p, l + 1, lp, l);
-                if (err != EOK) {
-                    char msg[80];
-                    snprintf(msg, sizeof msg,
-                             "%s: wcstombs_s for %%ls arg failed", funcname);
-                    invoke_safe_str_constraint_handler(msg, buffer,
-                                                       RCNEGATE(err));
-                    free(p);
-                    return -err;
-                }
+                // no partial multibyte character is written
+                len = wcstombs(p, lp, len);
+                free(tmp);
+                p[len] = '\0';
+                l = (unsigned int)len;
 #else
                 {
                     char msg[80];
