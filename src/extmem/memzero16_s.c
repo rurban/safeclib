@@ -73,8 +73,15 @@ EXPORT errno_t _memzero16_s_chk(uint16_t *dest, rsize_t len,
                                 const size_t destbos)
 #endif
 {
-    rsize_t dmax = len * 2;
+    rsize_t dmax;
     CHK_DEST_MEM_NULL("memzero16_s")
+    /* len * 2 may not wrap */
+    if (unlikely(len > RSIZE_MAX / 2)) {
+        invoke_safe_mem_constraint_handler("memzero16_s: len exceeds max",
+                                           (void *)dest, ESLEMAX);
+        return RCNEGATE(ESLEMAX);
+    }
+    dmax = len * 2;
     CHK_DMAX_MEM_ZERO("memzero16_s")
 
     if (destbos == BOS_UNKNOWN) {

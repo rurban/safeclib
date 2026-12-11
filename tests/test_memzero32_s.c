@@ -139,6 +139,17 @@ int main(void) {
                 break;
             }
         }
+        /* len * 4 wraps to the dest size */
+        {
+            static volatile size_t xwrap =
+                ((size_t)1 << (sizeof(size_t) * 8 - 2)) | 64;
+            rc = memzero32_s(xhp, xwrap);
+            ERR(ESLEMAX); /* and untouched */
+            if (xhp[63] != 1) {
+                debug_printf("%s %u  dest changed\n", __FUNCTION__, __LINE__);
+                errs++;
+            }
+        }
         free(xhp);
     }
 

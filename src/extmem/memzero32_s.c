@@ -72,9 +72,15 @@ EXPORT errno_t _memzero32_s_chk(uint32_t *dest, rsize_t len,
                                 const size_t destbos)
 #endif
 {
-
-    rsize_t dmax = len * 4;
+    rsize_t dmax;
     CHK_DEST_MEM_NULL("memzero32_s")
+    /* len * 4 may not wrap */
+    if (unlikely(len > RSIZE_MAX / 4)) {
+        invoke_safe_mem_constraint_handler("memzero32_s: len exceeds max",
+                                           (void *)dest, ESLEMAX);
+        return RCNEGATE(ESLEMAX);
+    }
+    dmax = len * 4;
     CHK_DMAX_MEM_ZERO("memzero32_s")
     if (destbos == BOS_UNKNOWN) {
         CHK_DMAX_MEM_MAX("memzero32_s", RSIZE_MAX_MEM)

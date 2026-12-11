@@ -98,16 +98,21 @@ EXPORT errno_t _memmove16_s_chk(uint16_t *dest, rsize_t dmax,
 
     CHK_DEST_MEM_NULL("memmove16_s")
     CHK_DMAX_MEM_ZERO("memmove16_s")
-    smax = slen * 2;
     if (destbos == BOS_UNKNOWN) {
         CHK_DMAX_MEM_MAX("memmove16_s", RSIZE_MAX_MEM)
         BND_CHK_PTR_BOUNDS(dest, dmax);
-        BND_CHK_PTR_BOUNDS(dest, smax);
     } else {
         CHK_DEST_MEM_OVR("memmove16_s", destbos)
     }
     CHK_SRC_MEM_NULL_CLEAR("memmove16_s", src)
-    CHK_SLEN_MEM_MAX_NOSPC_CLEAR("memmove16_s", smax, RSIZE_MAX_MEM)
+    /* check the element count, slen * 2 may wrap */
+    if (unlikely(slen > dmax / 2)) {
+        errno_t error = slen > RSIZE_MAX_MEM16 ? ESLEMAX : ESNOSPC;
+        handle_mem_error((void *)dest, dmax, "memmove16_s: slen exceeds max",
+                         error);
+        return RCNEGATE(error);
+    }
+    smax = slen * 2;
 
     if (srcbos == BOS_UNKNOWN) {
         BND_CHK_PTR_BOUNDS(src, smax);

@@ -96,18 +96,23 @@ EXPORT errno_t _memcpy32_s_chk(uint32_t *dest, rsize_t dmax,
     }
     CHK_DEST_MEM_NULL("memcpy32_s")
     CHK_DMAX_MEM_ZERO("memcpy32_s")
-    smax = slen * 4;
     if (destbos == BOS_UNKNOWN) {
         CHK_DMAX_MEM_MAX("memcpy16_s", RSIZE_MAX_MEM)
         BND_CHK_PTR_BOUNDS(dest, dmax);
-        BND_CHK_PTR_BOUNDS(dest, smax);
     } else {
         CHK_DEST_MEM_OVR("memcpy32_s", destbos)
         /* Note: like memcpy_s, we don't set dmax to destbos. It is only an
            upper bound with a variable offset, and would fake an overlap. */
     }
     CHK_SRC_MEM_NULL_CLEAR("memcpy32_s", src)
-    CHK_SLEN_MEM_MAX_NOSPC_CLEAR("memcpy32_s", smax, RSIZE_MAX_MEM)
+    /* check the element count, slen * 4 may wrap */
+    if (unlikely(slen > dmax / 4)) {
+        errno_t error = slen > RSIZE_MAX_MEM32 ? ESLEMAX : ESNOSPC;
+        handle_mem_error((void *)dest, dmax, "memcpy32_s: slen exceeds max",
+                         error);
+        return RCNEGATE(error);
+    }
+    smax = slen * 4;
 
     if (srcbos == BOS_UNKNOWN) {
         BND_CHK_PTR_BOUNDS(src, smax);
