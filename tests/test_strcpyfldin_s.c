@@ -168,6 +168,16 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* src within the dmax chars of dest, behind the copied chars */
+    memset(str1, 'x', LEN);
+    strcpy(&str1[LEN / 2], "hello");
+
+    rc = strcpyfldin_s(&str1[0], LEN, &str1[LEN / 2], 5);
+    ERR(ESOVRLP); /* and cleared */
+    CHECK_SLACK(str1, LEN);
+
+    /*--------------------------------------------------*/
+
     strcpy(str1, "keep it simple");
     len = strlen(str1);
 

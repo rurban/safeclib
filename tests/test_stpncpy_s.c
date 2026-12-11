@@ -123,6 +123,16 @@ int test_stpncpy_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* src within the dmax chars of dest, behind the copied chars */
+    memset(str1, 'x', LEN);
+    strcpy(&str1[LEN / 2], "hello");
+
+    dest = stpncpy_s(&str1[0], LEN, &str1[LEN / 2], 5, &rc);
+    ERR(ESOVRLP);
+    CHECK_SLACK(str1, LEN);
+
+    /*--------------------------------------------------*/
+
     strcpy(str1, "qqweqeqeqeq");
     strcpy(str2, "keep it simple");
     slen = len = strlen(str1);
