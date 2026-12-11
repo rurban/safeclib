@@ -1046,7 +1046,7 @@ EXPORT errno_t _wcsnorm_compose_s_chk(wchar_t *restrict dest, rsize_t dmax,
                     continue;
             } else {
                 /* needs room for cp and the final \0 */
-                if (unlikely(dmax < 2)) {
+                if (unlikely(dmax <= _W16_UNITS(cp))) {
                     handle_werror(orig_dest, orig_dmax,
                                   "wcsnorm_compose_s: "
                                   "dmax too small",
