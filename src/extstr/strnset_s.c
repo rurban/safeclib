@@ -92,12 +92,12 @@ EXPORT errno_t _strnset_s_chk(char *restrict dest, rsize_t dmax, int value,
     if (unlikely((unsigned)value > 255)) {
         invoke_safe_str_constraint_handler("strnset_s: value exceeds max",
                                            (void *)dest, ESLEMAX);
-        return (ESLEMAX);
+        return RCNEGATE(ESLEMAX);
     }
     if (unlikely(n > dmax)) {
         invoke_safe_str_constraint_handler("strnset_s: n exceeds dmax", NULL,
                                            ESNOSPC);
-        return (ESNOSPC);
+        return RCNEGATE(ESNOSPC);
     }
 
     return _strnset_s_uchk(dest, dmax, value, n);
@@ -123,6 +123,6 @@ EXPORT errno_t _strnset_s_uchk(char *dest, rsize_t dmax, int value, rsize_t n) {
         memset(dest, 0, dmax - (dest - orig_dest));
 #endif
 
-    return (EOK);
+    return RCNEGATE(EOK);
 }
 #endif

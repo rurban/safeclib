@@ -48,7 +48,7 @@ EXPORT errno_t _strremovews_s_uchk(char *dest, rsize_t dmax) {
      */
     if (*dest == '\0' || dmax <= RSIZE_MIN_STR) {
         *dest = '\0';
-        return (EOK);
+        return RCNEGATE(EOK);
     }
 
     orig_dest = dest;
@@ -69,7 +69,7 @@ EXPORT errno_t _strremovews_s_uchk(char *dest, rsize_t dmax) {
 
         invoke_safe_str_constraint_handler(
             "strremovews_s: dest is unterminated", NULL, ESUNTERM);
-        return (ESUNTERM);
+        return RCNEGATE(ESUNTERM);
     }
 
     /*
@@ -86,7 +86,7 @@ EXPORT errno_t _strremovews_s_uchk(char *dest, rsize_t dmax) {
         while (dest > orig_dest) {
             *--dest = '\0';
         }
-        return (EOK);
+        return RCNEGATE(EOK);
     }
 
     /*
@@ -109,7 +109,7 @@ EXPORT errno_t _strremovews_s_uchk(char *dest, rsize_t dmax) {
         dest--;
     }
 
-    return (EOK);
+    return RCNEGATE(EOK);
 }
 #endif
 

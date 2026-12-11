@@ -96,14 +96,14 @@ EXPORT errno_t _strprefix_s_chk(const char *dest, rsize_t dmax, const char *src,
 EXPORT errno_t _strprefix_s_uchk(const char *dest, rsize_t dmax,
                                  const char *src) {
     if (unlikely(*src == '\0')) {
-        return (ESNOTFND);
+        return RCNEGATE(ESNOTFND);
     }
 
     /* TODO: if src and dmax are at least a word long, compare wordwise */
     while (*src && dmax) {
 
         if (*dest != *src) {
-            return (ESNOTFND);
+            return RCNEGATE(ESNOTFND);
         }
 
         dmax--;
@@ -112,6 +112,6 @@ EXPORT errno_t _strprefix_s_uchk(const char *dest, rsize_t dmax,
     }
 
     /* the prefix must be complete within dmax */
-    return *src ? (ESNOTFND) : (EOK);
+    return RCNEGATE(*src ? ESNOTFND : EOK);
 }
 #endif

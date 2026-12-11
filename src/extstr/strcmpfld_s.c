@@ -115,6 +115,6 @@ EXPORT errno_t _strcmpfld_s_uchk(const char *dest, rsize_t dmax,
     }
 
     *resultp = dmax ? (unsigned char)*dest - (unsigned char)*src : 0;
-    return (EOK);
+    return RCNEGATE(EOK);
 }
 #endif

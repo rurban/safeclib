@@ -103,12 +103,12 @@ EXPORT errno_t _strfirstchar_s_uchk(char *dest, rsize_t dmax, char c,
 
         if (*dest == c) {
             *firstp = dest;
-            return (EOK);
+            return RCNEGATE(EOK);
         }
         dest++;
         dmax--;
     }
 
-    return (ESNOTFND);
+    return RCNEGATE(ESNOTFND);
 }
 #endif
