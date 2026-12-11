@@ -109,27 +109,23 @@ EXPORT errno_t _strerror_s_chk(char *dest, rsize_t dmax, errno_t errnum,
 /* The constraints are already checked by _strerror_s_chk or proven at
    compile-time. GH #48 */
 EXPORT errno_t _strerror_s_uchk(char *dest, rsize_t dmax, errno_t errnum) {
-    size_t len;
+    size_t len = strerrorlen_s(errnum);
+    const char *tmpbuf = (errnum >= ESNULLP && errnum <= ESLAST)
+                             ? errmsgs_s[errnum - ESNULLP]
+                             : strerror(errnum);
 
-    len = strerrorlen_s(errnum);
+    /* no nested strcpy_s: with a known dest size dmax may exceed
+       RSIZE_MAX_STR */
     if (likely(len < dmax)) {
-        if (errnum >= ESNULLP && errnum <= ESLAST) {
-            const char *tmpbuf = errmsgs_s[errnum - ESNULLP];
-            strcpy_s(dest, dmax, tmpbuf);
-        } else {
-            const char *tmpbuf = strerror(errnum);
-            strcpy_s(dest, dmax, tmpbuf);
-        }
-    } else if (dmax > 3) { /* truncate */
-        const char *tmpbuf = (errnum >= ESNULLP && errnum <= ESLAST)
-                                 ? errmsgs_s[errnum - ESNULLP]
-                                 : strerror(errnum);
-#if defined(TEST_MSVCRT) && defined(HAVE_STRNCPY_S)
-        strncpy(dest, tmpbuf, dmax - 4);
+        memcpy(dest, tmpbuf, len);
+#ifdef SAFECLIB_STR_NULL_SLACK
+        memset(&dest[len], 0, dmax - len);
 #else
-        strncpy_s(dest, dmax, tmpbuf, dmax - 4);
+        dest[len] = '\0';
 #endif
-        strcat_s(dest, dmax, "...");
+    } else if (dmax > 3) { /* truncate */
+        memcpy(dest, tmpbuf, dmax - 4);
+        memcpy(&dest[dmax - 4], "...", 4);
     } else {
         invoke_safe_str_constraint_handler("strerror_s: dmax is too small",
                                            dest, ESLEMIN);

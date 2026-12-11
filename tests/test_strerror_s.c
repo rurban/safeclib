@@ -109,6 +109,21 @@ int test_strerror_s(void) {
 
     /*--------------------------------------------------*/
 
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    /* known dest size, larger than RSIZE_MAX_STR */
+    if (!use_msvcrt) {
+        static char big[RSIZE_MAX_STR + 8];
+
+        memset(big, 'X', sizeof(big));
+        rc = strerror_s(big, sizeof(big), ESNULLP);
+        ERR(EOK);
+        EXPSTR(big, "null ptr");
+        CHECK_SLACK(&big[8], sizeof(big) - 8);
+    }
+
+    /*--------------------------------------------------*/
+#endif
+
     /* unknown dest size: dmax > RSIZE_MAX_STR */
     {
         static volatile size_t hsz = 8;

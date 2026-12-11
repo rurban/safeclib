@@ -149,6 +149,28 @@ int test_getenv_s(void) {
 
     /*--------------------------------------------------*/
 
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    /* known dest size, larger than RSIZE_MAX_STR */
+    if (!use_msvcrt) {
+        static char big[RSIZE_MAX_STR + 8];
+
+        memset(big, 'X', sizeof(big));
+        len = 0;
+        rc = getenv_s(&len, big, sizeof(big), name);
+        ERR(EOK);
+        EXPSTR(big, str2);
+        ind = strlen(str2);
+#ifdef _WIN32
+        INDCMP(!= (int)len - 1);
+#else
+        INDCMP(!= (int)len);
+#endif
+        CHECK_SLACK(&big[ind], sizeof(big) - ind);
+    }
+
+    /*--------------------------------------------------*/
+#endif
+
     /* unknown dest size: dmax > RSIZE_MAX_STR */
     if (!use_msvcrt) {
         static volatile size_t hsz = 8;
