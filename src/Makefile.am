@@ -215,6 +215,8 @@ EXT_U8_FILES = \
 	extu8/u8icat_s.c       \
 	extu8/u8cpy_s.c        \
 	extu8/u8icpy_s.c       \
+	extu8/u8norm_s.c       \
+	extu8/un8ifexc.h       \
 	extu8/u8ncpy_s.c       \
 	extu8/u8ncat_s.c       \
 	extu8/u8nlen_s.c       \
@@ -264,8 +266,6 @@ EXT_U8_FILES += \
 	extu8/u8upr_s.c        \
 	extu8/u8gbreaks.h      \
 	extu8/u8width_s.c      \
-	extu8/u8norm_s.c       \
-	extu8/un8ifexc.h       \
 	extu8/u8script.c       \
 	extu8/u8scripts.h      \
 	extu8/u8iu8i_s.c       \
