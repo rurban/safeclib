@@ -1399,12 +1399,13 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
         }
             return -1;
 #else
-        {
-            rc = out(*format, buffer, idx++, bufsize);
-            if (unlikely(rc < 0))
-                return rc;
-        }
-            format++;
+            // not the end of the format after a lone %
+            if (*format) {
+                rc = out(*format, buffer, idx++, bufsize);
+                if (unlikely(rc < 0))
+                    return rc;
+                format++;
+            }
 #endif
             break;
         }
