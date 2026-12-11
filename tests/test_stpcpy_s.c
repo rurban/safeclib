@@ -277,12 +277,15 @@ int test_stpcpy_s(void) {
         if (dest != NULL) {
             errs++;
         }
+        CHECK_SLACK(p, 4); /* and cleared */
 
+        memset(p, 'x', sizeof(p));
         dest = stpcpy_s(q, 4, p, &rc);
         ERR(ESUNTERM);
         if (dest != NULL) {
             errs++;
         }
+        CHECK_SLACK(q, 4);
     }
 #endif
 
