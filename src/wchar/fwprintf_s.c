@@ -108,7 +108,8 @@ EXPORT int fwprintf_s(FILE *restrict stream, const wchar_t *restrict fmt, ...) {
         char errstr[128] = "fwprintf_s: ";
         { /* strerror() resets errno for unknown codes, e.g. on macOS */
             int saved_errno = errno;
-            strcat(errstr, strerror(saved_errno));
+            strncat(errstr, strerror(saved_errno),
+                    sizeof(errstr) - strlen(errstr) - 1);
             errno = saved_errno;
         }
         invoke_safe_str_constraint_handler(errstr, NULL, -ret);
