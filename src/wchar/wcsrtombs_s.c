@@ -160,14 +160,16 @@ EXPORT errno_t _wcsrtombs_s_chk(size_t *restrict retvalp, char *restrict dest,
             BND_CHK_PTR_BOUNDS(dest, destbos);
         } else {
             if (unlikely(dmax > destbos || len > destbos)) {
+                /* clear at most dmax */
+                const size_t destsz = dmax > destbos ? destbos : dmax;
                 if (unlikely(dmax > RSIZE_MAX_WSTR || len > RSIZE_MAX_WSTR)) {
-                    handle_error(dest, destbos,
+                    handle_error(dest, destsz,
                                  "wcsrtombs_s"
                                  ": dmax/len exceeds max",
                                  ESLEMAX);
                     return RCNEGATE(ESLEMAX);
                 } else {
-                    handle_error(dest, destbos,
+                    handle_error(dest, destsz,
                                  "wcsrtombs_s"
                                  ": dmax/len exceeds dest",
                                  EOVERFLOW);
