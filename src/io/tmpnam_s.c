@@ -57,7 +57,6 @@
  * @param[in]  dmax    maximum number of characters the function is allowed
  *                     to write (typically the size of the dest buffer).
  *
- * @pre No more than TMP_MAX_S files may be opened
  * @pre dest shall not be a null pointer
  * @pre dmax shall not be greater than RSIZE_MAX_STR and size of dest
  * @pre dmax shall not be smaller than the generated file name string,
@@ -70,8 +69,7 @@
  * @retval  EOK        on success
  * @retval  ESNULLP    when dest is a NULL pointer
  * @retval  ESZEROL    when dmax = 0
- * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR or
- *                     more than TMP_MAX_S files were opened.
+ * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR or dmax > L_tmpnam_s
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
@@ -100,7 +98,6 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
                              const size_t destbos)
 #endif
 {
-    static int count = 0;
     char *result = NULL;
     char tmp[L_tmpnam];
     char *dp = (char *)dest;
@@ -127,13 +124,6 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
                                                (void *)dest, EOVERFLOW);
             return EOVERFLOW;
         }
-    }
-
-    ++count;
-    if (unlikely(count > TMP_MAX_S)) {
-        invoke_safe_str_constraint_handler("tmpnam_s: count exceeds TMP_MAX_S",
-                                           NULL, ESLEMAX);
-        return ESLEMAX;
     }
 
 #if !defined SAFECLIB_HAVE_C99 && defined HAVE_CXX

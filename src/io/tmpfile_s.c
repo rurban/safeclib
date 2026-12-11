@@ -65,7 +65,6 @@
  *                  function call
  *
  * @pre streamptr shall not be a null pointer.
- * @pre No more than TMP_MAX_S files may be opened
  *
  * If the file was created successfully, then the pointer to FILE
  * pointed to by streamptr will be set to the pointer to the object
@@ -80,25 +79,14 @@
  *
  * @retval  EOK        on success
  * @retval  ESNULLP    when streamptr is a NULL pointer
- * @retval  ESLEMAX    when more than TMP_MAX_S files were opened.
  * @retval  errno()    when tmpfile() failed, typically ENOENT or EACCES
  */
 
 EXPORT errno_t tmpfile_s(FILE *restrict *restrict streamptr) {
-    static int count = 0;
-
     if (unlikely(streamptr == NULL)) {
         invoke_safe_str_constraint_handler("tmpfile_s: streamptr is null", NULL,
                                            ESNULLP);
         return ESNULLP;
-    }
-
-    ++count;
-    if (unlikely(count > TMP_MAX_S)) {
-        *streamptr = NULL;
-        invoke_safe_str_constraint_handler("tmpfile_s: exceeds TMP_MAX_S", NULL,
-                                           ESLEMAX);
-        return ESLEMAX;
     }
 
     errno = 0;
