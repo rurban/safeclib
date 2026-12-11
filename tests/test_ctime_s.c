@@ -171,6 +171,43 @@ int test_ctime_s(void) {
     /*--------------------------------------------------*/
 #endif
 
+    /* dest is cleared on a constraint violation */
+    if (!use_msvcrt) {
+        static volatile size_t hsz = 26;
+        static volatile rsize_t small = 25;
+        time_t *volatile ntimer = NULL;
+        char *hp = (char *)malloc(hsz);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memset(hp, 'S', 26);
+        timer = -1;
+        rc = ctime_s(hp, 26, &timer);
+        ERR(ESLEMIN);
+        CHECK_SLACK(hp, 26);
+
+        memset(hp, 'S', 26);
+        timer = MAX_TIME_T_STR;
+        rc = ctime_s(hp, 26, &timer);
+        ERR(ESLEMAX);
+        CHECK_SLACK(hp, 26);
+
+        memset(hp, 'S', 26);
+        rc = ctime_s(hp, 26, ntimer);
+        ERR(ESNULLP);
+        CHECK_SLACK(hp, 26);
+
+        memset(hp, 'S', 26);
+        timer = 0;
+        rc = ctime_s(hp, small, &timer);
+        ERR(ESLEMIN);
+        EXPNULL(hp);
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     /* unknown dest size: dmax > RSIZE_MAX_STR */
     if (!use_msvcrt) {
         static volatile size_t hsz = 32;
