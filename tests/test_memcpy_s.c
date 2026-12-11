@@ -486,12 +486,22 @@ int test_memcpy_s(void) {
                          __FUNCTION__, __LINE__, hcalls2, (int)herr);
             errs++;
         }
-        /* NULL resets to the default handler, returning the previous one */
+        /* NULL removes the thread-local handler, returning the previous one.
+           The global handler is used again */
         if (thrd_set_mem_constraint_handler_s(NULL) != count_handler2) {
             debug_printf("%s %u  wrong previous thrd handler\n", __FUNCTION__,
                          __LINE__);
             errs++;
         }
+        hcalls = 0;
+        rc = memcpy_s(hnull, 8, mem2, 8);
+        ERR_MSVC(ESNULLP, EINVAL);
+        if (!use_msvcrt && hcalls != 1) {
+            debug_printf("%s %u  global handler calls=%d\n", __FUNCTION__,
+                         __LINE__, hcalls);
+            errs++;
+        }
+        /* NULL resets to the default handler, returning the previous one */
         if (set_mem_constraint_handler_s(NULL) != count_handler) {
             debug_printf("%s %u  wrong previous handler\n", __FUNCTION__,
                          __LINE__);
