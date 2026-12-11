@@ -100,13 +100,17 @@ EXPORT errno_t _memset16_s_chk(uint16_t *dest, rsize_t dmax, uint16_t value,
 
     if (unlikely(n > dmax / 2)) {
         err = n > RSIZE_MAX_MEM16 ? ESLEMAX : ESNOSPC;
-        invoke_safe_mem_constraint_handler("memset16_s: n exceeds dmax", dest,
-                                           err);
         n = dmax / 2;
     }
 
     mem_prim_set16(dest, n, value);
     MEMORY_BARRIER;
+
+    /* report the violation only after dest was set */
+    if (unlikely(err != EOK)) {
+        invoke_safe_mem_constraint_handler("memset16_s: n exceeds dmax", dest,
+                                           err);
+    }
 
     return (RCNEGATE(err));
 }
