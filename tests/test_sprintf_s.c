@@ -182,6 +182,12 @@ int test_sprintf_s(void) {
     ERRNO_MSVC(0, ERANGE);
     EXPNULL(str1)
 
+    /* no room for the terminating NUL */
+    strcpy(str1, "aaaaaaaaaa");
+    rc = sprintf_s(str1, 4, "%s", "abcd");
+    ERR_MSVC(-ESNOSPC, -1);
+    EXPNULL(str1)
+
     /*--------------------------------------------------*/
 
     strcpy(str1, "aaaaaaaaaa");

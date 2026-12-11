@@ -55,6 +55,12 @@ int test_u8sprintf_s(void) {
     ERR(-ESNOSPC);
     EXPNULL((char *)str1)
 
+    /* no room for the terminating NUL: no cut-off utf-8 sequence */
+    strcpy((char *)str1, "aaaaaaaaaa");
+    rc = u8sprintf_s(str1, 4, "%s", "a\xE2\x82\xAC");
+    ERR(-ESNOSPC);
+    EXPNULL((char *)str1)
+
     /*--------------------------------------------------*/
 
     return (errs);
