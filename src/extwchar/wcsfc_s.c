@@ -164,7 +164,17 @@ EXPORT errno_t _wcsfc_s_chk(wchar_t *restrict dest, rsize_t dmax,
     while (*src && dmax > 0) {
         wchar_t tmp[4];
         uint32_t cp = _dec_w16((wchar_t *)src);
-        int c = iswfc(cp);
+        int c;
+#if SIZEOF_WCHAR_T > 2
+        if (unlikely(_UNICODE_MAX < cp)) {
+            handle_werror(orig_dest, orig_dmax,
+                          "wcsfc_s: "
+                          "cp is too high",
+                          ESLEMAX);
+            return ESLEMAX;
+        }
+#endif
+        c = iswfc(cp);
 #if SIZEOF_WCHAR_T == 2
         if (cp > 0xffff)
             src++;
@@ -334,6 +344,13 @@ EXPORT errno_t _wcsfc_s_chk(wchar_t *restrict dest, rsize_t dmax,
                     /* needed? I thought only 0x1f80-0x1ff4 needs to be
                      * decomposed */
                     c = _decomp_s(dest, dmax, cp, false);
+                    if (unlikely(c < 0)) {
+                        handle_werror(orig_dest, orig_dmax,
+                                      "wcsfc_s: "
+                                      "decomposition error",
+                                      -c);
+                        return -c;
+                    }
                 } else
                     c = 0;
                 if (!c) {
