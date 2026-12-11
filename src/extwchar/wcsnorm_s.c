@@ -105,6 +105,22 @@ EXPORT uint32_t _dec_w16(wchar_t *src) {
 }
 #endif
 
+/* _dec_w16 for a src bounded by e, not by NUL: no read of the low
+   surrogate at e */
+#if SIZEOF_WCHAR_T == 2
+static uint32_t _dec_w16_n(wchar_t *src, const wchar_t *e) {
+    if (unlikely(src + 1 == e && _IS_W16(*src))) {
+        invoke_safe_str_constraint_handler("wcsnorm_s: "
+                                           "illegal surrogate pair",
+                                           NULL, EILSEQ);
+        return 0;
+    }
+    return _dec_w16(src);
+}
+#else
+#define _dec_w16_n(src, e) *(src)
+#endif
+
 #if defined(HAVE_NORM_COMPAT) || UNWIF_canon_exc_size > 0
 
 #ifndef HAVE_NORM_COMPAT
@@ -801,7 +817,7 @@ EXPORT errno_t _wcsnorm_reorder_s_chk(wchar_t *restrict dest, rsize_t dmax,
 
     while (p < e) {
         uint8_t cur_cc;
-        uint32_t cp = _dec_w16(p);
+        uint32_t cp = _dec_w16_n(p, e);
         p++;
 #if SIZEOF_WCHAR_T == 2
         if (cp > 0xffff) {
@@ -1017,7 +1033,7 @@ EXPORT errno_t _wcsnorm_compose_s_chk(wchar_t *restrict dest, rsize_t dmax,
 
     while (p < e) {
         uint8_t cur_cc;
-        uint32_t cp = _dec_w16(p);
+        uint32_t cp = _dec_w16_n(p, e);
 #if SIZEOF_WCHAR_T > 2
         if (unlikely(_UNICODE_MAX < cp)) {
             if (seq_ext)
