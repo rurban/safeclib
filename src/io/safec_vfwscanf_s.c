@@ -463,6 +463,8 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
             if (alloc) {
                 k = t == 'c' ? width + 1U : 31;
                 if (size == SIZE_l) {
+                    if (unlikely(k > SIZE_MAX / sizeof(wchar_t)))
+                        goto alloc_fail;
                     wcs = (wchar_t *)malloc(k * sizeof(wchar_t));
                     if (!wcs)
                         goto alloc_fail;
@@ -484,6 +486,8 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
                     if (alloc && i == k) {
                         wchar_t *newwcs;
                         k += k + 1;
+                        if (unlikely(k > SIZE_MAX / sizeof(wchar_t)))
+                            goto alloc_fail;
                         newwcs = (wchar_t *)realloc(wcs, k * sizeof(wchar_t));
                         if (!newwcs)
                             goto alloc_fail;
