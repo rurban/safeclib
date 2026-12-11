@@ -525,9 +525,8 @@ typedef unsigned long uintptr_t;
     if (unlikely(src == NULL)) {                                               \
         if (likely(dest != NULL && dmax != 0)) {                               \
             handle_error((char *)dest,                                         \
-                         _BOS_KNOWN(dest)                                      \
-                             ? BOS(dest)                                       \
-                             : (dmax > RSIZE_MAX_STR ? 1 : dmax),              \
+                         _BOS_KNOWN(dest) ? BOS(dest)                          \
+                                          : (dmax > RSIZE_MAX_STR ? 1 : dmax), \
                          func ": " _XSTR(src) " is null", ESNULLP);            \
         } else {                                                               \
             invoke_safe_str_constraint_handler(                                \
