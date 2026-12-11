@@ -67,20 +67,31 @@ EXPORT rsize_t _u8width_s_uchk(const char8_t *str, rsize_t smax) {
         char8_t *p = (char8_t *)str;
         _u8_gbreaks_t b1, b2;
         rsize_t c = 0;
-        uint32_t cp1 = dec_utf8(&p);
-        smax -= (p - str);
+        uint32_t cp1;
+        /* Don't touch past smax, nor decode an illegal or cut sequence */
+        int n = smax ? u8_seqlen(p, smax) : 0;
+        if (!n) {
+            if (smax)
+                invoke_safe_str_constraint_handler(
+                    "u8width_s: illegal UTF-8 sequence", (void *)str, EILSEQ);
+            return 0;
+        }
+        cp1 = dec_utf8(&p);
+        smax -= (rsize_t)n;
         if (!cp1)
             return 0;
         c++; // GB1: start-of-text ÷ Any
         b1 = _u8_gbreak(cp1);
-        /* Don't touch past smax */
         for (; smax > 0 && *p != 0; b1 = b2) {
             uint32_t cp2;
-            const char8_t *z = p;
-            if (!*p)
+            n = u8_seqlen(p, smax);
+            if (!n) {
+                invoke_safe_str_constraint_handler(
+                    "u8width_s: illegal UTF-8 sequence", (void *)str, EILSEQ);
                 return c;
+            }
             cp2 = dec_utf8(&p);
-            smax -= (p - z);
+            smax -= (rsize_t)n;
             b2 = _u8_gbreak(cp2);
             // TODO: Pre-compile counting valid state changes into branchless
             // 13x13 bitmatrix. The rules: "Do not break between a CR and LF.
@@ -165,9 +176,11 @@ EXPORT rsize_t _u8width_s_uchk(const char8_t *str, rsize_t smax) {
  * terminating null character.  If \c str is NULL, then \c u8width_s returns
  * 0. Otherwise, the \c u8width_s function returns the number of extended
  * grapheme clusters that precede the terminating null character. (Not legacy).
- * If there is no null character in the first \c smax characters of str then \c
- * u8width_s returns \c smax. At most the first \c smax characters of str are
- * accessed by \c u8width_s.
+ * If there is no null character in the first \c smax bytes of str then \c
+ * u8width_s returns the number of clusters within these \c smax bytes. The
+ * counting stops at an illegal UTF-8 sequence, or one which is cut off by
+ * \c smax. At most the first \c smax bytes of str are accessed by
+ * \c u8width_s.
  *
  * @see
  *    u8nlen_s()

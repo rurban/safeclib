@@ -228,6 +228,48 @@ int test_u8width_s(void) {
                     LEN);
     EXPLEN(3)
 
+    /*--------------------------------------------------*/
+    /* nothing is read past smax, nor past the NUL of a truncated sequence.
+       exact sized, with the size hidden from the compiler */
+    {
+        static volatile size_t hsz = 3;
+        char8_t *hp = (char8_t *)malloc(hsz - 1);
+        char8_t *hp1 = (char8_t *)malloc(hsz);
+        if (!hp || !hp1)
+            return errs + 1;
+
+        /* unterminated, the 3-byte sequence is cut off by smax */
+        hp[0] = 'a';
+        hp[1] = 0xE2;
+        len = u8width_s(hp, hsz - 1);
+        EXPLEN(1)
+
+        /* truncated by the NUL */
+        hp1[0] = 'a';
+        hp1[1] = 0xE2;
+        hp1[2] = '\0';
+        len = u8width_s(hp1, hsz);
+        EXPLEN(1)
+
+        /* a valid e-acute, cut off by smax */
+        hp1[0] = 'a';
+        hp1[1] = 0xC3;
+        hp1[2] = 0xA9;
+        len = u8width_s(hp1, hsz - 1);
+        EXPLEN(1)
+        len = u8width_s(hp1, hsz);
+        EXPLEN(2)
+
+        /* illegal first character */
+        hp[0] = 0xE2;
+        hp[1] = '\0';
+        len = u8width_s(hp, hsz - 1);
+        EXPLEN(0)
+
+        free(hp);
+        free(hp1);
+    }
+
     return (errs);
 }
 
