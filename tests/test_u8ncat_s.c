@@ -158,7 +158,10 @@ int test_u8ncat_s(void) {
             EXPSTR((char *)dest, "xab")
 
             /* already illegal within slen */
-            memcpy(usrc, "\xE2" "ab", 3);
+            memcpy(usrc,
+                   "\xE2"
+                   "ab",
+                   3);
             strcpy((char *)dest, "x");
             rc = u8ncat_s(dest, LEN, usrc, usize);
             ERR(EILSEQ)
