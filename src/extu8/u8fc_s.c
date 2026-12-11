@@ -108,9 +108,7 @@ EXPORT errno_t _u8fc_s_chk(char8_t *restrict dest, rsize_t dmax,
         CHK_DEST_OVR("u8fc_s", destbos)
     }
     if (unlikely(src == NULL)) {
-        invoke_safe_str_constraint_handler("u8fc_s: src is null", dest,
-                                           ESNULLP);
-        *dest = '\0';
+        handle_error((char *)dest, dmax, "u8fc_s: src is null", ESNULLP);
         return RCNEGATE(ESNULLP);
     }
     /* src starts within dest */
@@ -131,9 +129,7 @@ EXPORT errno_t _u8fc_s_chk(char8_t *restrict dest, rsize_t dmax,
         int n, i;
 
         if (!bytes) {
-            invoke_safe_str_constraint_handler("u8fc_s: illegal utf-8", dest,
-                                               EILSEQ);
-            *dest = '\0';
+            handle_error((char *)dest, dmax, "u8fc_s: illegal utf-8", EILSEQ);
             return RCNEGATE(EILSEQ);
         }
         /* src runs into dest: it must end before dest, with its NUL */
@@ -168,9 +164,7 @@ EXPORT errno_t _u8fc_s_chk(char8_t *restrict dest, rsize_t dmax,
         *lenp = used;
 
     if (unlikely(used >= dmax)) {
-        invoke_safe_str_constraint_handler("u8fc_s: dmax too small", dest,
-                                           ESNOSPC);
-        *dest = '\0';
+        handle_error((char *)dest, dmax, "u8fc_s: dmax too small", ESNOSPC);
         return RCNEGATE(ESNOSPC);
     }
     *out = '\0';

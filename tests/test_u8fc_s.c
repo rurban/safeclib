@@ -199,6 +199,19 @@ int test_u8fc_s(void) {
         errs++;
     }
 
+    /* no folded prefix is left in dest on errors */
+    strcpy((char *)src, "ABC\x80");
+    memset(dest, 'Z', LEN);
+    rc = u8fc_s(dest, LEN, src, &len);
+    ERR(EILSEQ)
+    CHECK_SLACK((char *)dest, LEN)
+
+    strcpy((char *)src, "ABCDE");
+    memset(dest, 'Z', LEN);
+    rc = u8fc_s(dest, 3, src, &len);
+    ERR(ESNOSPC)
+    CHECK_SLACK((char *)dest, 3)
+
     /*--------------------------------------------------*/
 
     /* overlapping src and dest. exact sized, with the size hidden from the
