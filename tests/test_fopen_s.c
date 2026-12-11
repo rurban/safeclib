@@ -54,19 +54,45 @@ int test_fopen_s(void) {
     init_msvcrt(rc == ESNULLP, &use_msvcrt);
     ERR_MSVC(ESNULLP, EINVAL);
 
+    tmp = (FILE *)1;
     rc = fopen_s(&tmp, NULL, "r");
     ERR_MSVC(ESNULLP, EINVAL);
+    if (!use_msvcrt && tmp != NULL) {
+        debug_printf("%s %u  Error stream not nulled\n", __FUNCTION__,
+                     __LINE__);
+        errs++;
+    }
 
+    tmp = (FILE *)1;
     rc = fopen_s(&tmp, TMP, NULL);
     ERR_MSVC(ESNULLP, EINVAL);
+    if (!use_msvcrt && tmp != NULL) {
+        debug_printf("%s %u  Error stream not nulled\n", __FUNCTION__,
+                     __LINE__);
+        errs++;
+    }
 
     /*--------------------------------------------------*/
 
     rc = fopen_s(&tmp, TMP, "w");
     ERR(0);
 
+    if (!use_msvcrt) {
+        /* Annex K mode with default permissions */
+        rc = fopen_s(&tmp, TMP, "uw");
+        ERR(0);
+        if (rc == 0)
+            fclose(tmp);
+    }
+
+    tmp = (FILE *)1;
     rc = fopen_s(&tmp, "<xx", "r");
     NOERR(); /* ENOENT or 0 */
+    if (!use_msvcrt && (rc == 0) != (tmp != NULL)) {
+        debug_printf("%s %u  Error rc=%d stream=%p\n", __FUNCTION__, __LINE__,
+                     (int)rc, (void *)tmp);
+        errs++;
+    }
 
     /*--------------------------------------------------*/
 
