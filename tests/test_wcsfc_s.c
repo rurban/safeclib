@@ -382,6 +382,18 @@ int test_wcsfc_s(void) {
                      L"\x131");
         WEXPSTR(str, str1);
         WCHECK_SLACK(&str[2], LEN - 2);
+
+        /* the single-char folding needs room for the \0 */
+        {
+            wchar_t *hp = (wchar_t *)malloc(5 * sizeof(wchar_t));
+            rc = wcsfc_s(hp, 5, L"Jabcd", &ind);
+            ERR(ESNOSPC);
+            WEXPSTR(hp, L"\0");
+            rc = wcsfc_s(hp, 5, L"Jabc", &ind);
+            ERR(EOK);
+            WEXPSTR(hp, L"jabc");
+            free(hp);
+        }
     }
 
     SETLOCALE("lt_LT"); /* leaks 91k on darwin */
