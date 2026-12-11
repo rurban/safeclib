@@ -395,6 +395,28 @@ int test_strncat_s(void) {
 
     /*--------------------------------------------------*/
 
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    /* slen exceeds src, with an unknown dest size: clear dest */
+    if (!use_msvcrt) {
+        static volatile size_t hsz = 16;
+        static volatile rsize_t nlen = 8;
+        char *hp = (char *)malloc(hsz);
+        char src4[4] = "abc";
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memset(hp, 0, 16);
+        strcpy(hp, "SSSSSSS");
+        rc = strncat_s(hp, 16, src4, nlen);
+        ERR(EOVERFLOW);
+        CHECK_SLACK(hp, 16);
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+#endif
+
     return (errs);
 }
 
