@@ -263,6 +263,10 @@ static int _decomp_compat_s(wchar_t *dest, rsize_t dmax, uint32_t cp) {
                 sizeof(UNWIF_compat_exc[0]), _bsearch_exc);
             if (e) {
                 size_t l = wcslen(e->v);
+                if (unlikely(dmax <= l)) {
+                    *dest = 0;
+                    return -(ESNOSPC);
+                }
                 memcpy(dest, e->v, (l + 1) * sizeof(wchar_t)); /* incl \0 */
                 return (int)l;
             }
@@ -607,6 +611,8 @@ EXPORT errno_t _wcsnorm_decompose_s_chk(wchar_t *restrict dest, rsize_t dmax,
 
             c = _decomp_s(dest, dmax, cp, iscompat);
             if (c > 0) {
+                if (unlikely((rsize_t)c >= dmax))
+                    break; /* no room for the final \0 */
                 dest += c;
                 dmax -= c;
 #if SIZEOF_WCHAR_T == 2
@@ -658,6 +664,8 @@ EXPORT errno_t _wcsnorm_decompose_s_chk(wchar_t *restrict dest, rsize_t dmax,
 
             c = _decomp_s(dest, dmax, cp, iscompat);
             if (c > 0) {
+                if (unlikely((rsize_t)c >= dmax))
+                    break; /* no room for the final \0 */
                 dest += c;
                 dmax -= c;
 #if SIZEOF_WCHAR_T == 2
