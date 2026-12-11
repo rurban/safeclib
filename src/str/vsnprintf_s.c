@@ -438,6 +438,28 @@ static size_t safec_dtoa_libc(out_fct_type out, const char *funcname,
     char *f = fmt;
     char *s, *p;
     int n;
+    // The libc writes all the digits of the precision, only %g without #
+    // strips the trailing zeros.
+    const bool allprec =
+        (flags & FLAGS_PRECISION) && (conv != 'g' || (flags & FLAGS_HASH));
+
+    // do not let the libc allocate and format what cannot fit anyway
+    if (width > maxlen - idx || (allprec && prec >= maxlen - idx)) {
+        char msg[80];
+        snprintf(msg, sizeof msg, "%s: float arg exceeds dmax", funcname);
+        invoke_safe_str_constraint_handler(msg, buffer, ESNOSPC);
+        return (size_t)-ESNOSPC;
+    }
+    if (width > RSIZE_MAX_STR || (allprec && prec > RSIZE_MAX_STR)) {
+        char msg[80];
+        snprintf(msg, sizeof msg, "%s: width or precision exceeds max",
+                 funcname);
+        invoke_safe_str_constraint_handler(msg, buffer, ESLEMAX);
+        return (size_t)-ESLEMAX;
+    }
+    // no floating point type has that many significant digits
+    if (prec > 16384U && !allprec)
+        prec = 16384U;
 
     *f++ = '%';
     if (flags & FLAGS_LEFT)
