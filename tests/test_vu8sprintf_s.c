@@ -41,6 +41,13 @@ int test_vu8sprintf_s(void) {
     rc = vtu8printf_s(str1, 0, "%s", "x");
     NEGERR(ESZEROL)
 
+    /* dmax negative as int: must be rejected without clearing dmax bytes */
+    rc = vtu8printf_s(str1, (rsize_t)INT_MAX + 1, "%s", "x");
+    NEGERR(ESLEMAX)
+
+    rc = vtu8printf_s(str1, (rsize_t)-1000, "%s", "x");
+    NEGERR(ESLEMAX)
+
     /*--------------------------------------------------*/
 
     rc = vtu8printf_s(str1, LEN, "caf\xC3\xA9 %d", 42);
