@@ -80,6 +80,14 @@ EXPORT errno_t _strremovews_s_uchk(char *dest, rsize_t dmax) {
     while ((*dest == ' ') || (*dest == '\t')) {
         dest++;
     }
+    if (*dest == '\0') {
+        /* only whitespace: nothing to shift, and no char to stop the
+           backwards strip below within dest */
+        while (dest > orig_dest) {
+            *--dest = '\0';
+        }
+        return (EOK);
+    }
 
     /*
      * shift the text over the leading spaces
