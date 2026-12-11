@@ -185,14 +185,20 @@ EXPORT errno_t _ctime_s_chk(char *dest, rsize_t dmax, const time_t *timer,
     }
     len = strlen(buf);
 
-    if (likely(len < dmax)) {
-        strcpy_s(dest, dmax, buf);
-    } else {
+    if (unlikely(len >= dmax)) {
     esnospc:
         invoke_safe_str_constraint_handler("ctime_s: dmax is too small", dest,
                                            ESNOSPC);
         return ESNOSPC;
     }
+#ifndef HAVE_CTIME_R
+    /* no nested strcpy_s: with a known dest size dmax may exceed
+       RSIZE_MAX_STR */
+    memcpy(dest, buf, len + 1);
+#ifdef SAFECLIB_STR_NULL_SLACK
+    memset(&dest[len + 1], 0, dmax - len - 1);
+#endif
+#endif
 
     return EOK;
 }

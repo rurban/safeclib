@@ -212,20 +212,24 @@ EXPORT errno_t _asctime_s_chk(char *dest, rsize_t dmax, const struct tm *tm,
         return -1;
     len = strlen(buf);
 
-    if (likely(len < dmax)) {
-        strcpy_s(dest, dmax, buf);
-#ifndef HAVE_ASCTIME_R
-        if (leap && len > 18) {
-            dest[17] = '6';
-            dest[18] = '0';
-        }
-#endif
-    } else {
+    if (unlikely(len >= dmax)) {
     esnospc:
         invoke_safe_str_constraint_handler("asctime_s: dmax is too small", dest,
                                            ESNOSPC);
         return ESNOSPC;
     }
+#ifndef HAVE_ASCTIME_R
+    /* no nested strcpy_s: with a known dest size dmax may exceed
+       RSIZE_MAX_STR */
+    memcpy(dest, buf, len + 1);
+#ifdef SAFECLIB_STR_NULL_SLACK
+    memset(&dest[len + 1], 0, dmax - len - 1);
+#endif
+    if (leap && len > 18) {
+        dest[17] = '6';
+        dest[18] = '0';
+    }
+#endif
 
     return EOK;
 }

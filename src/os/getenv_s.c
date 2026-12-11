@@ -174,8 +174,14 @@ EXPORT errno_t _getenv_s_chk(size_t *restrict len, char *restrict dest,
 #else
             *len = len1;
 #endif
-        if (dest)
-            strcpy_s(dest, dmax, buf);
+        /* no nested strcpy_s: with a known dest size dmax may exceed
+           RSIZE_MAX_STR */
+        if (dest && dmax) {
+            memcpy(dest, buf, len1 + 1);
+#ifdef SAFECLIB_STR_NULL_SLACK
+            memset(&dest[len1 + 1], 0, dmax - len1 - 1);
+#endif
+        }
     }
 
     return EOK;

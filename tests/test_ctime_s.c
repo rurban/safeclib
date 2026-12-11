@@ -8,6 +8,7 @@
 
 #include "test_private.h"
 #include "safe_lib.h"
+#include "safe_str_lib.h"
 
 #if defined(HAVE_CTIME_S) || defined(HAVE_ASCTIME_S)
 #define HAVE_NATIVE 1
@@ -20,6 +21,18 @@
 
 static char str1[LEN];
 int test_ctime_s(void);
+
+#if defined(HAVE___BUILTIN_OBJECT_SIZE) &&                                     \
+    !defined(SAFECLIB_DISABLE_CONSTRAINT_HANDLER)
+static int h_calls;
+static void count_handler(const char *restrict msg, void *restrict ptr,
+                          errno_t error) {
+    (void)msg;
+    (void)ptr;
+    (void)error;
+    h_calls++;
+}
+#endif
 
 int test_ctime_s(void) {
     errno_t rc;
@@ -130,6 +143,33 @@ int test_ctime_s(void) {
     }
 
     /*--------------------------------------------------*/
+
+#if defined(HAVE___BUILTIN_OBJECT_SIZE) &&                                     \
+    !defined(SAFECLIB_DISABLE_CONSTRAINT_HANDLER)
+    /* known dest size, larger than RSIZE_MAX_STR: no constraint violation */
+    if (!use_msvcrt) {
+        static char big[RSIZE_MAX_STR + 8];
+        constraint_handler_t prev = set_str_constraint_handler_s(count_handler);
+
+        h_calls = 0;
+        memset(big, 'X', sizeof(big));
+        timer = 0;
+        rc = ctime_s(big, sizeof(big), &timer);
+        ERR(EOK);
+        if (strlen(big) != 25 || big[24] != '\n') {
+            debug_printf("%s %u  wrong result %s\n", __FUNCTION__, __LINE__,
+                         big);
+            errs++;
+        }
+        if (h_calls) {
+            debug_printf("%s %u  handler called\n", __FUNCTION__, __LINE__);
+            errs++;
+        }
+        set_str_constraint_handler_s(prev);
+    }
+
+    /*--------------------------------------------------*/
+#endif
 
     /* unknown dest size: dmax > RSIZE_MAX_STR */
     if (!use_msvcrt) {
