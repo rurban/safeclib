@@ -43,7 +43,7 @@ EXPORT bool _strismixedcase_s_uchk(const char *dest, rsize_t dmax) {
         return (false);
     }
 
-    while (*dest && dmax) {
+    while (dmax && *dest) {
 
         if (((*dest >= 'a') && (*dest <= 'z')) ||
             ((*dest >= 'A') && (*dest <= 'Z'))) {

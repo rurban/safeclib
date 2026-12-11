@@ -106,8 +106,7 @@ EXPORT errno_t _strset_s_uchk(char *dest, rsize_t dmax, int value) {
     }
 #ifdef SAFECLIB_STR_NULL_SLACK
     /* null slack to clear any data */
-    if (!*dest)
-        memset(dest, 0, dmax);
+    memset(dest, 0, dmax);
 #endif
 
     return (EOK);

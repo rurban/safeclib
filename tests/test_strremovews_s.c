@@ -116,7 +116,7 @@ int main(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   B");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strremovews_s(str, len);
     ERR(EOK)
@@ -128,7 +128,7 @@ int main(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "  C       ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strremovews_s(str, len);
     ERR(EOK)
@@ -141,7 +141,7 @@ int main(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   NowISTHETimE 1 2   ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strremovews_s(str, len);
     ERR(EOK)
@@ -154,7 +154,7 @@ int main(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "  q q21ego");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strremovews_s(str, len);
     ERR(EOK)
@@ -167,7 +167,7 @@ int main(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "  1 2 3 4   ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strremovews_s(str, len);
     ERR(EOK)
@@ -210,6 +210,25 @@ int main(void) {
         hp[hsz - 1] = '\0';
         rc = strremovews_s(hp, RSIZE_MAX_STR + 1);
         ERR(ESLEMAX)
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
+    /* exact-size buffer without null: unterminated, no read at dest[dmax] */
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, " ab ", 4);
+        rc = strremovews_s(hp, 4);
+        ERR(ESUNTERM)
+        if (memcmp(hp, "\0\0\0\0", 4)) {
+            debug_printf("%s %u   Error -%.4s- \n", __FUNCTION__, __LINE__, hp);
+            errs++;
+        }
         free(hp);
     }
 

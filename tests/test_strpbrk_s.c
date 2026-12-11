@@ -278,6 +278,37 @@ int test_strpbrk_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* only the first slen chars of src are the set, for every dest char */
+    strcpy(str1, "xc");
+    strcpy(str2, "abcd");
+    rc = strpbrk_s(str1, LEN, str2, 3, &first);
+    ERR(EOK)
+    PTREQ(first, &str1[1])
+
+    strcpy(str1, "d");
+    rc = strpbrk_s(str1, LEN, str2, 3, &first);
+    ERR(ESNOTFND)
+    PTRNULL(first)
+
+    /* exact-size buffers without null: no read at dest[dmax] or src[slen] */
+    {
+        char *hp = (char *)malloc(4);
+        char *hs = (char *)malloc(3);
+
+        if (!hp || !hs) {
+            return errs + 1;
+        }
+        memcpy(hp, "wxyz", 4);
+        memcpy(hs, "abc", 3);
+        rc = strpbrk_s(hp, 4, hs, 3, &first);
+        ERR(ESNOTFND)
+        PTRNULL(first)
+        free(hp);
+        free(hs);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }
 

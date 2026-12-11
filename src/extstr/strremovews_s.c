@@ -57,19 +57,19 @@ EXPORT errno_t _strremovews_s_uchk(char *dest, rsize_t dmax) {
     /*
      * scan the string to be sure it is properly terminated
      */
-    while (*dest) {
-        if (unlikely(dmax == 0)) {
-            while (orig_dmax) {
-                *orig_dest++ = '\0';
-                orig_dmax--;
-            }
-
-            invoke_safe_str_constraint_handler(
-                "strremovews_s: dest is unterminated", NULL, ESUNTERM);
-            return (ESUNTERM);
-        }
+    while (dmax && *dest) {
         dmax--;
         dest++;
+    }
+    if (unlikely(dmax == 0)) {
+        while (orig_dmax) {
+            *orig_dest++ = '\0';
+            orig_dmax--;
+        }
+
+        invoke_safe_str_constraint_handler(
+            "strremovews_s: dest is unterminated", NULL, ESUNTERM);
+        return (ESUNTERM);
     }
 
     /*

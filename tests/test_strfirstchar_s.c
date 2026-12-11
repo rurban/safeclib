@@ -129,5 +129,25 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* exact-size buffer without null: no read at dest[dmax] */
+    {
+        char *hp = (char *)malloc(4);
+        char *r;
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = strfirstchar_s(hp, 4, 'z', &r);
+        ERR(ESNOTFND)
+        PTRNULL(r)
+        rc = strfirstchar_s(hp, 4, 'd', &r);
+        ERR(EOK)
+        PTREQ(r, &hp[3])
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }

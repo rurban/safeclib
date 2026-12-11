@@ -196,6 +196,30 @@ int test_strcspn_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* exact-size buffers without null: no read at dest[dmax] or src[slen] */
+    {
+        char *hp = (char *)malloc(4);
+        char *hs = (char *)malloc(3);
+
+        if (!hp || !hs) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = strcspn_s(hp, 4, "z", 1, &count);
+        ERR(EOK)
+        COUNT(4)
+
+        memcpy(hs, "abc", 3);
+        strcpy(str1, "xyz");
+        rc = strcspn_s(str1, LEN, hs, 3, &count);
+        ERR(EOK)
+        COUNT(3)
+        free(hp);
+        free(hs);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }
 

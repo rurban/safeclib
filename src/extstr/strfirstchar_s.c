@@ -99,7 +99,7 @@ EXPORT errno_t _strfirstchar_s_chk(char *dest, rsize_t dmax, char c,
 EXPORT errno_t _strfirstchar_s_uchk(char *dest, rsize_t dmax, char c,
                                     char **firstp) {
     *firstp = NULL;
-    while (*dest && dmax) {
+    while (dmax && *dest) {
 
         if (*dest == c) {
             *firstp = dest;

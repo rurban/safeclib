@@ -227,5 +227,20 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* exact-size buffer without null: no read at dest[dmax] */
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = strlastsame_s(hp, 4, "xxxxx", &ind);
+        ERR(ESNOTFND)
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }

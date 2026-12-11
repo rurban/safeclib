@@ -130,7 +130,7 @@ EXPORT errno_t _strcspn_s_uchk(const char *dest, rsize_t dmax, const char *src,
     rsize_t smax;
 
     *countp = 0;
-    while (*dest && dmax) {
+    while (dmax && *dest) {
 
         /*
          * Scanning for exclusions, so if there is a match,
@@ -138,7 +138,7 @@ EXPORT errno_t _strcspn_s_uchk(const char *dest, rsize_t dmax, const char *src,
          */
         smax = slen;
         scan2 = src;
-        while (*scan2 && smax) {
+        while (smax && *scan2) {
 
             if (*dest == *scan2) {
                 return RCNEGATE(EOK);

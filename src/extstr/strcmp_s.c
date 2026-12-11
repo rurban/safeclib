@@ -107,7 +107,7 @@ EXPORT errno_t _strcmp_s_uchk(const char *dest, rsize_t dmax, const char *src,
 
     *resultp = 0;
     slen = 0;
-    while (*dest && *src && dmax) {
+    while (dmax && *dest && *src) {
 
         if (*dest != *src) {
             break;
@@ -125,7 +125,7 @@ EXPORT errno_t _strcmp_s_uchk(const char *dest, rsize_t dmax, const char *src,
             return RCNEGATE(ESUNTERM);
         }
     }
-    *resultp = *dest - *src;
+    *resultp = dmax ? *dest - *src : 0;
     return RCNEGATE(EOK);
 }
 #ifdef __KERNEL__
