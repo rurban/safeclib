@@ -84,7 +84,7 @@ EXPORT int _u8sprintf_s_chk(char8_t *restrict dest, const rsize_t dmax,
     va_list va;
     int ret;
     va_start(va, fmt);
-    ret = _vsnprintf_s_chk((char *)dest, dmax, destbos, fmt, va);
+    ret = _vu8sprintf_s_chk(dest, dmax, destbos, fmt, va);
     va_end(va);
     return ret;
 }
