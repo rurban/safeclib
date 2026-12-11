@@ -129,6 +129,60 @@ int test_u8str_s(void) {
         free(hp);
     }
 
+    /* exact-size buffers without a null: dest[dmax] and src[slen] are not
+       accessed */
+    {
+        static volatile size_t usize = 4;
+        static volatile size_t ssize = 2;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        char8_t *usrc = (char8_t *)malloc(ssize);
+        if (ubuf && usrc) {
+            memcpy(ubuf, "abcd", 4);
+            memcpy(usrc, "ab", 2);
+            rc = u8str_s(ubuf, usize, usrc, ssize, &sub);
+            ERR(EOK)
+            if (sub != ubuf) {
+                debug_printf("%s %u  sub=%p, expected %p\n", __FUNCTION__,
+                             __LINE__, (void *)sub, (void *)ubuf);
+                errs++;
+            }
+            memcpy(usrc, "cd", 2);
+            rc = u8str_s(ubuf, usize, usrc, ssize, &sub);
+            ERR(EOK)
+            if (sub != ubuf + 2) {
+                debug_printf("%s %u  sub=%p, expected %p\n", __FUNCTION__,
+                             __LINE__, (void *)sub, (void *)(ubuf + 2));
+                errs++;
+            }
+            memcpy(usrc, "zz", 2);
+            rc = u8str_s(ubuf, usize, usrc, ssize, &sub);
+            ERR(ESNOTFND)
+        }
+        free(ubuf);
+        free(usrc);
+    }
+
+    /* slen > dmax: dest is not searched nor measured past dmax */
+    {
+        static volatile size_t usize = 3;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        if (ubuf) {
+            memcpy(ubuf, "abc", 3);
+            strcpy((char *)str2, "abcdefgh");
+            rc = u8str_s(ubuf, usize, str2, 8, &sub);
+            ERR(ESNOTFND)
+            strcpy((char *)str2, "bc");
+            rc = u8str_s(ubuf, usize, str2, 8, &sub);
+            ERR(EOK)
+            if (sub != ubuf + 1) {
+                debug_printf("%s %u  sub=%p, expected %p\n", __FUNCTION__,
+                             __LINE__, (void *)sub, (void *)(ubuf + 1));
+                errs++;
+            }
+            free(ubuf);
+        }
+    }
+
     return (errs);
 }
 

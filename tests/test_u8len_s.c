@@ -50,6 +50,20 @@ int test_u8len_s(void) {
 
     /*--------------------------------------------------*/
 
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    /* not past the known size of an unterminated str */
+    {
+        char8_t str3[3];
+        memcpy(str3, "abc", 3);
+        len = u8len_s(str3);
+        if (len != 3) {
+            debug_printf("%s %u  len=%u, expected 3\n", __FUNCTION__, __LINE__,
+                         (unsigned)len);
+            errs++;
+        }
+    }
+#endif
+
     return (errs);
 }
 

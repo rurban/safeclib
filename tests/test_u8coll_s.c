@@ -98,6 +98,24 @@ int test_u8coll_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* dest not terminated within dmax */
+    {
+        static volatile size_t usize = 3;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        if (ubuf) {
+            memcpy(ubuf, "abc", 3);
+            strcpy((char *)str2, "abcd");
+            rc = u8coll_s(ubuf, usize, str2, &result);
+            ERR(ESUNTERM)
+            free(ubuf);
+        }
+        strcpy((char *)str1, "abcd");
+        rc = u8coll_s(str1, 4, str2, &result);
+        ERR(ESUNTERM)
+        rc = u8coll_s(str1, 5, str2, &result);
+        ERR(EOK)
+    }
+
     return (errs);
 }
 

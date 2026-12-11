@@ -280,6 +280,80 @@ int test_u8natcmp_s(void) {
         free(hp);
     }
 
+    /* exact-size dest without a null: dmax ends the comparison also within
+       digit runs and whitespace */
+    {
+        static volatile size_t usize = 3;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        if (ubuf) {
+            memcpy(ubuf, "123", 3);
+            rc = u8natcmp_s(ubuf, usize, (const char8_t *)"123", &result);
+            ERR(EOK)
+            if (result != 0) {
+                debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            memcpy(ubuf, "124", 3);
+            rc = u8natcmp_s(ubuf, usize, (const char8_t *)"1234", &result);
+            ERR(EOK)
+            if (result <= 0) {
+                debug_printf("%s %u  result=%d, expected >0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            memcpy(ubuf, "012", 3);
+            rc = u8natcmp_s(ubuf, usize, (const char8_t *)"0123", &result);
+            ERR(EOK)
+            if (result != 0) {
+                debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            memcpy(ubuf, "  1", 3);
+            rc = u8natcmp_s(ubuf, usize, (const char8_t *)"1", &result);
+            ERR(EOK)
+            if (result != 0) {
+                debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            memcpy(ubuf, "a  ", 3);
+            rc = u8natcmp_s(ubuf, usize, (const char8_t *)"a", &result);
+            ERR(EOK)
+            if (result != 0) {
+                debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            /* decided before the bound */
+            memcpy(ubuf, "12a", 3);
+            rc = u8natcmp_s(ubuf, usize, (const char8_t *)"123", &result);
+            ERR(EOK)
+            if (result != -1) {
+                debug_printf("%s %u  result=%d, expected -1\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            free(ubuf);
+        }
+    }
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    /* unterminated src within a digit run or whitespace (needs the known
+       src size) */
+    {
+        char8_t usrc[4];
+        memcpy(usrc, "1234", 4);
+        strcpy((char *)str1, "12345");
+        rc = u8natcmp_s(str1, LEN, usrc, &result);
+        ERR(ESUNTERM)
+        memcpy(usrc, "ab  ", 4);
+        strcpy((char *)str1, "ab");
+        rc = u8natcmp_s(str1, LEN, usrc, &result);
+        ERR(ESUNTERM)
+    }
+#endif
+
     return (errs);
 }
 

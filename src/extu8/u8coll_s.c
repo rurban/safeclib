@@ -57,6 +57,7 @@
  * @pre   Neither dest, src nor resultp shall be a null pointer.
  * @pre   dmax shall not be 0
  * @pre   dmax shall not be greater than RSIZE_MAX_STR and size of dest
+ * @pre   dest shall be null-terminated within dmax bytes
  *
  * @return  The error code of the result. On EOK, see resultp.
  * @retval  EOK          when comparison is complete and the result is
@@ -67,6 +68,7 @@
  * @retval  EOVERFLOW    when dmax > size of dest (optionally, when the
  *                       compiler knows the object_size statically)
  * @retval  ESLEWRNG     when dmax != sizeof(dest) and --enable-error-dmax
+ * @retval  ESUNTERM     when dest is not terminated in the first dmax bytes
  *
  * @see
  *    u8cmp_s(), u8natcmp_s()
@@ -93,6 +95,13 @@ EXPORT errno_t _u8coll_s_chk(const char8_t *restrict dest, rsize_t dmax,
         CHK_DEST_OVR("u8coll_s", destbos)
     }
 
+    /* strcoll cannot be bounded */
+    if (unlikely(!memchr(dest, '\0', dmax))) {
+        invoke_safe_str_constraint_handler("u8coll_s: dest unterminated",
+                                           (void *)dest, ESUNTERM);
+        return RCNEGATE(ESUNTERM);
+    }
+
     return _u8coll_s_uchk(dest, src, resultp);
 }
 #ifdef __KERNEL__
@@ -100,8 +109,8 @@ EXPORT_SYMBOL(_u8coll_s_chk);
 #endif /* __KERNEL__ */
 
 #ifndef FOR_DOXYGEN
-/* The constraints are already checked by _u8coll_s_chk or proven at
-   compile-time. GH #48 */
+/* The constraints are already checked by _u8coll_s_chk, dest and src are
+   null-terminated. GH #48 */
 EXPORT errno_t _u8coll_s_uchk(const char8_t *dest, const char8_t *src,
                               int *resultp) {
     *resultp = strcoll((const char *)dest, (const char *)src);

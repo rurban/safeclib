@@ -36,26 +36,36 @@
 #include "u8_private.h"
 #endif
 
-/* Normalize src (NUL-terminated, up to inlen bytes) to NFC into a
-   scratch buffer (stack if it fits, else heap), sized generously so
-   normalization (which can grow the string) always has room. On
-   success outp/outlenp describe the normalized, NUL-terminated
-   result and the caller must free() it if it is not stackbuf. */
+/* Normalize the first inlen bytes of src to NFC into a scratch buffer
+   (stack if it fits, else heap), sized generously so normalization
+   (which can grow the string) always has room. u8norm_s reads up to
+   the NUL: if src is not terminated at inlen, a terminated copy behind
+   the scratch buffer is normalized instead. On success outp/outlenp
+   describe the normalized, NUL-terminated result and the caller must
+   free() it if it is not stackbuf. */
 static errno_t u8cmp_normalize(const char8_t *src, rsize_t inlen,
-                               char8_t *stackbuf, rsize_t stackcap,
-                               char8_t **outp, rsize_t *outlenp) {
+                               bool terminated, char8_t *stackbuf,
+                               rsize_t stackcap, char8_t **outp,
+                               rsize_t *outlenp) {
     rsize_t cap = (inlen + 1) * 4;
+    rsize_t need;
     char8_t *buf;
     errno_t rc;
 
     if (cap < 16)
         cap = 16;
-    if (cap <= stackcap) {
+    need = terminated ? cap : cap + inlen + 1;
+    if (need <= stackcap) {
         buf = stackbuf;
     } else {
-        buf = (char8_t *)malloc(cap);
+        buf = (char8_t *)malloc(need);
         if (!buf)
             return ENOMEM;
+    }
+    if (!terminated) {
+        memcpy(buf + cap, src, inlen);
+        buf[cap + inlen] = '\0';
+        src = buf + cap;
     }
 
     rc = u8norm_s(buf, cap, src, WCSNORM_NFC, outlenp);
@@ -176,13 +186,14 @@ EXPORT errno_t _u8cmp_s_chk(const char8_t *dest, rsize_t dmax,
         return RCNEGATE(EILSEQ);
     }
 
-    rc = u8cmp_normalize(dest, destlen, deststack, sizeof(deststack), &normdest,
-                         &normdestlen);
+    /* only the first dmax bytes of dest are compared */
+    rc = u8cmp_normalize(dest, destlen, destlen < dmax, deststack,
+                         sizeof(deststack), &normdest, &normdestlen);
     if (rc != EOK)
         return RCNEGATE(rc);
 
-    rc = u8cmp_normalize(src, srclen, srcstack, sizeof(srcstack), &normsrc,
-                         &normsrclen);
+    rc = u8cmp_normalize(src, srclen, true, srcstack, sizeof(srcstack),
+                         &normsrc, &normsrclen);
     if (rc != EOK) {
         if (normdest != deststack)
             free(normdest);

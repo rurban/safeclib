@@ -98,6 +98,36 @@ int test_u8chr_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* dest is not searched past dmax */
+    {
+        static volatile size_t usize = 3;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        if (ubuf) {
+            memcpy(ubuf, "abc", 3);
+            rc = u8chr_s(ubuf, usize, 'z', &sub);
+            ERR(ESNOTFND)
+            rc = u8chr_s(ubuf, usize, 0, &sub);
+            ERR(ESNOTFND)
+            rc = u8chr_s(ubuf, usize, 'c', &sub);
+            ERR(EOK)
+            if (sub != ubuf + 2) {
+                debug_printf("%s %u  sub=%p, expected %p\n", __FUNCTION__,
+                             __LINE__, (void *)sub, (void *)(ubuf + 2));
+                errs++;
+            }
+            free(ubuf);
+        }
+        /* a match at dest[dmax] is outside */
+        strcpy((char *)str, "abcz");
+        rc = u8chr_s(str, 3, 'z', &sub);
+        ERR(ESNOTFND)
+        if (sub) {
+            debug_printf("%s %u  sub=%p, expected NULL\n", __FUNCTION__,
+                         __LINE__, (void *)sub);
+            errs++;
+        }
+    }
+
     return (errs);
 }
 
