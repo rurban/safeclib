@@ -133,6 +133,7 @@ EXPORT errno_t _wcstombs_s_chk(size_t *restrict retvalp, char *restrict dest,
     errno_t rc;
 #if defined(__CYGWIN__) && defined(__x86_64)
     mbstate_t st;
+    memset(&st, 0, sizeof(st));
 #endif
 
     CHK_SRC_NULL("wcstombs_s", retvalp)
