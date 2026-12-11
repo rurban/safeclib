@@ -525,17 +525,34 @@ typedef unsigned long uintptr_t;
                                            (void *)src, ESNULLP);              \
         return RCNEGATE(ESNULLP);                                              \
     }
+/* A NULL dest is not cleared. With a dmax, which cannot be valid without a
+   known dest size, dest is only terminated. */
 #define CHK_SRC_NULL_CLEAR(func, src)                                          \
     if (unlikely(src == NULL)) {                                               \
-        handle_error((char *)dest, _BOS_KNOWN(dest) ? BOS(dest) : dmax,        \
-                     func ": " _XSTR(src) " is null", ESNULLP);                \
+        if (likely(dest != NULL && dmax != 0)) {                               \
+            handle_error((char *)dest,                                         \
+                         _BOS_KNOWN(dest)                                      \
+                             ? BOS(dest)                                       \
+                             : (dmax > RSIZE_MAX_STR ? 1 : dmax),              \
+                         func ": " _XSTR(src) " is null", ESNULLP);            \
+        } else {                                                               \
+            invoke_safe_str_constraint_handler(                                \
+                func ": " _XSTR(src) " is null", (void *)dest, ESNULLP);       \
+        }                                                                      \
         return RCNEGATE(ESNULLP);                                              \
     }
 #define CHK_SRCW_NULL_CLEAR(func, src)                                         \
     if (unlikely(src == NULL)) {                                               \
-        handle_werror(dest,                                                    \
-                      _BOS_KNOWN(dest) ? BOS(dest) / sizeof(wchar_t) : dmax,   \
-                      func ": " _XSTR(src) " is null", ESNULLP);               \
+        if (likely(dest != NULL && dmax != 0)) {                               \
+            handle_werror(dest,                                                \
+                          _BOS_KNOWN(dest)                                     \
+                              ? BOS(dest) / sizeof(wchar_t)                    \
+                              : (dmax > RSIZE_MAX_WSTR ? 1 : dmax),            \
+                          func ": " _XSTR(src) " is null", ESNULLP);           \
+        } else {                                                               \
+            invoke_safe_str_constraint_handler(                                \
+                func ": " _XSTR(src) " is null", (void *)dest, ESNULLP);       \
+        }                                                                      \
         return RCNEGATE(ESNULLP);                                              \
     }
 #if defined(HAVE_WARN_DMAX) && defined(HAVE_ERROR_DMAX)
