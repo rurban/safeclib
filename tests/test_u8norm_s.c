@@ -269,8 +269,8 @@ static int check_norm_edges(void) {
         rc = u8norm_reorder_s(hp + hsz, vzero, (const char8_t *)"", 0);
         ERR(ESZEROL)
         ind = 0;
-        rc = u8norm_compose_s(hp + hsz, vzero, (const char8_t *)"", &ind,
-                              false);
+        rc =
+            u8norm_compose_s(hp + hsz, vzero, (const char8_t *)"", &ind, false);
         ERR(ESZEROL)
         ind = 1;
         rc = u8norm_compose_s(hp + hsz, vzero, (const char8_t *)"a", &ind,
@@ -306,8 +306,7 @@ static int check_norm_edges(void) {
     rc = u8norm_reorder_s(out, sizeof(out), (const char8_t *)"\xF4\x90\x80\x80",
                           4);
     ERR(EILSEQ)
-    EXPNULL((char *)out)
-    {
+    EXPNULL((char *)out) {
         static volatile size_t hsz = 1;
         char8_t *volatile vnull8 = NULL;
         char8_t *hp = (char8_t *)malloc(hsz);
