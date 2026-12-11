@@ -345,16 +345,29 @@ int test_strcpy_s(void) {
                          __LINE__);
             errs++;
         }
-        /* NULL resets the thread handler to the default */
+        /* NULL removes the thread handler, the global one is used again */
         prev = thrd_set_str_constraint_handler_s(NULL);
-        prev = thrd_set_str_constraint_handler_s(test_handler1);
-        if (prev != sl_default_handler) {
-            debug_printf("%s %u  NULL did not set the default thrd handler\n",
+        if (prev != test_handler1) {
+            debug_printf("%s %u  wrong prev thrd handler\n", __FUNCTION__,
+                         __LINE__);
+            errs++;
+        }
+        set_str_constraint_handler_s(test_handler2);
+        h1_calls = h2_calls = 0;
+        rc = strcpy_s(np, LEN, str2);
+        ERR_MSVC(ESNULLP, EINVAL);
+        if (h1_calls != 0 || h2_calls != 1 || h2_err != ESNULLP) {
+            debug_printf("%s %u  global handler calls %d %d\n", __FUNCTION__,
+                         __LINE__, h1_calls, h2_calls);
+            errs++;
+        }
+        prev = thrd_set_str_constraint_handler_s(NULL);
+        if (prev != NULL) {
+            debug_printf("%s %u  NULL did not remove the thrd handler\n",
                          __FUNCTION__, __LINE__);
             errs++;
         }
         /* restore defaults */
-        thrd_set_str_constraint_handler_s(NULL);
         set_str_constraint_handler_s(NULL);
     }
 #endif
