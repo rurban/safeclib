@@ -867,8 +867,11 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
     }
 
     while (*format) {
-        if ((long)idx < 0)
-            return idx;
+        // a negative errno from the last conversion
+        if (idx > (size_t)-4096)
+            return (int)idx;
+        if (unlikely(idx > INT_MAX))
+            break;
         // format specifier?  %[flags][width][.precision][length]
         if (*format != '%') {
             // no
@@ -1416,6 +1419,14 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
         rc = out((char)0, buffer, idx < bufsize ? idx : bufsize - 1U, bufsize);
         if (unlikely(rc < 0))
             return rc;
+    }
+
+    // not representable as int result, only with streams
+    if (unlikely(idx > INT_MAX && idx <= (size_t)-4096)) {
+        char msg[80];
+        snprintf(msg, sizeof msg, "%s: result exceeds INT_MAX", funcname);
+        invoke_safe_str_constraint_handler(msg, NULL, EOVERFLOW);
+        return -(EOVERFLOW);
     }
 
     // return written chars without terminating \0
