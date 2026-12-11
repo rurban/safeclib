@@ -302,6 +302,36 @@ int test_memccpy_s(void) {
             errs++;
         }
 #endif
+
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+        /* known too small src, c not found in it */
+        {
+            static volatile rsize_t xvn = 16;
+            char xsmall[8];
+
+            memset(xsmall, 'a', sizeof(xsmall));
+            memset(xhp, 'x', xhsz);
+            rc = memccpy_s(xhp, 64, xsmall, 'z', xvn);
+            ERR(EOVERFLOW); /* and cleared */
+            if (xhp[0] != 0 || xhp[63] != 0) {
+                debug_printf("%s %u  not cleared\n", __FUNCTION__, __LINE__);
+                errs++;
+            }
+        }
+#endif
+
+        /* c is converted to unsigned char, as with memccpy */
+        {
+            static volatile int xc = -23; /* (char)0xe9 */
+
+            memset(xhp, 'x', xhsz);
+            rc = memccpy_s(xhp, 64, "ab\xe9zz", xc, 5);
+            ERR(EOK);
+            if (xhp[2] != (char)0xe9 || xhp[3] == 'z') {
+                debug_printf("%s %u  c not found\n", __FUNCTION__, __LINE__);
+                errs++;
+            }
+        }
         free(xhp);
     }
 

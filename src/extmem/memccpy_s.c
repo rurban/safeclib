@@ -71,7 +71,7 @@
  * @retval  ESNULLP     when dest/src is NULL POINTER
  * @retval  ESZEROL     when dmax = ZERO.
  * @retval  ESLEMAX     when dmax/n > RSIZE_MAX_MEM
- * @retval  EOVERFLOW   when dmax/n > size of dest (optionally, when the
+ * @retval  EOVERFLOW   when dmax/n > size of dest/src (optionally, when the
  * compiler knows the object_size statically)
  * @retval  ESLEWRNG    when dmax != sizeof(dest) and --enable-error-dmax
  * @retval  ESNOSPC     when n > dmax
@@ -91,8 +91,6 @@ EXPORT errno_t _memccpy_s_chk(void *restrict dest, rsize_t dmax,
 {
     uint8_t *dp;
 
-    (void)srcbos;
-
     dp = (uint8_t *)dest;
 
     CHK_DEST_MEM_NULL("memccpy_s")
@@ -110,6 +108,12 @@ EXPORT errno_t _memccpy_s_chk(void *restrict dest, rsize_t dmax,
     }
     CHK_SRC_MEM_NULL_CLEAR("memccpy_s", src)
     CHK_SLEN_MEM_MAX_NOSPC_CLEAR("memccpy_s", n, RSIZE_MAX_MEM)
+    if (srcbos == BOS_UNKNOWN) {
+        BND_CHK_PTR_BOUNDS(src, n);
+    } else if (unlikely(n > srcbos)) {
+        handle_mem_error(dest, dmax, "memccpy_s: n exceeds src", EOVERFLOW);
+        return RCNEGATE(EOVERFLOW);
+    }
 
     return _memccpy_s_uchk(dest, dmax, src, c, n);
 }
@@ -125,6 +129,7 @@ EXPORT errno_t _memccpy_s_uchk(void *dest, rsize_t dmax, const void *src, int c,
     uint8_t *dp = (uint8_t *)dest;
     const uint8_t *sp = (uint8_t *)src;
     rsize_t orig_dmax = dmax;
+    const uint8_t uc = (uint8_t)c; /* as with memccpy() */
 
     /* overlap is disallowed */
     if (unlikely(CHK_OVRLP(dp, dmax, sp, n))) {
@@ -142,7 +147,7 @@ EXPORT errno_t _memccpy_s_uchk(void *dest, rsize_t dmax, const void *src, int c,
         }
 
         *dp = *sp;
-        if (*dp == c) { /* found */
+        if (*dp == uc) { /* found */
 #ifdef SAFECLIB_STR_NULL_SLACK
             mem_prim_set(dp + 1, n - 1, 0);
             MEMORY_BARRIER;
