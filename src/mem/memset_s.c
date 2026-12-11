@@ -131,19 +131,23 @@ EXPORT errno_t _memset_s_chk(void *dest, rsize_t dmax, int value, rsize_t n,
 
     if (unlikely(value > 255)) {
         err = ESLEMAX;
-        invoke_safe_mem_constraint_handler("memset_s: value exceeds max", dest,
-                                           err);
         n = dmax;
     } else if (unlikely(n > dmax)) {
         err = n > RSIZE_MAX_MEM ? ESLEMAX : ESNOSPC;
-        invoke_safe_mem_constraint_handler("memset_s: n exceeds dmax", dest,
-                                           err);
         n = dmax;
     }
 
     mem_prim_set(dest, n, (uint8_t)value);
     MEMORY_FLUSH(dest, n);
     MEMORY_BARRIER;
+
+    /* report the violation only after dest was set */
+    if (unlikely(err != EOK)) {
+        invoke_safe_mem_constraint_handler(value > 255
+                                               ? "memset_s: value exceeds max"
+                                               : "memset_s: n exceeds dmax",
+                                           dest, err);
+    }
 
     return (RCNEGATE(err));
 }

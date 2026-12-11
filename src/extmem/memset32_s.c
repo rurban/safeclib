@@ -101,13 +101,17 @@ EXPORT errno_t _memset32_s_chk(uint32_t *dest, rsize_t dmax, uint32_t value,
 
     if (unlikely(n > dmax / 4)) {
         err = n > RSIZE_MAX_MEM32 ? ESLEMAX : ESNOSPC;
-        invoke_safe_mem_constraint_handler("memset32_s: n exceeds dmax/4", dest,
-                                           err);
         n = dmax / 4;
     }
 
     mem_prim_set32(dest, n, value);
     MEMORY_BARRIER;
+
+    /* report the violation only after dest was set */
+    if (unlikely(err != EOK)) {
+        invoke_safe_mem_constraint_handler("memset32_s: n exceeds dmax/4", dest,
+                                           err);
+    }
 
     return (RCNEGATE(err));
 }

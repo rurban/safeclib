@@ -25,6 +25,18 @@
 static uint8_t mem1[LEN];
 int test_memset_s(void);
 
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+/* records the last byte of dest[dmax] when the handler is invoked */
+static int hcalls;
+static uint8_t hseen;
+static void seen_handler(const char *msg, void *ptr, errno_t error) {
+    (void)msg;
+    (void)error;
+    hcalls++;
+    hseen = ((uint8_t *)ptr)[7];
+}
+#endif
+
 int test_memset_s(void) {
     errno_t rc;
     uint32_t len;
@@ -240,6 +252,34 @@ int test_memset_s(void) {
             EXPMEM(kb, 8, 9, 1, 1);
         }
     }
+
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+    /*--------------------------------------------------*/
+    /* dest is set before the handler is invoked, it might not return */
+    if (!use_msvcrt) {
+        static volatile rsize_t vn = 16;
+        static volatile int vv = 256 + 3;
+        uint8_t kb[32];
+        constraint_handler_t prev = set_mem_constraint_handler_s(seen_handler);
+
+        memset(kb, 1, sizeof(kb));
+        rc = memset_s(kb, 8, 2, vn);
+        ERR(ESNOSPC);
+        if (hcalls != 1 || hseen != 2) {
+            debug_printf("%s %u  handler calls=%d saw %d\n", __FUNCTION__,
+                         __LINE__, hcalls, hseen);
+            errs++;
+        }
+        rc = memset_s(kb, 8, vv, 4);
+        ERR(ESLEMAX);
+        if (hcalls != 2 || hseen != 3) {
+            debug_printf("%s %u  handler calls=%d saw %d\n", __FUNCTION__,
+                         __LINE__, hcalls, hseen);
+            errs++;
+        }
+        (void)set_mem_constraint_handler_s(prev);
+    }
+#endif
 
     /*--------------------------------------------------*/
     /* the unchecked worker, called directly */

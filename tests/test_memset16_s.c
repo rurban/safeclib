@@ -11,6 +11,18 @@
 
 #define LEN (256)
 
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+/* records the last element of dest[dmax] when the handler is invoked */
+static int hcalls;
+static uint16_t hseen;
+static void seen_handler(const char *msg, void *ptr, errno_t error) {
+    (void)msg;
+    (void)error;
+    hcalls++;
+    hseen = ((uint16_t *)ptr)[3];
+}
+#endif
+
 int main(void) {
     errno_t rc;
     uint32_t len;
@@ -204,6 +216,29 @@ int main(void) {
             }
         }
     }
+
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+    /*--------------------------------------------------*/
+    /* dest is set before the handler is invoked, it might not return */
+    {
+        static volatile rsize_t xvn = 8;
+        uint16_t xkb[16];
+        size_t xk;
+        constraint_handler_t xprev = set_mem_constraint_handler_s(seen_handler);
+
+        for (xk = 0; xk < 16; xk++) {
+            xkb[xk] = 1;
+        }
+        rc = memset16_s(xkb, 8, 2, xvn);
+        ERR(ESNOSPC);
+        if (hcalls != 1 || hseen != 2) {
+            debug_printf("%s %u  handler calls=%d saw %d\n", __FUNCTION__,
+                         __LINE__, hcalls, hseen);
+            errs++;
+        }
+        (void)set_mem_constraint_handler_s(xprev);
+    }
+#endif
 
     /*--------------------------------------------------*/
     /* the unchecked worker, called directly */
