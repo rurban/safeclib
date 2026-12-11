@@ -110,16 +110,15 @@ EXPORT errno_t _strcpyfld_s_chk(char *dest, rsize_t dmax, const char *src,
     orig_dest = dest;
 
     if (dest < src) {
-        overlap_bumper = src;
+        /* src within the dmax chars of dest: it would be overwritten by the
+           copy or the nulled slack */
+        if (unlikely((uintptr_t)src < (uintptr_t)(dest + dmax))) {
+            handle_error(orig_dest, orig_dmax,
+                         "strcpyfld_s: overlapping objects", ESOVRLP);
+            return (ESOVRLP);
+        }
 
         while (slen > 0) {
-
-            if (unlikely(dest == overlap_bumper)) {
-                handle_error(orig_dest, orig_dmax,
-                             "strcpyfld_s: overlapping objects", ESOVRLP);
-                return (ESOVRLP);
-            }
-
             *dest++ = *src++;
             slen--;
             dmax--;

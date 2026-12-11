@@ -165,18 +165,18 @@ EXPORT char *_stpcpy_s_chk(char *restrict dest, rsize_t dmax,
     }
 
     if (dest < src) {
-        overlap_bumper = src;
+        /* src within the dmax chars of dest: it would be overwritten by the
+           copy or the nulled slack */
+        if (unlikely((uintptr_t)src < (uintptr_t)(dest + dmax))) {
+            handle_error(orig_dest, orig_dmax,
+                         "stpcpy_s: "
+                         "overlapping objects",
+                         ESOVRLP);
+            *errp = RCNEGATE(ESOVRLP);
+            return NULL;
+        }
 
         while (dmax > 0) {
-            if (unlikely(dest == overlap_bumper)) {
-                handle_error(orig_dest, orig_dmax,
-                             "stpcpy_s: "
-                             "overlapping objects",
-                             ESOVRLP);
-                *errp = RCNEGATE(ESOVRLP);
-                return NULL;
-            }
-
             *dest = *src;
             if (*dest == '\0')
                 goto eok;
