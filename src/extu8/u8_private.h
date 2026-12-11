@@ -78,7 +78,10 @@ static int utf8_len(const char8_t ch) {
     return len;
 }
 
-/* convert utf8 to unicode codepoint (to_cp) */
+/* convert utf8 to unicode codepoint (to_cp).
+   never reads beyond a byte which is not a continuation byte, such as
+   the terminating NUL of a truncated sequence: there it stops with 0,
+   leaving *strp at this byte. */
 static uint32_t dec_utf8(char8_t **strp) {
     const char8_t *restrict str = *strp;
     int bytes = utf8_len(*str);
@@ -97,6 +100,13 @@ static uint32_t dec_utf8(char8_t **strp) {
     shift = utf[0].bits_stored * (bytes - 1);
     codep = (*str++ & utf[bytes].mask) << shift;
     for (int i = 1; i < bytes; ++i, ++str) {
+        if ((*str & 0xc0) != 0x80) {
+            invoke_safe_str_constraint_handler("u8norm_s: "
+                                               "illegal UTF-8 character",
+                                               NULL, EILSEQ);
+            *strp = (char8_t *)str;
+            return 0;
+        }
         shift -= utf[0].bits_stored;
         codep |= (*str & utf[0].mask) << shift;
     }
