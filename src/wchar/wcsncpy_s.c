@@ -102,10 +102,6 @@ EXPORT errno_t _wcsncpy_s_chk(wchar_t *restrict dest, rsize_t dmax,
     const wchar_t *overlap_bumper;
     size_t destsz;
 
-    if (unlikely(slen == 0 && dest && dmax)) {
-        *dest = L'\0';
-        return EOK;
-    }
     CHK_DEST_NULL("wcsncpy_s")
     CHK_DMAX_ZERO("wcsncpy_s")
     /* in wchar_t's, before dmax * sizeof(wchar_t) can wrap */
@@ -127,6 +123,15 @@ EXPORT errno_t _wcsncpy_s_chk(wchar_t *restrict dest, rsize_t dmax,
         BND_CHK_PTR_BOUNDS(dest, destsz);
     } else {
         CHK_DESTW_OVR_CLEAR("wcsncpy_s", destsz, destbos)
+    }
+    if (unlikely(slen == 0)) {
+        /* as in the msvcrt src is not checked then */
+#ifdef SAFECLIB_STR_NULL_SLACK
+        memset(dest, 0, destsz);
+#else
+        *dest = L'\0';
+#endif
+        return RCNEGATE(EOK);
     }
     CHK_SRCW_NULL_CLEAR("wcsncpy_s", src)
     if (unlikely(slen > RSIZE_MAX_WSTR)) {
