@@ -184,6 +184,28 @@ int main(void) {
     }
 
     /*--------------------------------------------------*/
+    /* dmax smaller than the known dest size */
+    {
+        static volatile rsize_t xvn = 8;
+        uint16_t xkb[16];
+        size_t xk;
+
+        for (xk = 0; xk < 16; xk++) {
+            xkb[xk] = 1;
+        }
+        rc = memset16_s(xkb, 8, 2, xvn);
+        ERR(ESNOSPC); /* and only dmax bytes set */
+        for (xk = 0; xk < 16; xk++) {
+            if (xkb[xk] != (xk < 4 ? 2 : 1)) {
+                debug_printf("%s %u  wrong at %lu\n", __FUNCTION__, __LINE__,
+                             (unsigned long)xk);
+                errs++;
+                break;
+            }
+        }
+    }
+
+    /*--------------------------------------------------*/
     /* the unchecked worker, called directly */
     {
         uint16_t xex[16];

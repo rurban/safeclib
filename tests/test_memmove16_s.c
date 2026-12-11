@@ -234,6 +234,30 @@ int main(void) {
     }
 
     /*--------------------------------------------------*/
+    /* dmax smaller than the known dest size */
+    {
+        static volatile rsize_t xvn = 8;
+        uint16_t xkd[16];
+        uint16_t xks[16];
+        size_t xk;
+
+        for (xk = 0; xk < 16; xk++) {
+            xkd[xk] = 0x7E;
+            xks[xk] = (uint16_t)(xk + 1);
+        }
+        rc = memmove16_s(xkd, 8, xks, xvn);
+        ERR(ESNOSPC); /* and only dmax bytes cleared */
+        for (xk = 0; xk < 16; xk++) {
+            if (xkd[xk] != (xk < 4 ? 0 : 0x7E)) {
+                debug_printf("%s %u  wrong at %lu\n", __FUNCTION__, __LINE__,
+                             (unsigned long)xk);
+                errs++;
+                break;
+            }
+        }
+    }
+
+    /*--------------------------------------------------*/
     /* overlapping forward and backward through the mem primitives */
     {
         static uint16_t xbuf[2048];
