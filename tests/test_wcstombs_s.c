@@ -234,6 +234,22 @@ int test_wcstombs_s(void) {
                 errs++;
             }
         }
+
+        /* src longer than RSIZE_MAX_STR and dmax: ESNOSPC, not EOK */
+        {
+            wchar_t *lsrc =
+                (wchar_t *)malloc((RSIZE_MAX_STR + 100) * sizeof(wchar_t));
+            if (!lsrc) {
+                return errs + 1;
+            }
+            wmemset(lsrc, L'a', RSIZE_MAX_STR + 99);
+            lsrc[RSIZE_MAX_STR + 99] = L'\0';
+            errno = 0;
+            rc = wcstombs_s(&ind, hp, 8, (cs = lsrc, cs), 8);
+            ERR(ESNOSPC);
+            CHECK_SLACK(hp, 8);
+            free(lsrc);
+        }
         free(hp);
     }
 

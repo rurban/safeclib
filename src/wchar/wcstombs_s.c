@@ -196,6 +196,7 @@ EXPORT errno_t _wcstombs_s_chk(size_t *restrict retvalp, char *restrict dest,
      * The libc converter writes up to len bytes, so with len >= dmax
      * first measure the needed size without writing and only convert
      * when it fits into dest. Else we would write past dmax. */
+    errno = 0;
     if (dest && len >= dmax) {
         l = *retvalp = wcstombs(NULL, src, len);
         if (l < dmax) {
@@ -217,8 +218,8 @@ EXPORT errno_t _wcstombs_s_chk(size_t *restrict retvalp, char *restrict dest,
         }
         rc = EOK;
     } else {
-        /* errno is usually EILSEQ */
-        rc = (l <= RSIZE_MAX_STR) ? ESNOSPC : errno;
+        /* (size_t)-1 on an illegal sequence, else the needed size */
+        rc = (l == (size_t)-1) ? (errno ? errno : EILSEQ) : ESNOSPC;
         if (dest) {
             /* the entire src must have been copied, if not reset dest
              * to null the string with SAFECLIB_STR_NULL_SLACK. */
