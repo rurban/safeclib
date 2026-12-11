@@ -301,12 +301,14 @@ int test_memmove_s(void) {
         EXPMEM(hp, 16, 64, 9, 1);
 
         /* known too small src, unknown dest */
-#if !defined(HAVE_CT_BOS_OVR) && defined(HAVE___BUILTIN_OBJECT_SIZE)
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
         {
+            static volatile rsize_t vslen = 16;
             uint8_t small[8] = {1, 2, 3, 4, 5, 6, 7, 8};
-            rc = memmove_s(hp, 64, small, 16);
-            ERR(EOVERFLOW);
-            EXPMEM(hp, 0, 16, 7, 1);
+            rc = memmove_s(hp, 64, small, vslen);
+            ERR(EOVERFLOW); /* and cleared */
+            EXPMEM(hp, 0, 1, 0, 1);
+            EXPMEM(hp, 63, 64, 0, 1);
         }
 #endif
         free(hp);

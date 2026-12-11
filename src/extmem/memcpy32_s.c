@@ -117,8 +117,7 @@ EXPORT errno_t _memcpy32_s_chk(uint32_t *dest, rsize_t dmax,
     if (srcbos == BOS_UNKNOWN) {
         BND_CHK_PTR_BOUNDS(src, smax);
     } else if (unlikely(smax > srcbos)) {
-        invoke_safe_mem_constraint_handler("memcmp32_s: slen exceeds src",
-                                           (void *)src, ESLEMAX);
+        handle_mem_error(dest, dmax, "memcmp32_s: slen exceeds src", ESLEMAX);
         return (RCNEGATE(ESLEMAX));
     }
 
