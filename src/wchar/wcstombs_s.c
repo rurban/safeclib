@@ -187,10 +187,19 @@ EXPORT errno_t _wcstombs_s_chk(size_t *restrict retvalp, char *restrict dest,
                                            (void *)dest, ESNULLP);
         return RCNEGATE(ESNULLP);
     }
-    if (unlikely(dest == (char *)src)) {
-        invoke_safe_str_constraint_handler(
-            "wcsrtombs_s: dest overlapping objects", (void *)dest, ESOVRLP);
-        return RCNEGATE(ESOVRLP);
+    if (dest) {
+        const uintptr_t d = (uintptr_t)dest;
+        const uintptr_t s = (uintptr_t)src;
+        /* the wchar_t's of src which end before dest */
+        const size_t n = s < d ? (d - s) / sizeof(wchar_t) : 0;
+        /* src starts in dest, or is read up to dest */
+        if (unlikely((s >= d && s - d < dmax) ||
+                     (s < d && n < (len < dmax ? len : dmax) &&
+                      _wcsnlen_s_uchk(src, n) == n))) {
+            invoke_safe_str_constraint_handler(
+                "wcstombs_s: dest overlapping objects", (void *)dest, ESOVRLP);
+            return RCNEGATE(ESOVRLP);
+        }
     }
 
     /* l is the strlen, excluding NULL.

@@ -401,6 +401,33 @@ int test_mbsrtowcs_s(void) {
             WCHECK_SLACK(hp, 8);
             free(lsrc);
         }
+
+        /* partial overlap: *srcp starts in dest, or runs into dest */
+        {
+            static wchar_t wbuf[16];
+            wchar_t *volatile wp = wbuf;
+            memset(wbuf, 0, sizeof(wbuf));
+            strcpy((char *)(wp + 1), "abcdefg");
+            CLRPS;
+            rc = mbsrtowcs_s(&ind, wp, 16, (cs = (char *)(wp + 1), &cs), 15,
+                             &ps);
+            ERR(ESOVRLP);
+            strcpy((char *)wp, "abcdefghijkl");
+            rc = mbsrtowcs_s(&ind, wp + 2, 14, (cs = (char *)wp, &cs), 13,
+                             &ps);
+            ERR(ESOVRLP);
+            /* but *srcp ends before dest */
+            strcpy((char *)wp, "abc");
+            rc = mbsrtowcs_s(&ind, wp + 2, 14, (cs = (char *)wp, &cs), 13,
+                             &ps);
+            ERR(EOK);
+            INDCMP(!= 3);
+            if (wcscmp(&wbuf[2], L"abc")) {
+                debug_printf("%s %u  Error\n", __FUNCTION__, __LINE__);
+                errs++;
+            }
+            CLRPS;
+        }
         free(hp);
     }
 
