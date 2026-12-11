@@ -82,7 +82,7 @@ EXPORT int fscanf_s(FILE *restrict stream, const char *restrict fmt, ...) {
 #if defined(HAVE_STRSTR)
     char *p;
 #endif
-    unsigned char buf[SAFEC_UNGET + 256];
+    unsigned char buf[SAFEC_UNGET + 1];
     _SAFEC_FILE sf = {.f = stream,
                       .buf = buf + SAFEC_UNGET,
                       .buf_size = sizeof buf - SAFEC_UNGET,
@@ -129,6 +129,7 @@ EXPORT int fscanf_s(FILE *restrict stream, const char *restrict fmt, ...) {
     errno = 0;
     va_start(ap, fmt);
     ret = _safec_vfscanf_impl(&sf, "fscanf_s", fmt, ap, 1);
+    safec_stream_unread(&sf);
     // ret = vfscanf(stream, fmt, ap);
     va_end(ap);
 

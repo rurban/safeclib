@@ -82,7 +82,7 @@ EXPORT int scanf_s(const char *restrict fmt, ...) {
 #if defined(HAVE_STRSTR)
     char *p;
 #endif
-    unsigned char buf[SAFEC_UNGET + 256];
+    unsigned char buf[SAFEC_UNGET + 1];
     _SAFEC_FILE sf = {.f = stdin,
                       .buf = buf + SAFEC_UNGET,
                       .buf_size = sizeof buf - SAFEC_UNGET,
@@ -123,6 +123,7 @@ EXPORT int scanf_s(const char *restrict fmt, ...) {
     va_start(ap, fmt);
     // ret = vscanf(fmt, ap);
     ret = _safec_vfscanf_impl(&sf, "scanf_s", fmt, ap, 1);
+    safec_stream_unread(&sf);
     va_end(ap);
 
     if (unlikely(ret < 0)) { /* always -1 EOF */
