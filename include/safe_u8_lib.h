@@ -379,7 +379,7 @@ EXTERN errno_t _u8towcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
         BOS_ATTR(!_BOS_NULL(dest) && _BOS_ZERO(dest, dmax), "empty dmax")
             BOS_ATTR(!_BOS_NULL(dest) && _BOSW_OVR(dest, dmax), "dest overflow")
                 BOS_ATTR(!_BOS_NULL(dest) && (void *)dest == (void *)src,
-                         "dest overlap") BOS_CHK2(src, len);
+                         "dest overlap") BOS_NULL(src);
 #define u8towcs_s(retvalp, dest, dmax, src, len)                               \
     _u8towcs_s_chk(retvalp, dest, dmax, src, len, BOS(dest))
 
@@ -391,7 +391,7 @@ EXTERN errno_t _u8rtowcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
         BOS_ATTR(!_BOS_NULL(dest) && _BOS_ZERO(dest, dmax), "empty dmax")
             BOS_ATTR(!_BOS_NULL(dest) && _BOSW_OVR(dest, dmax), "dest overflow")
                 BOS_ATTR(!_BOS_NULL(dest) && (char8_t *)dest == *srcp,
-                         "dest overlap") BOS_CHK2(*srcp, len)
+                         "dest overlap") BOS_NULL(*srcp)
                     BOS_ATTR(dmax &&len > dmax, "len overflow >dmax");
 #define u8rtowcs_s(retvalp, dest, dmax, srcp, len, ps)                         \
     _u8rtowcs_s_chk(retvalp, dest, dmax, srcp, len, ps, BOS(dest))
@@ -399,7 +399,7 @@ EXTERN errno_t _u8rtowcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
 EXTERN errno_t _wcstou8_s_chk(size_t *restrict retvalp, char8_t *restrict dest,
                               rsize_t dmax, const wchar_t *restrict src,
                               rsize_t len, const size_t destbos)
-    BOS_NULL(retvalp) BOS_CHK(dest) BOSW_CHK2(src, len)
+    BOS_NULL(retvalp) BOS_CHK(dest) BOS_NULL(src)
         BOS_ATTR(dmax &&len > dmax, "len overflow >dmax");
 #define wcstou8_s(retvalp, dest, dmax, src, len)                               \
     _wcstou8_s_chk(retvalp, dest, dmax, src, len, BOS(dest))
@@ -411,7 +411,7 @@ EXTERN errno_t _wcsrtou8_s_chk(size_t *restrict retvalp, char8_t *restrict dest,
     BOS_NULL(ps) BOS_ATTR(!_BOS_NULL(dest) && !dmax, "empty dmax")
         BOS_ATTR(!_BOS_NULL(dest) && _BOS_OVR(dest, dmax), "dest overflow")
             BOS_ATTR(!_BOS_NULL(dest) && (void *)dest == (void *)srcp,
-                     "dest overlap") BOS_NULL(srcp) BOSW_CHK2(*srcp, len)
+                     "dest overlap") BOS_NULL(srcp) BOS_NULL(*srcp)
                 BOS_ATTR(dmax &&len > dmax, "len overflow >dmax");
 #define wcsrtou8_s(retvalp, dest, dmax, srcp, len, ps)                         \
     _wcsrtou8_s_chk(retvalp, dest, dmax, srcp, len, ps, BOS(dest))
