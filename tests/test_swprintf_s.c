@@ -272,24 +272,25 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
-    /* output longer than the internal 512 temp buffer: vswprintf fails
-       again and the error is returned. */
+    /* output longer than the internal RSIZE_MAX_WSTR temp buffer: vswprintf
+       fails again and the error is returned. */
     wmemset(bigsrc, L'a', 1099);
     bigsrc[1099] = L'\0';
     wcscpy(str1, L"keep");
     rc = swprintf_s(str1, 20, L"%ls", bigsrc);
-    if (!use_msvcrt) {
+    if (!use_msvcrt && sizeof(wchar_t) > 2) { /* 16-bit: ESNOSPC */
         ERR(-1);
     } else {
         ANYERR();
     }
 
-    /* dmax >= 512: a bigger temp buffer is allocated. Too long for dmax. */
+    /* dmax >= 512: too long for dmax, but not for the temp buffer */
     wmemset(bigsrc, L'a', 700);
     bigsrc[700] = L'\0';
     rc = swprintf_s(big, 600, L"%ls", bigsrc);
     if (!use_msvcrt) {
-        ERR(-1);
+        ERR(-ESNOSPC);
+        WEXPNULL(big)
     } else {
         ANYERR();
     }

@@ -186,7 +186,7 @@ EXPORT int swprintf_s(wchar_t *restrict dest, rsize_t dmax,
         /* a temp. buffer to find out if it would fit; on the heap, a static
          * one is not thread-safe */
         {
-            size_t n = dmax < 512 ? 512 : dmax;
+            const size_t n = RSIZE_MAX_WSTR;
             wchar_t *tmp = (wchar_t *)malloc(n * sizeof(wchar_t));
             if (!tmp) {
                 handle_werror(dest, dmax, "swprintf_s: malloc failed", ENOMEM);
