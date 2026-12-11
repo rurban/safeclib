@@ -473,6 +473,16 @@ int test_vsnprintf_s(void) {
     /* wide strings and chars */
     CHK(4, "abc|", LEN, "%ls|", L"abc")
     CHK(3, "ab|", LEN, "%.2ls|", L"abc")
+    CHK(2, "[]", LEN, "[%ls]", L"")
+    /* the precision bounds the read: arg needs no NUL. 0 is 0 */
+    {
+        wchar_t *wsrc = (wchar_t *)malloc(4 * sizeof(wchar_t));
+        wmemcpy(wsrc, L"abcd", 4);
+        CHK(5, "abcd|", LEN, "%.4ls|", wsrc)
+        CHK(3, "ab|", LEN, "%.2ls|", wsrc)
+        CHK(1, "|", LEN, "%.*ls|", 0, wsrc)
+        free(wsrc);
+    }
     CHK(6, "  abc|", LEN, "%5ls|", L"abc")
     CHK(6, "abc  |", LEN, "%-5ls|", L"abc")
     CHK(2, "x|", LEN, "%lc|", (wint_t)'x')
@@ -513,6 +523,11 @@ int test_vsnprintf_s(void) {
         CHK(-EILSEQ, "", LEN, "%lc|", (wint_t)0xD800)
         CHK(-EILSEQ, "", LEN, "%lc|", (wint_t)0x110000)
         CHK(-EILSEQ, "", LEN, "%lc|", (wint_t)0x7fffffff)
+        CHK(6, "\xc3\xa4\xc3\xb6\xc3\xbc", LEN, "%ls", L"\u00e4\u00f6\u00fc")
+        CHK(3, "\xe2\x82\xac", LEN, "%ls", L"\u20ac")
+        /* the precision counts bytes, without a partial character */
+        CHK(3, "\xc3\xa4|", LEN, "%.3ls|", L"\u00e4\u00f6")
+        CHK(-ESNOSPC, "", 3, "%ls", L"\u00e4\u00f6")
         setlocale(LC_CTYPE, "C");
     }
 #endif
