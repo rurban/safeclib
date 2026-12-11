@@ -802,6 +802,12 @@ int test_wcsnorm_s(void) {
         rc = wcsnorm_compose_s(str, LEN, NULL, &ind, false);
         ERR(ESNULLP)
         INDCMP(!= 0)
+
+        ind = 3;
+        EXPECT_BOS("empty dest or dmax")
+        rc = wcsnorm_compose_s(str, 0, L"\x300\x301\x302", &ind, false);
+        ERR(ESZEROL)
+        INDCMP(!= 0)
 #endif
         /* the compiler does not know the size of dest */
         ind = 3;

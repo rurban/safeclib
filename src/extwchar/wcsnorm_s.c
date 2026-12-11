@@ -914,6 +914,7 @@ too_small:
  *          not greater than RSIZE_MAX_WSTR, then \c wcsnorm_reorder_s nulls
  * dest.
  * @retval  EOK        on success
+ * @retval  ESZEROL    when dmax = 0
  * @retval  ESNOSPC    when dmax too small for the result buffer
  * @retval  ESNULLP    when dest, src or lenp are NULL
  * @retval  ENOMEM     on malloc error
@@ -957,6 +958,14 @@ EXPORT errno_t _wcsnorm_compose_s_chk(wchar_t *restrict dest, rsize_t dmax,
         if (lenp)
             *lenp = 0;
         return RCNEGATE(ESNULLP);
+    }
+    if (unlikely(dmax == 0)) {
+        if (lenp)
+            *lenp = 0;
+        invoke_safe_str_constraint_handler("wcsnorm_compose_s: "
+                                           "dmax is 0",
+                                           (void *)dest, ESZEROL);
+        return RCNEGATE(ESZEROL);
     }
     if (destbos == BOS_UNKNOWN) {
         if (unlikely(dmax > RSIZE_MAX_WSTR)) {
@@ -1019,14 +1028,15 @@ EXPORT errno_t _wcsnorm_compose_s_chk(wchar_t *restrict dest, rsize_t dmax,
                 if (p < e)
                     continue;
             } else {
-                _ENC_W16(dest, dmax, cp);
-                if (unlikely(!dmax)) {
+                /* needs room for cp and the final \0 */
+                if (unlikely(dmax < 2)) {
                     handle_werror(orig_dest, orig_dmax,
                                   "wcsnorm_compose_s: "
                                   "dmax too small",
                                   ESNOSPC);
                     return RCNEGATE(ESNOSPC);
                 }
+                _ENC_W16(dest, dmax, cp);
                 continue;
             }
         } else {
