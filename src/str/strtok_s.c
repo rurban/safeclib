@@ -118,6 +118,11 @@
  *
  * @note C11 uses RSIZE_MAX, not RSIZE_MAX_STR.
  *
+ * @note dest[*dmax] is never accessed. If neither a delimiter nor the end of
+ *       the string is found within the *dmax characters, the string ends
+ *       there: the token extends up to dest[*dmax], and *dmax is set to 0.
+ *       So *dmax may also be the length of dest, not only its size.
+ *
  * @return  The strtok_s function returns a pointer to the first character
  *          of a token; or a null pointer if there is no token or there
  *          is a runtime-constraint violation.
@@ -133,7 +138,8 @@
  *          ESLEMAX     when *dmax > RSIZE_MAX_STR
  *          EOVERFLOW   when *dmax > size of dest
  *          ESLEWRNG    when *dmax != size of dest and --enable-error-dmax
- *          ESUNTERM    when unterminated string
+ *          ESUNTERM    when dest is unterminated with *dmax = size of dest,
+ *                      or delim is longer than STRTOK_DELIM_MAX_LEN
  * C11 just returns EINVAL
  *
  * @remarks
@@ -254,18 +260,10 @@ EXPORT char *_strtok_s_chk(char *restrict dest, rsize_t *restrict dmaxp,
     /*
      * scan dest for a delimiter
      */
-    dlen = *dmaxp;
+    dlen = dmax;
     ptoken = NULL;
     errno = 0;
-    while (*dest != '\0' && !ptoken) {
-
-        if (unlikely(dlen == 0)) {
-            *ptr = NULL;
-            invoke_safe_str_constraint_handler("strtok_s: dest is unterminated",
-                                               dest, ESUNTERM);
-            errno = ESUNTERM;
-            return (NULL);
-        }
+    while (dlen && *dest != '\0' && !ptoken) {
 
         /*
          * must scan the entire delimiter list
@@ -299,28 +297,10 @@ EXPORT char *_strtok_s_chk(char *restrict dest, rsize_t *restrict dmaxp,
     }
 
     /*
-     * if the beginning of a token was not found, then no
-     * need to continue the scan.
+     * Now we need to locate the end of the token, if the beginning of
+     * a token was found.
      */
-    if (ptoken == NULL) {
-        *dmaxp = dlen;
-        return (ptoken);
-    }
-
-    /*
-     * Now we need to locate the end of the token
-     */
-    while (*dest != '\0') {
-
-        if (unlikely(dlen == 0)) {
-            *ptr = NULL;
-            *dmaxp = 0;
-            *dest = '\0';
-            invoke_safe_str_constraint_handler("strtok_s: dest is unterminated",
-                                               dest, ESUNTERM);
-            errno = ESUNTERM;
-            return (NULL);
-        }
+    while (ptoken && dlen && *dest != '\0') {
 
         slen = STRTOK_DELIM_MAX_LEN;
         pt = delim;
@@ -355,6 +335,20 @@ EXPORT char *_strtok_s_chk(char *restrict dest, rsize_t *restrict dmaxp,
         }
         dest++;
         dlen--;
+    }
+
+    /*
+     * dmax chars were scanned without a NUL. dest[dmax] is not accessed,
+     * the string ends there. Only with dmax being the size of dest it is
+     * known to be unterminated.
+     */
+    if (unlikely(dlen == 0 && dmax == destbos)) {
+        *ptr = NULL;
+        *dmaxp = 0;
+        invoke_safe_str_constraint_handler("strtok_s: dest is unterminated",
+                                           (void *)orig_dest, ESUNTERM);
+        errno = ESUNTERM;
+        return (NULL);
     }
 
     *dmaxp = dlen;
