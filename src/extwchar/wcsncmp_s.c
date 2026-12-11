@@ -132,6 +132,11 @@ EXPORT errno_t _wcsncmp_s_chk(const wchar_t *restrict dest, rsize_t dmax,
         count--;
     }
 
-    *resultp = (dmax && smax && count) ? *dest - *src : 0;
+    if (dmax && smax && count && *dest != *src) {
+        /* wchar_t may be a signed or unsigned 32-bit: the diff overflows */
+        const int64_t diff = (int64_t)*dest - (int64_t)*src;
+        *resultp =
+            diff > INT_MAX ? INT_MAX : diff < INT_MIN ? INT_MIN : (int)diff;
+    }
     return RCNEGATE(EOK);
 }
