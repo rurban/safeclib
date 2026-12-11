@@ -94,6 +94,7 @@ EXPORT int wprintf_s(const wchar_t *restrict fmt, ...) {
         return -(EINVAL);
     }
 
+    errno = 0;
     va_start(ap, fmt);
     ret = vwprintf(fmt, ap);
     va_end(ap);
