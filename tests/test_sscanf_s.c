@@ -277,6 +277,16 @@ static int test_scan_core(void) {
     errno = 0;
     rc = sscanf_s("abc", "%3c", buf, (rsize_t)2); /* too small */
     CKRC(EOF) CKERRNO(ESNOSPC)
+    {
+        /* exact-size dest: the overflow must not write dest[destsize] */
+        char *heap = (char *)malloc(2);
+        vsz = 2;
+        heap[0] = 'z';
+        errno = 0;
+        rc = sscanf_s("abc", "%3c", heap, vsz);
+        CKRC(EOF) CKERRNO(ESNOSPC) CKINT(heap[0], 0)
+        free(heap);
+    }
 
     /* %s */
     rc = sscanf_s("  hello world", "%s", buf, (rsize_t)sizeof(buf));
@@ -402,6 +412,15 @@ static int test_scan_core(void) {
         errno = 0;
         rc = sscanf_s("abcdef", "%ls", wb, (rsize_t)3);
         CKRC(EOF) CKERRNO(ESNOSPC)
+        {
+            wchar_t *wheap = (wchar_t *)malloc(2 * sizeof(wchar_t));
+            vsz = 2;
+            wheap[0] = L'z';
+            errno = 0;
+            rc = sscanf_s("abc", "%3lc", wheap, vsz);
+            CKRC(EOF) CKERRNO(ESNOSPC) CKINT(wheap[0], 0)
+            free(wheap);
+        }
         rc = sscanf_s("*", "%*ls");
         CKRC(0)
         rc = sscanf_s("wide str", "%mls", &wp);

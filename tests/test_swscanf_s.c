@@ -260,6 +260,18 @@ static int test_wscan_core(void) {
     rc = swscanf_s(L"abc", L"%3c", buf, (rsize_t)2); /* too small */
     WCKRC(EOF)
     WCKERRNO(ESNOSPC)
+    {
+        /* exact-size dest: the overflow must not write dest[destsize] */
+        char *heap = (char *)malloc(2);
+        wvsz = 2;
+        heap[0] = 'z';
+        errno = 0;
+        rc = swscanf_s(L"abc", L"%3c", heap, wvsz);
+        WCKRC(EOF)
+        WCKERRNO(ESNOSPC)
+        WCKINT(heap[0], 0)
+        free(heap);
+    }
 
     /* %s */
     rc = swscanf_s(L"  hello world", L"%s", buf, (rsize_t)sizeof(buf));
@@ -400,6 +412,17 @@ static int test_wscan_core(void) {
         rc = swscanf_s(L"abcdef", L"%ls", wb, (rsize_t)3);
         WCKRC(EOF) WCKERRNO(ESNOSPC) rc = swscanf_s(L"*", L"%*ls");
         WCKRC(0)
+        {
+            wchar_t *wheap = (wchar_t *)malloc(2 * sizeof(wchar_t));
+            wvsz = 2;
+            wheap[0] = L'z';
+            errno = 0;
+            rc = swscanf_s(L"abc", L"%3lc", wheap, wvsz);
+            WCKRC(EOF)
+            WCKERRNO(ESNOSPC)
+            WCKINT(wheap[0], 0)
+            free(wheap);
+        }
         rc = swscanf_s(L"wide str", L"%mls", &wp);
         WCKRC(1)
         if (wp) {
@@ -441,6 +464,19 @@ static int test_wscan_core(void) {
                 p1 = NULL;
                 rc = swscanf_s(wide, L"%[^y]", mb, (rsize_t)32);
                 WCKRC(1)
+                {
+                    /* multibyte output filling the dest exactly, then
+                       one more char: must not write dest[destsize] */
+                    char *heap = (char *)malloc(3);
+                    const wchar_t in[] = {L'a', 0xe9, L'b', 0};
+                    wvsz = 3;
+                    errno = 0;
+                    rc = swscanf_s(in, L"%3c", heap, wvsz);
+                    WCKRC(EOF)
+                    WCKERRNO(ESNOSPC)
+                    WCKINT(heap[0], 0)
+                    free(heap);
+                }
             }
             SETLOCALE_C;
             errno = 0;
