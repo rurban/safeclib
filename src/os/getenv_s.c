@@ -112,12 +112,19 @@ EXPORT errno_t _getenv_s_chk(size_t *restrict len, char *restrict dest,
             BND_CHK_PTR_BOUNDS(dest, dmax);
         } else {
             if (unlikely(dmax > destbos)) {
-            err_dmax:
+                if (dmax > RSIZE_MAX_STR) {
+                err_dmax:
+                    if (len)
+                        *len = 0;
+                    invoke_safe_str_constraint_handler(
+                        "getenv_s: dmax exceeds max", (void *)dest, ESLEMAX);
+                    return RCNEGATE(ESLEMAX);
+                }
                 if (len)
                     *len = 0;
-                invoke_safe_str_constraint_handler("getenv_s: dmax exceeds max",
-                                                   (void *)dest, ESLEMAX);
-                return RCNEGATE(ESLEMAX);
+                invoke_safe_str_constraint_handler(
+                    "getenv_s: dmax exceeds dest", (void *)dest, EOVERFLOW);
+                return RCNEGATE(EOVERFLOW);
             }
         }
     } else {
@@ -132,7 +139,7 @@ EXPORT errno_t _getenv_s_chk(size_t *restrict len, char *restrict dest,
     if (unlikely(name == NULL)) {
         if (len)
             *len = 0;
-        if (likely(dest)) {
+        if (likely(dest && dmax)) {
             handle_error(dest, dmax, "getenv_s: name is null", ESNULLP);
         } else {
             invoke_safe_str_constraint_handler("getenv_s: name is null", NULL,
@@ -153,7 +160,8 @@ EXPORT errno_t _getenv_s_chk(size_t *restrict len, char *restrict dest,
 #ifdef SAFECLIB_STR_NULL_SLACK
             memset(dest, 0, dmax);
 #else
-            *dest = '\0';
+            if (dmax)
+                *dest = '\0';
 #endif
         }
         if (len)
