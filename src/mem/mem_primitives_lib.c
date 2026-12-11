@@ -57,14 +57,14 @@
 
 #if __WORDSIZE != 64
 
-void mem_prim_set(void *dest, uint32_t len, uint8_t value) {
+void mem_prim_set(void *dest, size_t len, uint8_t value) {
     /* Avoid possible compiler optimization */
     /* See
      * https://wiki.sei.cmu.edu/confluence/display/c/MSC06-C.+Beware+of+compiler+optimizations
      */
     volatile uint8_t *dp;
-    uint32_t count;
-    uint32_t lcount;
+    size_t count;
+    size_t lcount;
 
     uint32_t *lp;
     uint32_t value32;
@@ -165,7 +165,7 @@ void mem_prim_set(void *dest, uint32_t len, uint8_t value) {
 
 #else /* __WORDSIZE != 64 */
 /* optimized for 64bit words */
-void mem_prim_set(void *dest, uint32_t len, uint8_t value) {
+void mem_prim_set(void *dest, size_t len, uint8_t value) {
     volatile uint8_t *dp;
     uint64_t count;
     uint64_t lcount;
@@ -281,7 +281,7 @@ void mem_prim_set(void *dest, uint32_t len, uint8_t value) {
  * @param[in]  value uint16_t value
  *
  */
-void mem_prim_set16(uint16_t *dest, uint32_t len, uint16_t value) {
+void mem_prim_set16(uint16_t *dest, size_t len, uint16_t value) {
 
     volatile uint16_t *dp = dest;
     while (len != 0) {
@@ -362,7 +362,7 @@ void mem_prim_set16(uint16_t *dest, uint32_t len, uint16_t value) {
  *
  *
  */
-void mem_prim_set32(uint32_t *dest, uint32_t len, uint32_t value) {
+void mem_prim_set32(uint32_t *dest, size_t len, uint32_t value) {
     volatile uint32_t *dp = dest;
     while (len != 0) {
 
@@ -444,7 +444,7 @@ void mem_prim_set32(uint32_t *dest, uint32_t len, uint32_t value) {
 
 #if __WORDSIZE != 64
 
-void mem_prim_move(void *dest, const void *src, uint32_t len) {
+void mem_prim_move(void *dest, const void *src, size_t len) {
 
 #define wsize sizeof(uint32_t)
 #define wmask (wsize - 1)
@@ -452,7 +452,7 @@ void mem_prim_move(void *dest, const void *src, uint32_t len) {
     uint8_t *dp = (uint8_t *)dest;
     const uint8_t *sp = (uint8_t *)src;
 
-    uint32_t tsp;
+    size_t tsp;
 
     /*
      * Determine if we need to copy forward or backward (overlap)
@@ -591,7 +591,7 @@ void mem_prim_move(void *dest, const void *src, uint32_t len) {
 #else /* __WORDSIZE != 64 */
 
 /* moves memory, optimized for 64bit words */
-void mem_prim_move(void *dest, const void *src, uint32_t len) {
+void mem_prim_move(void *dest, const void *src, size_t len) {
 #undef wsize
 #undef wmask
 #define wsize sizeof(uint64_t)
@@ -749,7 +749,7 @@ void mem_prim_move(void *dest, const void *src, uint32_t len) {
  *
  */
 
-EXPORT void mem_prim_move8(uint8_t *dest, const uint8_t *src, uint32_t len) {
+EXPORT void mem_prim_move8(uint8_t *dest, const uint8_t *src, size_t len) {
     uint8_t *dp = dest;
     const uint8_t *sp = src;
     /*
@@ -916,7 +916,7 @@ EXPORT_SYMBOL(mem_prim_move8);
  * @param[in]  len     maximum number uint16_t of src that can be copied
  *
  */
-void mem_prim_move16(uint16_t *dest, const uint16_t *src, uint32_t len) {
+void mem_prim_move16(uint16_t *dest, const uint16_t *src, size_t len) {
     uint16_t *dp = dest;
     const uint16_t *sp = src;
     /*
@@ -1079,7 +1079,7 @@ void mem_prim_move16(uint16_t *dest, const uint16_t *src, uint32_t len) {
  * @param[in]  len     maximum number uint32_t of sp that can be copied
  *
  */
-void mem_prim_move32(uint32_t *dest, const uint32_t *src, uint32_t len) {
+void mem_prim_move32(uint32_t *dest, const uint32_t *src, size_t len) {
     uint32_t *dp = dest;
     const uint32_t *sp = src;
     /*
