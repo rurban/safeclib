@@ -286,30 +286,29 @@ static int _u8decomp_compat_s(char8_t *dest, rsize_t dmax, uint32_t cp) {
 }
 #endif
 
+/* decomposes a hangul syllable into its 2 or 3 jamo: L, V and the optional
+   T, of 3 utf-8 bytes each */
 static int _u8decomp_hangul_s(char8_t *dest, rsize_t dmax, const uint32_t cp) {
     const uint32_t sindex = cp - Hangul_SBase;
     const uint32_t lindex = sindex / Hangul_NCount;
     const uint32_t vindex = (sindex % Hangul_NCount) / Hangul_TCount;
     const uint32_t tindex = sindex % Hangul_TCount;
+    const int len = tindex ? 9 : 6;
 
-    if (unlikely(dmax < 4)) {
+    if (unlikely(dmax < (rsize_t)len + 1)) {
         return -(ESNOSPC);
     }
 
-    dest[0] = lindex + Hangul_LBase;
-    dest[1] = vindex + Hangul_VBase;
-    if (tindex) {
-        dest[2] = tindex + Hangul_TBase;
-        dest[3] = 0;
-        return 3;
-    } else {
-        dest[2] = 0;
-        return 2;
-    }
+    enc_utf8(dest, lindex + Hangul_LBase);
+    enc_utf8(dest + 3, vindex + Hangul_VBase);
+    if (tindex)
+        enc_utf8(dest + 6, tindex + Hangul_TBase);
+    dest[len] = 0;
+    return len;
 }
 
 /* codepoint canonical decomposition.
-   dmax should be > 4,
+   dmax should be > 5, 10 for hangul,
    19 with the single arabic outlier U+FDFA for compat accepted,
    but we only do canon here.
    returns a negative errno_t on error

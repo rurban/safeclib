@@ -93,10 +93,10 @@ static int check_norm_edges(void) {
         rc = u8norm_decompose_s(d, 5, s, &ind, false);
         ERR(ESNOSPC)
 
-        /* hangul syllable needs 3 bytes of room, only 2 left */
+        /* the 2nd hangul syllable needs 6 bytes and the NUL, only 6 left */
         memset(buf, 'X', sizeof(buf));
         strcpy((char *)s, "\xEA\xB0\x80\xEA\xB0\x80");
-        rc = u8norm_decompose_s(d, 5, s, &ind, false);
+        rc = u8norm_decompose_s(d, 12, s, &ind, false);
         ERR(ESNOSPC)
     }
 
@@ -117,10 +117,10 @@ static int check_norm_edges(void) {
         rc = u8norm_decompose_s(d, 5, s, &ind, false);
         ERR(ESNOSPC)
 
-        /* hangul syllable needs 3 bytes of room, only 2 left */
+        /* the 2nd hangul syllable needs 6 bytes and the NUL, only 6 left */
         memset(buf, 'X', sizeof(buf));
         strcpy((char *)s, "\xEA\xB0\x80\xEA\xB0\x80");
-        rc = u8norm_decompose_s(d, 5, s, &ind, false);
+        rc = u8norm_decompose_s(d, 12, s, &ind, false);
         ERR(ESNOSPC)
     }
 
@@ -285,6 +285,63 @@ static int check_norm_edges(void) {
     ERR(EOK)
     EXPSTR((char *)out, "\xEA\xB0\x81");
     INDCMP(!= 3)
+
+    /* hangul decomposes to the utf-8 encoded jamo: LV U+AC00, LVT U+AC01 */
+    rc = u8norm_s(out, 32, (const char8_t *)"\xEA\xB0\x80", WCSNORM_NFD, &ind);
+    ERR(EOK)
+    EXPSTR((char *)out, "\xE1\x84\x80\xE1\x85\xA1");
+    INDCMP(!= 6)
+
+    rc = u8norm_s(out, 32, (const char8_t *)"\xEA\xB0\x81", WCSNORM_NFD, &ind);
+    ERR(EOK)
+    EXPSTR((char *)out, "\xE1\x84\x80\xE1\x85\xA1\xE1\x86\xA8");
+    INDCMP(!= 9)
+
+    /* exact fit of 2x U+B0B3 (with the last T), and one byte too short */
+    {
+        static volatile size_t hsz = 19;
+        char8_t *hp = (char8_t *)malloc(hsz);
+        if (!hp)
+            return errs + 1;
+        rc = u8norm_s(hp, hsz, (const char8_t *)"\xEB\x82\xB3\xEB\x82\xB3",
+                      WCSNORM_NFD, &ind);
+        ERR(EOK)
+        EXPSTR((char *)hp, "\xE1\x84\x82\xE1\x85\xA1\xE1\x87\x82"
+                           "\xE1\x84\x82\xE1\x85\xA1\xE1\x87\x82");
+        INDCMP(!= 18)
+        rc = u8norm_s(hp, hsz - 1, (const char8_t *)"\xEB\x82\xB3\xEB\x82\xB3",
+                      WCSNORM_NFD, &ind);
+        ERR(ESNOSPC)
+        EXPNULL((char *)hp)
+        free(hp);
+    }
+
+    /* all hangul syllables roundtrip via NFD and NFC */
+    {
+        uint32_t cp;
+        for (cp = 0xAC00; cp <= 0xD7A3; cp++) {
+            char8_t syl[4];
+            rsize_t nfdlen = (cp - 0xAC00) % 28 ? 9 : 6;
+            syl[0] = (char8_t)(0xe0 | (cp >> 12));
+            syl[1] = (char8_t)(0x80 | ((cp >> 6) & 0x3f));
+            syl[2] = (char8_t)(0x80 | (cp & 0x3f));
+            syl[3] = 0;
+            rc = u8norm_s(buf, 32, syl, WCSNORM_NFD, &ind);
+            if (rc != EOK || ind != nfdlen || strlen((char *)buf) != nfdlen) {
+                debug_printf("%s %u  Error %d NFD U+%04X len=%u\n",
+                             __FUNCTION__, __LINE__, (int)rc, (unsigned)cp,
+                             (unsigned)ind);
+                errs++;
+            }
+            rc = u8norm_s(out, 32, buf, WCSNORM_NFC, &ind);
+            if (rc != EOK || ind != 3 || strcmp((char *)out, (char *)syl)) {
+                debug_printf("%s %u  Error %d NFC U+%04X len=%u\n",
+                             __FUNCTION__, __LINE__, (int)rc, (unsigned)cp,
+                             (unsigned)ind);
+                errs++;
+            }
+        }
+    }
 
     /* starters without any composition entry: sparse table rows/planes */
     rc = u8norm_s(out, 32, (const char8_t *)"\xE4\xB8\x80\xCC\x81", WCSNORM_NFC,
