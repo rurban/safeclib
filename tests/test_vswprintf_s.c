@@ -108,8 +108,12 @@ int test_vswprintf_s(void) {
         ERRNO_MSVC(0, EINVAL);
     }
 
+    wcscpy(str1, L"aaaa");
     rc = vtwprintf_s(str1, LEN, BOS(str1), NULL, NULL);
     ERRNO_MSVC(-ESNULLP, EINVAL);
+    if (!use_msvcrt) {
+        WEXPNULL(str1)
+    }
 
     /*--------------------------------------------------*/
 
@@ -129,8 +133,12 @@ int test_vswprintf_s(void) {
     /*--------------------------------------------------*/
 
     str2[0] = '\0';
+    wcscpy(str1, L"aaaa");
     rc = vtwprintf_s(str1, LEN, BOS(str1), L"%s %n", str2);
     ERR(-EINVAL)
+    if (!use_msvcrt) {
+        WEXPNULL(str1)
+    }
 
     /* %n in any form is rejected, nothing is stored */
     if (!use_msvcrt) {

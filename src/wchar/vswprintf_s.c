@@ -94,6 +94,7 @@ any of the arguments corresponding to %s is a null pointer
  * @retval  -EOVERFLOW when \c dmax > size of dest
  * @retval  -ESNOSPC when return value exceeds dmax
  * @retval  -EINVAL  when \c fmt contains \c %n
+ * @retval  -ENOMEM  when malloc fails
  * @retval  -1       if an encoding error occurred or if n or more wide
  * characters are requested to be written.
  * @retval  0        on some other error
@@ -137,21 +138,19 @@ EXPORT int _vswprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
         }
     }
 
-    if (unlikely(fmt == NULL)) {
-        invoke_safe_str_constraint_handler("vswprintf_s: fmt is null",
-                                           (void *)dest, ESNULLP);
-        return -(ESNULLP);
-    }
-
     if (unlikely(dmax == 0)) {
         invoke_safe_str_constraint_handler("vswprintf_s: dmax is 0",
                                            (void *)dest, ESZEROL);
         return -(ESZEROL);
     }
 
+    if (unlikely(fmt == NULL)) {
+        handle_werror(dest, dmax, "vswprintf_s: fmt is null", ESNULLP);
+        return -(ESNULLP);
+    }
+
     if (unlikely(safec_wfmt_has_n(fmt))) {
-        invoke_safe_str_constraint_handler("vswprintf_s: illegal %n",
-                                           (void *)dest, EINVAL);
+        handle_werror(dest, dmax, "vswprintf_s: illegal %n", EINVAL);
         return -(EINVAL);
     }
 
@@ -171,8 +170,10 @@ EXPORT int _vswprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
         if (dmax == 1)
             goto nospc;
         tmp = (wchar_t *)malloc(RSIZE_MAX_WSTR * sizeof(wchar_t));
-        if (!tmp)
-            return -(ESNOSPC);
+        if (!tmp) {
+            handle_werror(dest, dmax, "vswprintf_s: malloc failed", ENOMEM);
+            return -(ENOMEM);
+        }
         ret = vswprintf(tmp, RSIZE_MAX_WSTR, fmt, ap2);
         free(tmp);
         if (ret > 0) {
