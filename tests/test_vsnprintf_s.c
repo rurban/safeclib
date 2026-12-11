@@ -75,6 +75,15 @@ int test_vsnprintf_s(void);
                      __FUNCTION__, __LINE__, (int)len2, str2, (int)rc, str1);  \
         errs++;                                                                \
     }
+/* same with more args, as the * width and precision */
+#define CHKLIBCV(...)                                                          \
+    rc = vtprintf_s(str1, LEN, __VA_ARGS__);                                   \
+    len2 = snprintf(str2, LEN, __VA_ARGS__);                                   \
+    if (rc != len2 || strcmp(str1, str2) != 0) {                               \
+        debug_printf("%s %u  Expected %d \"%s\", got %d \"%s\"\n",             \
+                     __FUNCTION__, __LINE__, (int)len2, str2, (int)rc, str1);  \
+        errs++;                                                                \
+    }
 /* known deviations from C99: only check for a sane, terminated result */
 #define CHKSANE(fmt, arg)                                                      \
     rc = vtprintf_s(str1, LEN, fmt, arg);                                      \
@@ -611,6 +620,8 @@ int test_vsnprintf_s(void) {
     CHKLIBC("%.2a", 1.0)
     CHKLIBC("%a|", 1.5)
     CHKLIBC("%A|", 1.5)
+    CHKLIBCV("%*a|", 12, 1.0)
+    CHKLIBCV("%-*.*a|", 12, 1, 1.0)
     CHK(3, "nan", LEN, "%a", NAN)
     CHK(3, "NAN", LEN, "%A", NAN)
     CHK(3, "inf", LEN, "%a", INFINITY)
@@ -627,6 +638,9 @@ int test_vsnprintf_s(void) {
     CHKLIBC("%Lf", 1.5L)
     CHKLIBC("%Lf|", 3.0L)
     CHKLIBC("%Lf", 1e30L)
+    CHKLIBC("%Lf", 1e100L) /* more than 63 chars */
+    CHKLIBCV("%*.*Lf|", 12, 2, 1.0L)
+    CHKLIBCV("%-*Lf|", 12, 1.0L)
     CHK(3, "inf", LEN, "%Lf", HUGE_VALL)
     CHK(4, "-inf", LEN, "%Lf", -HUGE_VALL)
     CHK(4, "+inf", LEN, "%+Lf", HUGE_VALL)
@@ -644,6 +658,9 @@ int test_vsnprintf_s(void) {
     CHKLIBC("%La", 1.0L)
     CHKLIBC("%LA", 1.0L)
     CHKLIBC("%La|", 1.0L)
+    CHKLIBCV("%.*La|", 1, 1.0L)
+    CHKLIBCV("%*.*Le|", 12, 2, 1.0L)
+    CHKLIBCV("%#*.*Lg|", 12, 2, 1.0L)
     CHK(3, "inf", LEN, "%Le", HUGE_VALL)
     CHK(3, "inf", LEN, "%La", HUGE_VALL)
 #ifndef __NEWLIB__ /* no %a, converts any wchar_t */
