@@ -265,6 +265,34 @@ typedef unsigned long uintptr_t;
 #include "mem/safe_mem_constraint.h"
 #include "safe_lib.h"
 
+/* The constraint handlers are set and invoked by concurrent threads:
+   atomic load and exchange of a handler pointer. */
+#if defined(__KERNEL__)
+#include <linux/atomic.h>
+#define safec_handler_load(p) READ_ONCE(*(p))
+#define safec_handler_xchg(p, h) xchg((p), (h))
+#elif defined(__ATOMIC_ACQUIRE) /* gcc 4.7+, clang */
+#define safec_handler_load(p) __atomic_load_n((p), __ATOMIC_ACQUIRE)
+#define safec_handler_xchg(p, h) __atomic_exchange_n((p), (h), __ATOMIC_ACQ_REL)
+#elif defined(_MSC_VER)
+#include <intrin.h>
+#define safec_handler_load(p)                                                  \
+    ((constraint_handler_t)_InterlockedCompareExchangePointer(                 \
+        (void *volatile *)(p), NULL, NULL))
+#define safec_handler_xchg(p, h)                                               \
+    ((constraint_handler_t)_InterlockedExchangePointer((void *volatile *)(p), \
+                                                       (void *)(h)))
+#else
+/* no known atomics, e.g. sdcc: assume a single thread */
+#define safec_handler_load(p) (*(p))
+INLINE constraint_handler_t safec_handler_xchg(constraint_handler_t *p,
+                                               constraint_handler_t h) {
+    constraint_handler_t prev = *p;
+    *p = h;
+    return prev;
+}
+#endif
+
 /* needed for -Wcast-align */
 #if defined(__clang__) || defined(__clang) ||                                  \
     (defined(__GNUC__) && ((__GNUC__ * 100) + __GNUC_MINOR__) >= 406)

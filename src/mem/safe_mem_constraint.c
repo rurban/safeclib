@@ -82,18 +82,17 @@ static
  *    and system software interfaces, Extensions to the C Library,
  *    Part I: Bounds-checking interfaces
  *
+ * @note
+ *    The handler is replaced atomically, so it may be set while other
+ *    threads invoke it.
+ *
  * @see
  *    set_str_constraint_handler_s()
  */
 EXPORT constraint_handler_t
 set_mem_constraint_handler_s(constraint_handler_t handler) {
-    constraint_handler_t prev_handler = mem_handler;
-    if (NULL == handler) {
-        mem_handler = sl_default_handler;
-    } else {
-        mem_handler = handler;
-    }
-    return prev_handler;
+    return safec_handler_xchg(&mem_handler,
+                              handler ? handler : sl_default_handler);
 }
 #ifdef __KERNEL__
 EXPORT_SYMBOL(set_mem_constraint_handler_s);
@@ -106,13 +105,18 @@ EXPORT_SYMBOL(set_mem_constraint_handler_s);
  * @details
  *    The thrd_set_mem_constraint_handler_s function behaves the same way
  *    as the set_mem_constraint_handler_s function except that it sets the
- *    runtime-constraint handler to the handler only for the calling thread and
- *    for any threads that are yet to be created by the calling thread. The
- *    function has no effect on other threads in the program.
+ *    runtime-constraint handler to the handler only for the calling thread.
+ *    The function has no effect on other threads in the program.
  *    If the handler argument is a null pointer, the thread-local handler is
  *    removed, and the handler set by set_mem_constraint_handler_s is used
  *    again for the calling thread. The return values of the two functions
  *    are identical.
+ *
+ * @note
+ *    Unlike N2809 threads created later by the calling thread do not inherit
+ *    its handler, they start without a thread-local handler. Without
+ *    compiler support for thread-local storage there is only one such
+ *    handler for all threads.
  *
  * @remark SPECIFIED IN
  *    ISO/IEC JTC1 SC22 WG14 N2809
@@ -123,9 +127,7 @@ EXPORT_SYMBOL(set_mem_constraint_handler_s);
  */
 EXPORT constraint_handler_t
 thrd_set_mem_constraint_handler_s(constraint_handler_t handler) {
-    constraint_handler_t prev_handler = thrd_mem_handler;
-    thrd_mem_handler = handler;
-    return prev_handler;
+    return safec_handler_xchg(&thrd_mem_handler, handler);
 }
 #ifdef __KERNEL__
 EXPORT_SYMBOL(thrd_set_mem_constraint_handler_s);
@@ -148,13 +150,12 @@ EXPORT_SYMBOL(thrd_set_mem_constraint_handler_s);
  */
 EXPORT void invoke_safe_mem_constraint_handler(const char *msg, void *ptr,
                                                errno_t error) {
-    if (NULL != thrd_mem_handler) {
-        thrd_mem_handler(msg, ptr, error);
-    } else if (NULL != mem_handler) {
-        mem_handler(msg, ptr, error);
-    } else {
-        sl_default_handler(msg, ptr, error);
-    }
+    constraint_handler_t handler = safec_handler_load(&thrd_mem_handler);
+    if (NULL == handler)
+        handler = safec_handler_load(&mem_handler);
+    if (NULL == handler)
+        handler = sl_default_handler;
+    handler(msg, ptr, error);
 }
 #ifdef __KERNEL__
 EXPORT_SYMBOL(invoke_safe_mem_constraint_handler);
