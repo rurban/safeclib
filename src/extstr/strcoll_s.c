@@ -68,6 +68,7 @@
  * @pre   resultp shall not be a null pointer.
  * @pre   dmax shall not be 0
  * @pre   dmax shall not be greater than RSIZE_MAX_STR and size of dest
+ * @pre   dest shall be null-terminated within dmax
  *
  * @return  The error code of the result. On EOK, see resultp.
  * @retval  EOK          when comparison is complete and the result is returned
@@ -78,6 +79,7 @@
  * @retval  EOVERFLOW    when dmax > size of dest (optionally, when the
  *                       compiler knows the object_size statically)
  * @retval  ESLEWRNG     when dmax != sizeof(dest) and --enable-error-dmax
+ * @retval  ESUNTERM     when dest is not terminated within dmax
  *
  * @see
  *    wcscoll_s(), strcmp_s(), strcasecmp_s()
@@ -105,12 +107,19 @@ EXPORT errno_t _strcoll_s_chk(const char *restrict dest, rsize_t dmax,
         CHK_DEST_OVR("strcoll_s", destbos)
     }
 
+    /* strcoll cannot be bounded */
+    if (unlikely(!memchr(dest, '\0', dmax))) {
+        invoke_safe_str_constraint_handler("strcoll_s: dest unterminated",
+                                           (void *)dest, ESUNTERM);
+        return RCNEGATE(ESUNTERM);
+    }
+
     return _strcoll_s_uchk(dest, src, resultp);
 }
 
 #ifndef FOR_DOXYGEN
-/* The constraints are already checked by _strcoll_s_chk or proven at
-   compile-time. GH #48 */
+/* The constraints are already checked by _strcoll_s_chk, dest and src are
+   null-terminated. GH #48 */
 EXPORT errno_t _strcoll_s_uchk(const char *dest, const char *src,
                                int *resultp) {
     *resultp = strcoll(dest, src);

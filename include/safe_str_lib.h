@@ -719,11 +719,9 @@ EXTERN errno_t _strcoll_s_chk(const char *restrict dest, rsize_t dmax,
                               const size_t destbos) BOS_CHK(dest) BOS_NULL(src)
     BOS_NULL(resultp);
 EXTERN errno_t _strcoll_s_uchk(const char *dest, const char *src, int *resultp);
+/* always checked: dest must be terminated within dmax */
 #define strcoll_s(dest, dmax, src, resultp)                                    \
-    _BOS_UCHK(_BOS_DMAX_OK(dest, dmax, 1) && _BOS_KNOWN(src) &&                \
-                  _BOS_KNOWN(resultp),                                         \
-              _strcoll_s_uchk(dest, src, resultp),                             \
-              _strcoll_s_chk(dest, dmax, src, resultp, BOS(dest)))
+    _strcoll_s_chk(dest, dmax, src, resultp, BOS(dest))
 
 /* Derived from windows extensions sec_api/string_s.h
    defined(MINGW_HAS_SECURE_API) */
