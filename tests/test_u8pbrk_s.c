@@ -64,11 +64,35 @@ int test_u8pbrk_s(void) {
     ERR(ESNOTFND)
     SUBNULL()
 
+    /* only the first slen bytes of the set are used, for each byte of dest */
+    strcpy((char *)str, "xyza");
+    rc = u8pbrk_s(str, LEN, (char8_t *)"abc", 1, &sub);
+    ERR(EOK)
+    PTREQ(sub, &str[3])
+    strcpy((char *)str, "b");
+    rc = u8pbrk_s(str, LEN, (char8_t *)"abc", 1, &sub);
+    ERR(ESNOTFND)
+    SUBNULL()
+    {
+        static volatile size_t usize = 1;
+        char8_t *uset = (char8_t *)malloc(usize);
+        if (uset) {
+            *uset = 'q';
+            rc = u8pbrk_s(str, LEN, uset, usize, &sub);
+            ERR(ESNOTFND)
+            SUBNULL()
+            free(uset);
+        }
+    }
+
 #if defined(HAVE___BUILTIN_OBJECT_SIZE) && !defined(HAVE_CT_BOS_OVR)
+    /* the searched string is kept */
+    strcpy((char *)str, "hello world");
     EXPECT_BOS("slen exceeds src")
     rc = u8pbrk_s(str, LEN, (char8_t *)"ow", 10, &sub);
     ERR(EOVERFLOW)
     SUBNULL()
+    EXPSTR((char *)str, "hello world")
 #endif
 
     /*--------------------------------------------------*/
@@ -80,7 +104,7 @@ int test_u8pbrk_s(void) {
         if (!hp)
             return errs + 1;
         strcpy((char *)hp, "ow");
-        strcpy((char *)str, "hello world"); /* cleared by the overflow above */
+        strcpy((char *)str, "hello world");
         rc = u8pbrk_s(hp, RSIZE_MAX_STR + 1, (char8_t *)"ow", 3, &sub);
         ERR(ESLEMAX)
         SUBNULL()

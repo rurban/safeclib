@@ -100,8 +100,15 @@ EXPORT errno_t _u8pbrk_s_chk(char8_t *dest, rsize_t dmax, char8_t *src,
         BND_CHK_PTR_BOUNDS(src, slen);
     } else {
         if (unlikely(slen > srcbos)) {
-            return handle_str_bos_overflow("u8pbrk_s: slen exceeds src",
-                                           (char *)dest, destbos);
+            if (unlikely(slen > RSIZE_MAX_STR)) {
+                invoke_safe_str_constraint_handler(
+                    "u8pbrk_s: slen exceeds dmax", (void *)src, ESLEMAX);
+                return RCNEGATE(ESLEMAX);
+            } else {
+                invoke_safe_str_constraint_handler("u8pbrk_s: slen exceeds src",
+                                                   (void *)src, EOVERFLOW);
+                return RCNEGATE(EOVERFLOW);
+            }
         }
     }
     if (unlikely(slen == 0)) {
@@ -117,15 +124,12 @@ EXPORT errno_t _u8pbrk_s_chk(char8_t *dest, rsize_t dmax, char8_t *src,
 
         ps = src;
         len = slen;
-        while (*ps) {
+        while (len && *ps) {
 
             /* check for a match with the set */
             if (*dest == *ps) {
                 *firstp = dest;
                 return RCNEGATE(EOK);
-            }
-            if (unlikely(!len)) {
-                return RCNEGATE(ESNOTFND);
             }
             ps++;
             len--;
