@@ -135,10 +135,8 @@ EXPORT errno_t _u8icpy_s_chk(char8i_t *restrict dest, rsize_t dmax,
 
     /* Normalize into a scratch buffer: the decomposed intermediate string
        may need more room than the composed result, and src may be dest. */
-    cap = (slen + 1) * 4;
-    if (cap > RSIZE_MAX_STR)
-        cap = RSIZE_MAX_STR;
-    else if (cap < 16)
+    cap = slen < RSIZE_MAX_STR / 4 ? (slen + 1) * 4 : RSIZE_MAX_STR;
+    if (cap < 16)
         cap = 16;
     if (cap > sizeof(stackbuf)) {
         buf = (char8_t *)malloc(cap);
