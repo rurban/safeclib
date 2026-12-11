@@ -357,6 +357,20 @@ int test_wcsrtombs_s(void) {
             CHECK_SLACK(hp, 8);
             free(lsrc);
         }
+
+        /* dest == *srcp */
+        {
+            static wchar_t wbuf[8];
+            wcscpy(wbuf, L"abc");
+            CLRPS;
+            rc = wcsrtombs_s(&ind, (char *)wbuf, 8, (cs = wbuf, &cs), 4, &ps);
+            ERR(ESOVRLP);
+            if (wcscmp(wbuf, L"abc")) {
+                debug_printf("%s %u  Error src converted in place\n",
+                             __FUNCTION__, __LINE__);
+                errs++;
+            }
+        }
         free(hp);
     }
 

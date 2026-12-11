@@ -198,7 +198,7 @@ EXPORT errno_t _wcsrtombs_s_chk(size_t *restrict retvalp, char *restrict dest,
         return RCNEGATE(ESNULLP);
     }
 
-    if (unlikely(dest == (char *)srcp)) {
+    if (unlikely(dest == (char *)srcp || dest == (char *)*srcp)) {
         invoke_safe_str_constraint_handler(
             "wcsrtombs_s: dest overlapping objects", (void *)dest, ESOVRLP);
         return RCNEGATE(ESOVRLP);
