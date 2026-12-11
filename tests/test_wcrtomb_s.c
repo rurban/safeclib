@@ -226,7 +226,7 @@ int test_wcrtomb_s(void) {
     }
 #endif
 
-    /* unknown dest size: dmax above RSIZE_MAX_WSTR */
+    /* unknown dest size: dmax above RSIZE_MAX_STR */
     if (!use_msvcrt) {
         static volatile size_t hsz = 16;
         char *hp = (char *)malloc(hsz);
@@ -234,7 +234,7 @@ int test_wcrtomb_s(void) {
             return errs + 1;
         }
         memset(hp, 'x', hsz);
-        rc = wcrtomb_s(&ind, hp, RSIZE_MAX_WSTR + 1, L'a', &ps);
+        rc = wcrtomb_s(&ind, hp, RSIZE_MAX_STR + 1, L'a', &ps);
         ERR(ESLEMAX);
 
         /* must not write past dmax */

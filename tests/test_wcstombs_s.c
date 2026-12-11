@@ -24,7 +24,7 @@ static wchar_t src[LEN];
 static volatile size_t v20 = 20;
 static char *volatile vnullc = NULL;
 static volatile size_t vzero = 0;
-static volatile size_t vrmw = RSIZE_MAX_WSTR + 1;
+static volatile size_t vrmw = RSIZE_MAX_STR + 1;
 
 int test_wcstombs_s(void);
 
@@ -219,8 +219,8 @@ int test_wcstombs_s(void) {
             }
         }
 
-        /* unknown dest size: dmax or len above RSIZE_MAX_WSTR */
-        rc = wcstombs_s(&ind, hp, RSIZE_MAX_WSTR + 1, (cs = L"abc", cs), 3);
+        /* unknown dest size: dmax or len above RSIZE_MAX_STR */
+        rc = wcstombs_s(&ind, hp, RSIZE_MAX_STR + 1, (cs = L"abc", cs), 3);
         ERR(ESLEMAX);
         rc = wcstombs_s(&ind, hp, 8, (cs = L"abc", cs), vrmw);
         ERR(ESLEMAX);
