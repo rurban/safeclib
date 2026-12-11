@@ -50,12 +50,12 @@ static size_t cmp_and_reset(FILE *out, const char *s) {
     if (win_wplus) {
         fclose(out);
         out = fopen(TMP, "r");
-        nread = fread(buf, pos, 1, out);
+        nread = fread(buf, 1, pos, out);
         fclose(out);
         out = fopen(TMP, "w");
     } else {
         rewind(out);
-        nread = fread(buf, pos, 1, out);
+        nread = fread(buf, 1, pos, out);
     }
     EXPSTR(buf, s)
     if (!win_wplus) {
@@ -95,12 +95,12 @@ int test_vfprintf_s(void) {
     if (win_wplus) {                                                           \
         fclose(out);                                                           \
         out = fopen(TMP, "r");                                                 \
-        ind = fread(buf, pos, 1, out);                                         \
+        ind = fread(buf, 1, pos, out);                                         \
         fclose(out);                                                           \
         out = fopen(TMP, "w");                                                 \
     } else {                                                                   \
         rewind(out);                                                           \
-        ind = fread(buf, pos, 1, out);                                         \
+        ind = fread(buf, 1, pos, out);                                         \
     }                                                                          \
     EXPSTR(buf, s)                                                             \
     if (!win_wplus) {                                                          \
