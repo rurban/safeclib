@@ -56,7 +56,7 @@
  *
  * @pre  Neither dest nor src shall be a null pointer.
  * @pre  dmax/ shall not be 0
- * @pre  slen shall not be 0, unless src == dest
+ * @pre  slen shall not be 0, when *src != 0 and src != dest
  * @pre  Neither dmax nor slen shall be greater than RSIZE_MAX_WSTR and size of
  * dest/src.
  *
@@ -103,10 +103,10 @@ EXPORT errno_t _wcsstr_s_chk(wchar_t *restrict dest, rsize_t dmax,
     }
 
     /*
-     * src points to a string with zero length (within slen), or
+     * src points to a string with zero length, or
      * src equals dest, return dest
      */
-    if (unlikely(dest == src || (slen && *src == '\0'))) {
+    if (unlikely(*src == '\0' || dest == src)) {
         *substringp = dest;
         return RCNEGATE(EOK);
     }
