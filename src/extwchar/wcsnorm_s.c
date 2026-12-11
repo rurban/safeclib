@@ -627,6 +627,8 @@ EXPORT errno_t _wcsnorm_decompose_s_chk(wchar_t *restrict dest, rsize_t dmax,
             } else if (c == 0) {
 #if SIZEOF_WCHAR_T == 2
                 if (cp > 0xffff) {
+                    if (unlikely(dmax < 3))
+                        break; /* no room for the pair and \0 */
                     *dest++ = *src++;
                     dmax--;
                 }
@@ -679,6 +681,8 @@ EXPORT errno_t _wcsnorm_decompose_s_chk(wchar_t *restrict dest, rsize_t dmax,
             } else if (c == 0) {
 #if SIZEOF_WCHAR_T == 2
                 if (cp > 0xffff) {
+                    if (unlikely(dmax < 3))
+                        break; /* no room for the pair and \0 */
                     *dest++ = *src++;
                     dmax--;
                 }
