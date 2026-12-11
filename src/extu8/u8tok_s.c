@@ -64,7 +64,8 @@
  *
  * @param[in]   dest    pointer to utf-8 string to tokenize
  * @param[out]  dmaxp   pointer to restricted maximum byte-length of dest
- * @param[in]   delim   pointer to utf-8 delimiter string (len < 255)
+ * @param[in]   delim   pointer to the null-terminated utf-8 delimiter string
+ *                      (len <= STRTOK_DELIM_MAX_LEN)
  * @param[out]  ptr     returned pointer to token
  *
  * @pre  delim shall not be a null pointer.

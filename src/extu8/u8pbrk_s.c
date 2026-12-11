@@ -44,7 +44,8 @@
  * @param  dest    pointer to utf-8 string to search
  * @param  dmax    restricted maximum byte-length of string dest
  * @param  src     pointer to the utf-8 set of bytes
- * @param  slen    restricted byte-length of string src
+ * @param  slen    restricted byte-length of string src. Only the first
+ *                 slen bytes of src are used as set.
  * @param  firstp  returned pointer to first occurrence
  *
  * @pre  Neither dest, src nor firstp shall be a null pointer.
@@ -52,8 +53,10 @@
  * @pre  Neither dmax nor slen shall be greater than RSIZE_MAX_STR and
  *       the size of dest/src
  *
- * @return  pointer to the first occurrence of any byte contained in src
+ * @return  The error code of the result. On EOK, firstp points to the
+ *          first occurrence in dest of any byte contained in src.
  * @retval  EOK         when successful operation
+ * @retval  ESNOTFND    when no byte of src was found in dest
  * @retval  ESNULLP     when dest/src/firstp is NULL pointer
  * @retval  ESZEROL     when dmax/slen = 0
  * @retval  ESLEMAX     when dmax/slen > RSIZE_MAX_STR

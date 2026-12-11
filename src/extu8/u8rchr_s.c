@@ -41,7 +41,8 @@
  *    Finds the last occurrence of the byte ch (after conversion to
  *    char8_t as if by (char8_t)ch) in the null-terminated utf-8 string
  *    pointed to by dest. The terminating NUL byte is considered to be
- *    a part of the string and can be found when searching for '\0'.
+ *    a part of the string and can be found when searching for '\0',
+ *    unless dest is the empty string, which returns ESZEROL.
  *    Unlike strrchr() it honors dmax as maximal byte-length.
  *
  * @param[in]  dest    pointer to utf-8 string to search

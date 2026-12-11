@@ -64,7 +64,8 @@ static bool u8_seq_is_cut(const char8_t *src, rsize_t slen) {
  * @param[out]  dest  pointer to utf-8 string that will be replaced by src.
  * @param[in]   dmax  restricted maximum length of dest
  * @param[in]   src   pointer to the utf-8 string that will be copied to dest
- * @param[in]   slen  maximum number of utf-8 characters to copy
+ * @param[in]   slen  maximum number of bytes to copy. A multi-byte utf-8
+ *                    character which does not fit into slen is not copied.
  *
  * @pre Neither dest nor src shall be a null pointer.
  * @pre dmax shall not be greater than RSIZE_MAX_STR.
