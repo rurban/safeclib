@@ -102,13 +102,18 @@ EXPORT_SYMBOL(set_str_constraint_handler_s);
  * @details
  *    The thrd_set_str_constraint_handler_s function behaves the same way
  *    as the set_str_constraint_handler_s function except that it sets the
- *    runtime-constraint handler to the handler only for the calling thread and
- *    for any threads that are yet to be created by the calling thread. The
- *    function has no effect on other threads in the program.
+ *    runtime-constraint handler to the handler only for the calling thread.
+ *    The function has no effect on other threads in the program.
  *    If the handler argument is a null pointer, the thread-local handler is
  *    removed, and the handler set by set_str_constraint_handler_s is used
  *    again for the calling thread. The return values of the two functions
  *    are identical.
+ *
+ * @note
+ *    Unlike N2809 threads created later by the calling thread do not inherit
+ *    its handler, they start without a thread-local handler. Without
+ *    compiler support for thread-local storage there is only one such
+ *    handler for all threads.
  *
  * @remark SPECIFIED IN
  *    ISO/IEC JTC1 SC22 WG14 N2809
