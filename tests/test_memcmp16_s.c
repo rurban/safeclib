@@ -240,6 +240,22 @@ int main(void) {
             rc = memcmp16_s(mem1, xbig, mem2, 1, &xdiff);
             ERR(EOVERFLOW);
         }
+        /* known dest and src, dlen*2 and slen*2 wrap to their sizes */
+        {
+            static volatile size_t xwrap =
+                ((size_t)1 << (sizeof(size_t) * 8 - 1)) | LEN;
+            xdiff = 5;
+            rc = memcmp16_s(mem1, xwrap, mem2, xwrap, &xdiff);
+            ERR(ESLEMAX);
+            if (xdiff != -1) {
+                debug_printf("%s %u  diff=%d\n", __FUNCTION__, __LINE__,
+                             xdiff);
+                errs++;
+            }
+            /* unknown src with a valid slen */
+            rc = memcmp16_s(mem1, xwrap, xhs, 64, &xdiff);
+            ERR(ESLEMAX);
+        }
 #endif
         free(xhp);
         free(xhs);

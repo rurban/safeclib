@@ -89,9 +89,6 @@ EXPORT errno_t _memcmp16_s_chk(const uint16_t *dest, rsize_t dlen,
                                const size_t destbos, const size_t srcbos)
 #endif
 {
-    size_t dmax; /* in bytes */
-    size_t smax; /* in bytes */
-
     /* must be able to return the diff */
     if (unlikely(diff == NULL)) {
         invoke_safe_mem_constraint_handler("memcmp16_s: diff is null",
@@ -118,18 +115,16 @@ EXPORT errno_t _memcmp16_s_chk(const uint16_t *dest, rsize_t dlen,
         return (RCNEGATE(ESZEROL));
     }
 
-    dmax = dlen * 2;
-    smax = slen * 2;
     if (destbos == BOS_UNKNOWN) {
         if (unlikely(dlen > RSIZE_MAX_MEM16)) {
             invoke_safe_mem_constraint_handler("memcmp16_s: dlen exceeds max",
                                                (void *)dest, ESLEMAX);
             return (RCNEGATE(ESLEMAX));
         }
-        BND_CHK_PTR_BOUNDS(dest, dmax);
-        BND_CHK_PTR_BOUNDS(dest, smax);
+        BND_CHK_PTR_BOUNDS(dest, dlen * 2);
+        BND_CHK_PTR_BOUNDS(dest, slen * 2);
     } else {
-        if (unlikely(dmax > destbos)) {
+        if (unlikely(dlen > destbos / 2)) {
             if (unlikely(dlen > RSIZE_MAX_MEM16)) {
                 invoke_safe_mem_constraint_handler(
                     "memcmp16_s: dlen exceeds max", (void *)dest, ESLEMAX);
@@ -141,8 +136,9 @@ EXPORT errno_t _memcmp16_s_chk(const uint16_t *dest, rsize_t dlen,
             }
         }
 #ifdef HAVE_WARN_DMAX
-        if (unlikely(dmax != destbos)) {
-            handle_mem_bos_chk_warn("memcmp16_s", (void *)dest, dmax, destbos);
+        if (unlikely(dlen * 2 != destbos)) {
+            handle_mem_bos_chk_warn("memcmp16_s", (void *)dest, dlen * 2,
+                                    destbos);
             RETURN_ESLEWRNG;
         }
 #endif
@@ -160,9 +156,9 @@ EXPORT errno_t _memcmp16_s_chk(const uint16_t *dest, rsize_t dlen,
                                                (void *)src, ESLEMAX);
             return (RCNEGATE(ESLEMAX));
         }
-        BND_CHK_PTR_BOUNDS(src, smax);
+        BND_CHK_PTR_BOUNDS(src, slen * 2);
     } else {
-        if (unlikely(smax > srcbos)) {
+        if (unlikely(slen > srcbos / 2)) {
             if (unlikely(slen > RSIZE_MAX_MEM16)) {
                 invoke_safe_mem_constraint_handler(
                     "memcmp16_s: slen exceeds max", (void *)src, ESLEMAX);

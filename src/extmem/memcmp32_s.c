@@ -88,9 +88,6 @@ EXPORT errno_t _memcmp32_s_chk(const uint32_t *dest, rsize_t dlen,
                                const size_t destbos, const size_t srcbos)
 #endif
 {
-    uint32_t smax; /* in bytes */
-    uint32_t dmax; /* in bytes */
-
     /* must be able to return the diff */
     if (unlikely(diff == NULL)) {
         invoke_safe_mem_constraint_handler("memcmp32_s: diff is null",
@@ -117,19 +114,16 @@ EXPORT errno_t _memcmp32_s_chk(const uint32_t *dest, rsize_t dlen,
         return (RCNEGATE(ESZEROL));
     }
 
-    smax = slen * 4;
-    dmax = dlen * 4;
-
     if (destbos == BOS_UNKNOWN) {
         if (unlikely(dlen > RSIZE_MAX_MEM32)) {
             invoke_safe_mem_constraint_handler("memcmp32_s: dlen exceeds max",
                                                (void *)dest, ESLEMAX);
             return (RCNEGATE(ESLEMAX));
         }
-        BND_CHK_PTR_BOUNDS(dest, dmax);
-        BND_CHK_PTR_BOUNDS(dest, smax);
+        BND_CHK_PTR_BOUNDS(dest, dlen * 4);
+        BND_CHK_PTR_BOUNDS(dest, slen * 4);
     } else {
-        if (unlikely(dmax > destbos)) {
+        if (unlikely(dlen > destbos / 4)) {
             if (unlikely(dlen > RSIZE_MAX_MEM32)) {
                 invoke_safe_mem_constraint_handler(
                     "memcmp32_s: dlen exceeds max", (void *)dest, ESLEMAX);
@@ -141,8 +135,9 @@ EXPORT errno_t _memcmp32_s_chk(const uint32_t *dest, rsize_t dlen,
             }
         }
 #ifdef HAVE_WARN_DMAX
-        if (unlikely(dmax != destbos)) {
-            handle_mem_bos_chk_warn("memcmp32_s", (void *)dest, dmax, destbos);
+        if (unlikely(dlen * 4 != destbos)) {
+            handle_mem_bos_chk_warn("memcmp32_s", (void *)dest, dlen * 4,
+                                    destbos);
             RETURN_ESLEWRNG;
         }
 #endif
@@ -160,9 +155,9 @@ EXPORT errno_t _memcmp32_s_chk(const uint32_t *dest, rsize_t dlen,
                                                (void *)src, ESLEMAX);
             return (RCNEGATE(ESLEMAX));
         }
-        BND_CHK_PTR_BOUNDS(src, smax);
+        BND_CHK_PTR_BOUNDS(src, slen * 4);
     } else {
-        if (unlikely(smax > srcbos)) {
+        if (unlikely(slen > srcbos / 4)) {
             if (unlikely(slen > RSIZE_MAX_MEM32)) {
                 invoke_safe_mem_constraint_handler(
                     "memcmp32_s: slen exceeds max", (void *)src, ESLEMAX);
