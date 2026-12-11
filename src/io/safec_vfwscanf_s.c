@@ -642,10 +642,11 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
     return matches;
 
 overflow_fail:
+    /* i may equal the destination size here (%c): only [0] is safe */
     if (s)
-        s[i] = 0;
+        s[0] = 0;
     if (wcs)
-        wcs[i] = 0;
+        wcs[0] = 0;
     FUNLOCK(sf);
     {
         char etmp[96];

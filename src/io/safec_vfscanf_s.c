@@ -547,11 +547,12 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
     return matches;
 
 overflow_fail:
+    /* i may equal the destination size here (%c): only [0] is safe */
     if (s)
-        s[i] = 0;
+        s[0] = 0;
 #ifndef SAFECLIB_DISABLE_WCHAR
     if (wcs)
-        wcs[i] = 0;
+        wcs[0] = 0;
 #endif
     FUNLOCK(sf);
     {
