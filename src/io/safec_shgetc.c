@@ -111,6 +111,9 @@ static int safec_uflow(_SAFEC_FILE *sf) {
 }
 
 void safec_shlim(_SAFEC_FILE *sf, safec_off_t lim) {
+    /* a negative shlim marks EOF for shunget(), it is never a width */
+    if (lim < 0)
+        lim = 0;
     sf->shlim = lim;
     sf->shcnt = sf->buf - sf->rpos;
     /* If lim is nonzero, rend must be a valid pointer. */

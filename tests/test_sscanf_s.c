@@ -241,6 +241,12 @@ static int test_scan_core(void) {
     rc = sscanf_s("5", "%d%5n", &a, &b);
     CKRC(EOF) CKERRNO(EINVAL)
 
+    /* field width overflow */
+    rc = sscanf_s("abc", "%4294967295s", buf, (rsize_t)sizeof(buf));
+    CKRC(-1)
+    rc = sscanf_s("5", "%99999999999d", &a);
+    CKRC(-1)
+
     /* unknown conversion */
     rc = sscanf_s("5", "%y", &a);
     CKRC(-1)

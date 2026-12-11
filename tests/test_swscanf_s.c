@@ -224,6 +224,12 @@ static int test_wscan_core(void) {
     WCKRC(EOF)
     WCKERRNO(EINVAL)
 
+    /* field width overflow */
+    rc = swscanf_s(L"abc", L"%4294967295s", buf, (rsize_t)sizeof(buf));
+    WCKRC(-1)
+    rc = swscanf_s(L"5", L"%99999999999d", &a);
+    WCKRC(-1)
+
     /* unknown conversion */
     rc = swscanf_s(L"5", L"%y", &a);
     WCKRC(-1)
