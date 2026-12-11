@@ -159,6 +159,10 @@
 
 /* Define to 1 if inline assembly is available */
 #cmakedefine HAVE_ASM_INLINE 1
+#ifdef HAVE_ASM_INLINE
+/* the inline assembly keyword, as defined by autoconf's AX_ASM_INLINE */
+#define ASM_INLINE __asm__
+#endif
 
 /* Define to 1 if struct tm has tm_gmtoff member */
 #cmakedefine HAVE_TM_GMTOFF 1
