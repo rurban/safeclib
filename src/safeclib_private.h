@@ -380,9 +380,10 @@ typedef unsigned long uintptr_t;
         handle_str_bos_chk_warn(func, (char *)dest, dmax, destbos);            \
         RETURN_ESLEWRNG;                                                       \
     }
+/* destsz is dmax * sizeof(wchar_t), which may wrap around: dmax > destbos */
 #define CHK_DESTW_OVR(func, destsz, destbos)                                   \
-    if (unlikely(destsz != destbos)) {                                         \
-        if (unlikely(destsz > destbos)) {                                      \
+    if (unlikely(destsz != destbos || dmax > destbos)) {                       \
+        if (unlikely(destsz > destbos || dmax > destbos)) {                    \
             if (dmax > RSIZE_MAX_WSTR) {                                       \
                 invoke_safe_str_constraint_handler(func ": dmax exceeds max",  \
                                                    (void *)dest, ESLEMAX);     \
@@ -398,8 +399,8 @@ typedef unsigned long uintptr_t;
         RETURN_ESLEWRNG;                                                       \
     }
 #define CHK_DESTW_OVR_CLEAR(func, destsz, destbos)                             \
-    if (unlikely(destsz != destbos)) {                                         \
-        if (unlikely(destsz > destbos)) {                                      \
+    if (unlikely(destsz != destbos || dmax > destbos)) {                       \
+        if (unlikely(destsz > destbos || dmax > destbos)) {                    \
             if (dmax > RSIZE_MAX_WSTR) {                                       \
                 handle_werror(dest, destbos / sizeof(wchar_t),                 \
                               func ": dmax exceeds max", ESLEMAX);             \
@@ -469,8 +470,9 @@ typedef unsigned long uintptr_t;
             return RCNEGATE(EOVERFLOW);                                        \
         }                                                                      \
     }
+/* destsz is dmax * sizeof(wchar_t), which may wrap around: dmax > destbos */
 #define CHK_DESTW_OVR(func, destsz, destbos)                                   \
-    if (unlikely(destsz > destbos)) {                                          \
+    if (unlikely(destsz > destbos || dmax > destbos)) {                        \
         if (dmax > RSIZE_MAX_WSTR) {                                           \
             invoke_safe_str_constraint_handler(func ": dmax exceeds max",      \
                                                (void *)dest, ESLEMAX);         \
@@ -482,7 +484,7 @@ typedef unsigned long uintptr_t;
         }                                                                      \
     }
 #define CHK_DESTW_OVR_CLEAR(func, destsz, destbos)                             \
-    if (unlikely(destsz > destbos)) {                                          \
+    if (unlikely(destsz > destbos || dmax > destbos)) {                        \
         if (dmax > RSIZE_MAX_WSTR) {                                           \
             handle_werror(dest, destbos / sizeof(wchar_t),                     \
                           func ": dmax exceeds max", ESLEMAX);                 \
