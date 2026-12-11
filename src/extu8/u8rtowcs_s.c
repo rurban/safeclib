@@ -159,14 +159,15 @@ EXPORT errno_t _u8rtowcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
         peek = (char8_t *)src;
         cp = dec_utf8(&peek);
         need = (SIZEOF_WCHAR_T <= 2 && cp >= 0x10000) ? 2 : 1;
-        if (dest && dmax <= need) /* not enough room, stop before consuming */
+        /* stop before consuming: no room within len, or in dest */
+        if (need > (size_t)len - written || (dest && dmax <= need))
             break;
 
         src = (const char8_t *)peek;
         if (dest) {
             _ENC_W16(dest, dmax, cp);
         }
-        written++;
+        written += need;
     }
 
     *srcp = src;
