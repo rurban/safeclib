@@ -198,7 +198,8 @@ EXPORT int _vswprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
         char errstr[128] = "vswprintf_s: ";
         { /* strerror() resets errno for unknown codes, e.g. on macOS */
             int saved_errno = errno;
-            strcat(errstr, strerror(saved_errno));
+            strncat(errstr, strerror(saved_errno),
+                    sizeof(errstr) - strlen(errstr) - 1);
             errno = saved_errno;
         }
         handle_werror(dest, dmax, errstr, -ret);
