@@ -66,8 +66,12 @@ int main(void) {
     strcpy(str1, "ke");
     strcpy(str2, "kerp");
 
+    /* dest ends before the prefix */
     rc = strprefix_s(str1, 2, str2);
-    ERR(EOK)
+    ERR(ESNOTFND)
+
+    rc = strprefix_s(str1, 3, str2);
+    ERR(ESNOTFND)
     /*--------------------------------------------------*/
 
     strcpy(str1, "keep it simple");

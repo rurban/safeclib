@@ -111,6 +111,7 @@ EXPORT errno_t _strprefix_s_uchk(const char *dest, rsize_t dmax,
         src++;
     }
 
-    return (EOK);
+    /* the prefix must be complete within dmax */
+    return *src ? (ESNOTFND) : (EOK);
 }
 #endif
