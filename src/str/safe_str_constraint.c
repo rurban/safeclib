@@ -183,8 +183,8 @@ EXPORT void handle_str_bos_chk_warn(const char *restrict func,
                                     char *restrict dest, const rsize_t dmax,
                                     const size_t destbos) {
     char msg[128];
-    sprintf(msg, "%s: wrong dmax %lu, dest has size %lu", func,
-            (unsigned long)dmax, (unsigned long)destbos);
+    snprintf(msg, sizeof(msg), "%s: wrong dmax %lu, dest has size %lu", func,
+             (unsigned long)dmax, (unsigned long)destbos);
     invoke_safe_str_constraint_handler(msg, (void *)dest, ESLEWRNG);
 }
 #ifdef __KERNEL__
@@ -197,8 +197,8 @@ EXPORT void handle_str_src_bos_chk_warn(const char *restrict func,
                                         const char *srcname,
                                         const char *smaxname) {
     char msg[128];
-    sprintf(msg, "%s: wrong %s %lu, %s has size %lu", func, smaxname,
-            (unsigned long)smax, srcname, (unsigned long)srcbos);
+    snprintf(msg, sizeof(msg), "%s: wrong %s %lu, %s has size %lu", func,
+             smaxname, (unsigned long)smax, srcname, (unsigned long)srcbos);
     invoke_safe_str_constraint_handler(msg, (void *)dest, ESLEWRNG);
 }
 #ifdef __KERNEL__
