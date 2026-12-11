@@ -73,7 +73,7 @@ void mem_prim_set(void *dest, size_t len, uint8_t value) {
 
     dp = (volatile uint8_t *)dest;
 
-    value32 = value | (value << 8) | (value << 16) | (value << 24);
+    value32 = (uint32_t)value * 0x01010101U;
 
     /*
      * First, do the few bytes to get uint32_t aligned.

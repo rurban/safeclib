@@ -240,6 +240,11 @@ int test_memset_s(void) {
         EXPMEM(ex, 0, 2, 1, 1);
         EXPMEM(ex, 2, 14, 5, 1);
         EXPMEM(ex, 14, 16, 1, 1);
+        /* a value with the high bit set */
+        rc = _memset_s_uchk(ex, 0xFF, 16);
+        ERR(EOK);
+        EXPMEM(ex, 0, 1, 0xFF, 1);
+        EXPMEM(ex, 15, 16, 0xFF, 1);
     }
 
     /*--------------------------------------------------*/
