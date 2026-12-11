@@ -351,6 +351,8 @@ EXPORT char *_strtok_s_chk(char *restrict dest, rsize_t *restrict dmaxp,
         return (NULL);
     }
 
+    /* no more tokens, the next call starts at the end of the string */
+    *ptr = dest;
     *dmaxp = dlen;
     return (ptoken);
 }
