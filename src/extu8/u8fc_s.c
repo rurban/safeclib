@@ -66,6 +66,7 @@
  * @pre  dest and src shall not be null pointers.
  * @pre  dmax shall not be 0.
  * @pre  dmax shall not be greater than RSIZE_MAX_STR and size of dest.
+ * @pre  dest and src shall not overlap.
  *
  * @retval  EOK         on successful operation
  * @retval  ESNULLP     when dest or src is NULL pointer
@@ -74,6 +75,7 @@
  * @retval  EOVERFLOW   when dmax > size of dest (optionally, when the compiler
  *                      knows the object_size statically)
  * @retval  ESLEWRNG    when dmax != size of dest and --enable-error-dmax
+ * @retval  ESOVRLP     when src and dest overlap
  * @retval  ESNOSPC     when dmax is too small for the result. *lenp is
  *                      still written, to know how much space is needed.
  * @retval  EILSEQ      when src contains an illegal utf-8 sequence
@@ -111,6 +113,13 @@ EXPORT errno_t _u8fc_s_chk(char8_t *restrict dest, rsize_t dmax,
         *dest = '\0';
         return RCNEGATE(ESNULLP);
     }
+    /* src starts within dest */
+    if (unlikely((uintptr_t)src >= (uintptr_t)dest &&
+                 (uintptr_t)src < (uintptr_t)dest + dmax)) {
+        handle_error((char *)dest, dmax, "u8fc_s: overlapping objects",
+                     ESOVRLP);
+        return RCNEGATE(ESOVRLP);
+    }
 
     /* remaining measures only the bound on how far we may scan src; src
        itself is NUL-terminated and not otherwise length-limited */
@@ -126,6 +135,13 @@ EXPORT errno_t _u8fc_s_chk(char8_t *restrict dest, rsize_t dmax,
                                                EILSEQ);
             *dest = '\0';
             return RCNEGATE(EILSEQ);
+        }
+        /* src runs into dest: it must end before dest, with its NUL */
+        if (unlikely((uintptr_t)s < (uintptr_t)dest &&
+                     (uintptr_t)dest - (uintptr_t)s <= (size_t)bytes)) {
+            handle_error((char *)dest, dmax, "u8fc_s: overlapping objects",
+                         ESOVRLP);
+            return RCNEGATE(ESOVRLP);
         }
         cp = dec_utf8((char8_t **)&s);
         remaining -= (rsize_t)bytes;
