@@ -299,6 +299,13 @@ int test_wcscat_s(void) {
         rc = wcscat_s(hp, hbig, str2);
         ERR(ESLEMAX);
         WEXPSTR(hp, L"abc");
+
+        /* known dest size: dmax * sizeof(wchar_t) wraps around */
+        wcscpy(str1, L"abc");
+        hbig = (size_t)-1 / sizeof(wchar_t) + 1 + LEN;
+        rc = wcscat_s(str1, hbig, str2);
+        ERR(ESLEMAX);
+        WEXPSTR(str1, L"abc");
         free(hp);
     }
 

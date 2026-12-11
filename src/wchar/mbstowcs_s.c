@@ -136,32 +136,36 @@ EXPORT errno_t _mbstowcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
     *retvalp = 0;
     CHK_SRCW_NULL_CLEAR("mbstowcs_s", src)
     if (dest) {
-        /* string literals also have the ending \0 */
-        size_t destsz = dmax * sizeof(wchar_t);
+        size_t destsz;
         CHK_DMAX_ZERO("mbstowcs_s")
-        if (destbos == BOS_UNKNOWN) {
-            if (unlikely(dmax > RSIZE_MAX_WSTR || len > RSIZE_MAX_WSTR)) {
+        /* in wchar_t's, before the size in bytes can wrap */
+        if (unlikely(dmax > RSIZE_MAX_WSTR || len > RSIZE_MAX_WSTR)) {
+            if (destbos == BOS_UNKNOWN) {
                 invoke_safe_str_constraint_handler("mbstowcs"
                                                    ": dmax/len exceeds max",
                                                    (void *)dest, ESLEMAX);
-                return RCNEGATE(ESLEMAX);
+            } else { /* clear the known dest size */
+                handle_werror(dest,
+                              dmax > destbos / sizeof(wchar_t)
+                                  ? destbos / sizeof(wchar_t)
+                                  : dmax,
+                              "mbstowcs"
+                              ": dmax/len exceeds max",
+                              ESLEMAX);
             }
+            return RCNEGATE(ESLEMAX);
+        }
+        /* string literals also have the ending \0 */
+        destsz = dmax * sizeof(wchar_t);
+        if (destbos == BOS_UNKNOWN) {
             BND_CHK_PTR_BOUNDS(dest, destsz);
         } else {
             if (unlikely(destsz > destbos || len * sizeof(wchar_t) > destbos)) {
-                if (unlikely(dmax > RSIZE_MAX_WSTR || len > RSIZE_MAX_WSTR)) {
-                    handle_error((char *)(void *)dest, destbos,
-                                 "mbstowcs"
-                                 ": dmax/len exceeds max",
-                                 ESLEMAX);
-                    return RCNEGATE(ESLEMAX);
-                } else {
-                    handle_error((char *)(void *)dest, destbos,
-                                 "mbstowcs"
-                                 ": dmax/len exceeds destsz",
-                                 EOVERFLOW);
-                    return RCNEGATE(EOVERFLOW);
-                }
+                handle_error((char *)(void *)dest, destbos,
+                             "mbstowcs"
+                             ": dmax/len exceeds destsz",
+                             EOVERFLOW);
+                return RCNEGATE(EOVERFLOW);
             }
 #ifdef HAVE_WARN_DMAX
             if (unlikely(destsz != destbos)) {

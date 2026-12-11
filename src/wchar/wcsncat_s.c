@@ -113,7 +113,7 @@ EXPORT errno_t _wcsncat_s_chk(wchar_t *restrict dest, rsize_t dmax,
     rsize_t orig_dmax;
     wchar_t *orig_dest;
     const wchar_t *overlap_bumper;
-    const size_t destsz = dmax * sizeof(wchar_t);
+    size_t destsz;
 
     if (unlikely(slen == 0 && !dest &&
                  !dmax)) { /* silent ok as in the msvcrt */
@@ -121,8 +121,10 @@ EXPORT errno_t _wcsncat_s_chk(wchar_t *restrict dest, rsize_t dmax,
     }
     CHK_DEST_NULL("wcsncat_s")
     CHK_DMAX_ZERO("wcsncat_s")
+    /* in wchar_t's, before dmax * sizeof(wchar_t) can wrap */
+    CHK_DMAX_MAX("wcsncat_s", RSIZE_MAX_WSTR)
+    destsz = dmax * sizeof(wchar_t);
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MAX("wcsncat_s", RSIZE_MAX_WSTR)
         BND_CHK_PTR_BOUNDS(dest, destsz);
     } else {
         CHK_DESTW_OVR("wcsncat_s", destsz, destbos)

@@ -107,12 +107,14 @@ EXPORT errno_t _wcscat_s_chk(wchar_t *restrict dest, rsize_t dmax,
     rsize_t orig_dmax;
     wchar_t *orig_dest;
     const wchar_t *overlap_bumper;
-    const size_t destsz = dmax * sizeof(wchar_t);
+    size_t destsz;
 
     CHK_DEST_NULL("wcscat_s")
     CHK_DMAX_ZERO("wcscat_s")
+    /* in wchar_t's, before dmax * sizeof(wchar_t) can wrap */
+    CHK_DMAX_MAX("wcscat_s", RSIZE_MAX_WSTR)
+    destsz = dmax * sizeof(wchar_t);
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MAX("wcscat_s", RSIZE_MAX_WSTR)
         BND_CHK_PTR_BOUNDS(dest, destsz);
     } else {
         CHK_DESTW_OVR("wcscat_s", destsz, destbos)
