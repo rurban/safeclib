@@ -72,6 +72,8 @@ static
  *    cause the program to exit or abort.  If the handler argument to
  *    set_constraint_handler_s is a null pointer, the implementation default
  *    handler becomes the current constraint handler.
+ *    The handler is replaced atomically, so it may be set while other
+ *    threads invoke it.
  *
  * @remark SPECIFIED IN
  *    ISO/IEC JTC1 SC22 WG14 N1172, Programming languages, environments
@@ -83,13 +85,8 @@ static
  */
 EXPORT constraint_handler_t
 set_str_constraint_handler_s(constraint_handler_t handler) {
-    constraint_handler_t prev_handler = str_handler;
-    if (NULL == handler) {
-        str_handler = sl_default_handler;
-    } else {
-        str_handler = handler;
-    }
-    return prev_handler;
+    return safec_handler_xchg(&str_handler,
+                              handler ? handler : sl_default_handler);
 }
 #ifdef __KERNEL__
 EXPORT_SYMBOL(set_str_constraint_handler_s);
@@ -124,9 +121,7 @@ EXPORT_SYMBOL(set_str_constraint_handler_s);
  */
 EXPORT constraint_handler_t
 thrd_set_str_constraint_handler_s(constraint_handler_t handler) {
-    constraint_handler_t prev_handler = thrd_str_handler;
-    thrd_str_handler = handler;
-    return prev_handler;
+    return safec_handler_xchg(&thrd_str_handler, handler);
 }
 #ifdef __KERNEL__
 EXPORT_SYMBOL(thrd_set_str_constraint_handler_s);
@@ -151,13 +146,12 @@ EXPORT_SYMBOL(thrd_set_str_constraint_handler_s);
 EXPORT void invoke_safe_str_constraint_handler(const char *restrict msg,
                                                void *restrict ptr,
                                                errno_t error) {
-    if (NULL != thrd_str_handler) {
-        thrd_str_handler(msg, ptr, error);
-    } else if (NULL != str_handler) {
-        str_handler(msg, ptr, error);
-    } else {
-        sl_default_handler(msg, ptr, error);
-    }
+    constraint_handler_t handler = safec_handler_load(&thrd_str_handler);
+    if (NULL == handler)
+        handler = safec_handler_load(&str_handler);
+    if (NULL == handler)
+        handler = sl_default_handler;
+    handler(msg, ptr, error);
 }
 #ifdef __KERNEL__
 EXPORT_SYMBOL(invoke_safe_str_constraint_handler);

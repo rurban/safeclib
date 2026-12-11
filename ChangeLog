@@ -49,6 +49,11 @@ Changes in 3.17
 	  leading 'u' get owner-only permissions (0600), as in K.3.5.2.1p7,
 	  via open(2) + fdopen. New probes for fcntl.h, sys/stat.h and fdopen.
 	  Not on Windows; exclusive access is not supported on POSIX.
+	- set_str_constraint_handler_s, set_mem_constraint_handler_s and their
+	  thrd_ variants replace the handler atomically, and the invoke functions
+	  load it atomically: no data race when a handler is set while other
+	  threads report constraint violations (gcc/clang __atomic builtins,
+	  MSVC Interlocked*, kernel xchg/READ_ONCE).
 	- cmake: fix -DENABLE_UNSAFE=ON (tmpnam_s.c path), define SIZEOF_TIME_T.
 
 Changes in 3.16
