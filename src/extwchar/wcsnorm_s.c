@@ -622,7 +622,7 @@ EXPORT errno_t _wcsnorm_decompose_s_chk(wchar_t *restrict dest, rsize_t dmax,
 
         while (dmax > 0) {
             cp = _dec_w16(src);
-            if (unlikely(dest == overlap_bumper)) {
+            if (unlikely(dest >= overlap_bumper)) {
                 handle_werror(orig_dest, orig_dmax,
                               "wcsnorm_decompose_s: "
                               "overlapping objects",
@@ -673,12 +673,20 @@ EXPORT errno_t _wcsnorm_decompose_s_chk(wchar_t *restrict dest, rsize_t dmax,
             }
             src++;
         }
+        /* stepped over src by the last decomposition */
+        if (unlikely(dest > overlap_bumper)) {
+            handle_werror(orig_dest, orig_dmax,
+                          "wcsnorm_decompose_s: "
+                          "overlapping objects",
+                          ESOVRLP);
+            return RCNEGATE(ESOVRLP);
+        }
     } else {
         overlap_bumper = dest;
 
         while (dmax > 0) {
             cp = _dec_w16(src);
-            if (unlikely(src == overlap_bumper)) {
+            if (unlikely(src >= overlap_bumper)) {
                 handle_werror(orig_dest, orig_dmax,
                               "wcsnorm_decompose_s: "
                               "overlapping objects",

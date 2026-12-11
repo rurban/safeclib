@@ -682,6 +682,12 @@ int test_wcsnorm_s(void) {
         rc = wcsnorm_decompose_s(&buf[2], LEN, buf, &ind, false);
         ERR(ESOVRLP)
 
+        /* dest < src: a multi-char decomposition steps over src */
+        wmemset(buf, 0, 2 * LEN);
+        buf[1] = 0x1f82;
+        rc = wcsnorm_s(buf, 8, &vp[1], WCSNORM_NFD, &ind);
+        ERR(ESOVRLP)
+
         /* only dmax-4 chars can be decomposed: each one needs 5 spare */
         wmemset(buf, L'x', 2 * LEN);
         wcscpy(&buf[LEN], L"abcde");
