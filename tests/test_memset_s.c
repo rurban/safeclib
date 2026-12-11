@@ -218,6 +218,19 @@ int test_memset_s(void) {
     }
 
     /*--------------------------------------------------*/
+    /* dmax smaller than the known dest size */
+    if (!use_msvcrt) {
+        static volatile rsize_t vn = 16;
+        uint8_t kb[32];
+
+        memset(kb, 1, sizeof(kb));
+        rc = memset_s(kb, 8, 2, vn);
+        ERR(ESNOSPC); /* and only dmax bytes set */
+        EXPMEM(kb, 7, 8, 2, 1);
+        EXPMEM(kb, 8, 9, 1, 1);
+    }
+
+    /*--------------------------------------------------*/
     /* the unchecked worker, called directly */
     {
         uint8_t ex[16];

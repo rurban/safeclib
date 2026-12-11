@@ -119,7 +119,7 @@ EXPORT errno_t _memmove_s_chk(void *dest, rsize_t dmax, const void *src,
         BND_CHK_PTR_BOUNDS(dest, slen);
     } else {
         CHK_DEST_MEM_OVR("memmove_s", destbos)
-        /* Note: unlike to memset_s, we don't set dmax to destbos */
+        /* Note: we don't set dmax to destbos */
     }
 
     CHK_SRC_MEM_NULL_CLEAR("memmove_s", src)
