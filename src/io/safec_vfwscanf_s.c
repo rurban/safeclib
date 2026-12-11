@@ -448,7 +448,9 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
                 }
             }
 
-            s = (size == SIZE_def) ? (char *)dest : NULL;
+            /* every size but 'l' is a char destination, as in the byte
+               engine and in the conversion loop below */
+            s = (size != SIZE_l) ? (char *)dest : NULL;
             wcs = (size == SIZE_l) ? (wchar_t *)dest : NULL;
 
             gotmatch = 0;
@@ -552,6 +554,10 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
         case 'G':
         case 'X':
         case 'p':
+            /* L is for long double only */
+            if (size == SIZE_L && (t | 32) != 'a' &&
+                ((t | 32) < 'e' || (t | 32) > 'g'))
+                goto fmt_fail;
             if (width < 1)
                 width = 0;
             if (sf->f && !SAFEC_OWN_NUMSCAN) {

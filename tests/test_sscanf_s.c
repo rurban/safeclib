@@ -119,7 +119,7 @@ static int test_scan_core(void) {
     CKRC(2) CKINT(b, 2)
     a = 77;
     rc = sscanf_s("12", "%Ld", &a); /* size not valid for integers */
-    CKRC(1)
+    CKRC(-1) CKINT(a, 77)
 
     /* size modifiers */
     sc = 0;
