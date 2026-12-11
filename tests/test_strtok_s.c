@@ -120,15 +120,19 @@ int main(void) {
 
     strcpy(str2, "fedcba");
 
+    /* the string ends at len, str1[len] is not accessed */
     p2tok = strtok_s(str1, &len, str2, &p2str);
-    if (p2tok != NULL) {
-        if (!use_msvcrt) { /* has no dmax arg */
-            debug_printf("%s %u token -%s-  remaining -%s- Error \n",
-                         __FUNCTION__, __LINE__, p2tok, p2str);
-            errs++;
-        }
+    if (p2tok != str1) {
+        debug_printf("%s %u token -%s-  remaining -%s- Error \n", __FUNCTION__,
+                     __LINE__, p2tok, p2str);
+        errs++;
     }
-    ERRNO_MSVC(ESUNTERM, 0);
+    ERRNO(EOK);
+    if (!use_msvcrt && len != 0) { /* has no dmax arg */
+        debug_printf("%s %u  len=%d Error \n", __FUNCTION__, __LINE__,
+                     (int)len);
+        errs++;
+    }
 
     /*--------------------------------------------------*/
 
@@ -331,12 +335,10 @@ int main(void) {
         xdebug_printf("  p2tok = strtok_s(p2str, &len, str2, &p2str); \n");
 
         p2tok = strtok_s(p2str, &len, str2, &p2str);
+        ERRNO(EOK);
         if (p2tok) {
-            ERRNO(EOK);
             xdebug_printf("  token -%s-  -%s- len=%d \n", p2tok, p2str,
                           (int)len);
-        } else {
-            ERRNO_MSVC(ESUNTERM, 0);
         }
     }
     /*--------------------------------------------------*/
@@ -360,12 +362,10 @@ int main(void) {
 
         /* p2tok = strtok_s(p2str, &len, str2, &p2str); */
         p2tok = strtok_s(NULL, &len, str2, &p2str);
+        ERRNO(EOK);
         if (p2tok) {
-            ERRNO(EOK);
             xdebug_printf("  token -%s-  -%s- len=%d \n", p2tok, p2str,
                           (int)len);
-        } else {
-            ERRNO_MSVC(ESUNTERM, 0);
         }
     }
     /*--------------------------------------------------*/
@@ -410,6 +410,87 @@ int main(void) {
         }
         EXPSTR(str1, ""); /* first char nulled */
     }
+
+    /*--------------------------------------------------*/
+
+    /* unterminated dest of unknown size: the string ends at dmax,
+       dest[dmax] is not accessed */
+    {
+        static volatile size_t hsz = 4;
+        char *hp = (char *)malloc(hsz);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        len = 4;
+        rc = strtok_s(hp, &len, ",", &p2str);
+        ERRPTR(hp);
+        ERRNO(EOK);
+        if (len != 0 || memcmp(hp, "abcd", 4)) {
+            debug_printf("%s %u  len=%d Error\n", __FUNCTION__, __LINE__,
+                         (int)len);
+            errs++;
+        }
+
+        memcpy(hp, "ab,d", 4);
+        len = 4;
+        rc = strtok_s(hp, &len, ",", &p2str);
+        ERRPTR(hp);
+        ERRNO(EOK);
+        rc = strtok_s(NULL, &len, ",", &p2str);
+        ERRPTR(hp + 3);
+        ERRNO(EOK);
+        if (len != 0 || memcmp(hp, "ab\0d", 4)) {
+            debug_printf("%s %u  len=%d Error\n", __FUNCTION__, __LINE__,
+                         (int)len);
+            errs++;
+        }
+
+        /* only delimiters */
+        memcpy(hp, ",,,,", 4);
+        len = 4;
+        rc = strtok_s(hp, &len, ",", &p2str);
+        ERRPTR(NULL);
+        ERRNO(EOK);
+        if (len != 0 || memcmp(hp, ",,,,", 4)) {
+            debug_printf("%s %u  len=%d Error\n", __FUNCTION__, __LINE__,
+                         (int)len);
+            errs++;
+        }
+        free(hp);
+    }
+
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    /* unterminated dest of known size */
+    {
+        char unterm[4];
+
+        memcpy(unterm, "abcd", 4);
+        len = 4;
+        p2str = unterm;
+        rc = strtok_s(unterm, &len, ",", &p2str);
+        ERRPTR(NULL);
+        ERRNO(ESUNTERM);
+        if (p2str != NULL || len != 0 || memcmp(unterm, "abcd", 4)) {
+            debug_printf("%s %u  context not reset: len=%d\n", __FUNCTION__,
+                         __LINE__, (int)len);
+            errs++;
+        }
+
+        memcpy(unterm, ",,,,", 4);
+        len = 4;
+        p2str = unterm;
+        rc = strtok_s(unterm, &len, ",", &p2str);
+        ERRPTR(NULL);
+        ERRNO(ESUNTERM);
+        if (p2str != NULL || len != 0) {
+            debug_printf("%s %u  context not reset: len=%d\n", __FUNCTION__,
+                         __LINE__, (int)len);
+            errs++;
+        }
+    }
+#endif
 #endif
 
     /*--------------------------------------------------*/
