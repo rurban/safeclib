@@ -212,6 +212,25 @@ int test_u8fc_s(void) {
     ERR(ESNOSPC)
     CHECK_SLACK((char *)dest, 3)
 
+    /* a src longer than RSIZE_MAX_STR cannot fit, but is not illegal */
+    {
+        char8_t *lsrc = (char8_t *)malloc(RSIZE_MAX_STR + 2);
+        if (lsrc) {
+            memset(lsrc, 'A', RSIZE_MAX_STR - 1);
+            lsrc[RSIZE_MAX_STR - 1] = 0xC3;
+            lsrc[RSIZE_MAX_STR] = 0x89;
+            lsrc[RSIZE_MAX_STR + 1] = '\0';
+            rc = u8fc_s(dest, LEN, lsrc, &len);
+            ERR(ESNOSPC)
+            if (len != RSIZE_MAX_STR + 1) {
+                debug_printf("%s %u  len=%zu\n", __FUNCTION__, __LINE__,
+                             (size_t)len);
+                errs++;
+            }
+            free(lsrc);
+        }
+    }
+
     /*--------------------------------------------------*/
 
     /* overlapping src and dest. exact sized, with the size hidden from the
