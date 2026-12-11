@@ -47,7 +47,8 @@ static errno_t u8cmp_normalize(const char8_t *src, rsize_t inlen,
                                bool terminated, char8_t *stackbuf,
                                rsize_t stackcap, char8_t **outp,
                                rsize_t *outlenp) {
-    rsize_t cap = (inlen + 1) * 4;
+    /* u8norm_s does not take more than RSIZE_MAX_STR */
+    rsize_t cap = inlen < RSIZE_MAX_STR / 4 ? (inlen + 1) * 4 : RSIZE_MAX_STR;
     rsize_t need;
     char8_t *buf;
     errno_t rc;
@@ -100,10 +101,12 @@ static errno_t u8cmp_normalize(const char8_t *src, rsize_t inlen,
  * @pre   dmax shall not be 0
  * @pre   dmax shall not be greater than RSIZE_MAX_STR and size of dest
  *
- * @return  The error code of the result. On EOK, see resultp.
+ * @return  The error code of the result. On EOK, see resultp. On any error
+ *          *resultp is 0, which does not mean equal.
  * @retval  EOK        when comparison is complete and the result is returned
  *                     in resultp
- * @retval  ESUNTERM   when src is unterminated
+ * @retval  ESUNTERM   when src is not terminated within its size or
+ *                     RSIZE_MAX_STR bytes
  * @retval  ESNULLP    when dest, src or resultp is the NULL pointer
  * @retval  ESZEROL    when dmax = 0
  * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
@@ -115,7 +118,8 @@ static errno_t u8cmp_normalize(const char8_t *src, rsize_t inlen,
  * @retval  EILSEQ     when dest or src contains an illegal or truncated
  *                     utf-8 sequence
  * @retval  *          any error returned by u8norm_s() while normalizing
- *                     dest or src
+ *                     dest or src, e.g. ESNOSPC when the decomposed form
+ *                     of dest or src does not fit into RSIZE_MAX_STR bytes
  *
  * @see
  *    u8icmp_s(), u8fccmp_s(), u8norm_s()
@@ -163,7 +167,7 @@ EXPORT errno_t _u8cmp_s_chk(const char8_t *dest, rsize_t dmax,
     while (*p) {
         p++;
         srclen++;
-        if (unlikely(srclen >= srcbos)) {
+        if (unlikely(srclen >= srcbos || srclen >= RSIZE_MAX_STR)) {
             invoke_safe_str_constraint_handler("u8cmp_s"
                                                ": src unterminated",
                                                (void *)src, ESUNTERM);
