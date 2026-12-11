@@ -122,6 +122,23 @@ int test_strnlen_s(void) {
     STDLEN()
 
     /*--------------------------------------------------*/
+
+    /* unterminated: str[smax] must not be accessed */
+    {
+        static volatile size_t hsz = 8;
+        char *hp = (char *)malloc(hsz);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memset(hp, 'A', 8);
+        max_len = 8;
+        len = strnlen_s(hp, max_len);
+        EXPLEN(max_len)
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
     return (errs);
 }
 

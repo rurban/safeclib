@@ -43,7 +43,7 @@
 EXPORT rsize_t _strnlen_s_uchk(const char *str, rsize_t smax) {
     rsize_t count = 0;
 
-    while (*str && smax) {
+    while (smax && *str) {
         count++;
         smax--;
         str++;
