@@ -215,6 +215,15 @@ int test_strncpy_s(void) {
         EXPSTR(str1, "aaaaaaaaaaaaaaaaaa");
     }
 
+    /* no overlap: the slen chars of src end just before dest */
+    if (!use_msvcrt) {
+        strcpy(str1, "abc");
+        rc = strncpy_s(&str1[3], LEN - 3, &str1[0], 3);
+        ERR(EOK);
+        EXPSTR(str1, "abcabc");
+        CHECK_SLACK(&str1[6], LEN - 6);
+    }
+
     /*--------------------------------------------------*/
 
     strcpy(str1, "keep it simple");
