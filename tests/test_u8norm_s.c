@@ -150,6 +150,21 @@ static int check_norm_edges(void) {
                       WCSNORM_NFKC, &ind);
         ERR(ESNOSPC)
         EXPNULL((char *)hp)
+
+        /* the decomposition exactly fits, but not its NUL */
+        rc = u8norm_s(hp, hsz, (const char8_t *)"aaaaaaaaaaaaaaaa\xC3\xA9",
+                      WCSNORM_NFKD, &ind);
+        ERR(ESNOSPC)
+        EXPNULL((char *)hp)
+        rc = u8norm_s(hp, hsz, (const char8_t *)"aaaaaaaaaaaaaaaaaa\xC2\xA0",
+                      WCSNORM_NFKD, &ind);
+        ERR(ESNOSPC)
+        EXPNULL((char *)hp)
+        rc = u8norm_s(hp, hsz, (const char8_t *)"aaaaaaaaaaaaaaa\xC3\xA9",
+                      WCSNORM_NFKD, &ind);
+        ERR(EOK)
+        EXPSTR((char *)hp, "aaaaaaaaaaaaaaae\xCC\x81")
+        INDCMP(!= 18)
         free(hp);
     }
 #endif
