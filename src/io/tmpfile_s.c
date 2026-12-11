@@ -105,10 +105,11 @@ EXPORT errno_t tmpfile_s(FILE *restrict *restrict streamptr) {
     *streamptr = tmpfile();
 
     if (unlikely(*streamptr == NULL)) {
-        char errstr[128] = "tmpfile_s: ";
+        char errstr[128];
         { /* strerror() resets errno for unknown codes, e.g. on macOS */
             int saved_errno = errno;
-            strcat(errstr, strerror(saved_errno));
+            snprintf(errstr, sizeof errstr, "tmpfile_s: %s",
+                     strerror(saved_errno));
             errno = saved_errno;
         }
         invoke_safe_str_constraint_handler(errstr, NULL, errno);
