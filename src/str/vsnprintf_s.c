@@ -863,7 +863,7 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             const int w = va_arg(va, int);
             if (w < 0) {
                 flags |= FLAGS_LEFT; // reverse padding
-                width = (unsigned int)-w;
+                width = 0U - (unsigned int)w;
             } else {
                 width = (unsigned int)w;
             }
@@ -986,23 +986,26 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                     const long long value = va_arg(va, long long);
                     idx = safec_ntoa_long_long(
                         out, funcname, buffer, idx, bufsize,
-                        (unsigned long long)(value > 0 ? value : 0 - value),
+                        value < 0 ? 0ULL - (unsigned long long)value
+                                  : (unsigned long long)value,
                         value < 0, base, precision, width, flags);
 #endif
                 } else if (flags & FLAGS_LONG) {
                     const long value = va_arg(va, long);
                     idx = safec_ntoa_long(
                         out, funcname, buffer, idx, bufsize,
-                        (unsigned long)(value > 0 ? value : 0 - value),
+                        value < 0 ? 0UL - (unsigned long)value
+                                  : (unsigned long)value,
                         value < 0, base, precision, width, flags);
                 } else {
                     const int value =
-                        (flags & FLAGS_CHAR)    ? (char)va_arg(va, int)
+                        (flags & FLAGS_CHAR)    ? (signed char)va_arg(va, int)
                         : (flags & FLAGS_SHORT) ? (short int)va_arg(va, int)
                                                 : va_arg(va, int);
                     idx = safec_ntoa_long(
                         out, funcname, buffer, idx, bufsize,
-                        (unsigned int)(value > 0 ? value : 0 - value),
+                        value < 0 ? 0U - (unsigned int)value
+                                  : (unsigned int)value,
                         value < 0, base, precision, width, flags);
                 }
             } else {
