@@ -144,6 +144,12 @@ int main(void) {
     rc = wcsset_s(str1, LEN, vbadwc);
     ERR(ESLEMAX)
     WEXPSTR(str1, L"abc")
+    {
+        static volatile wchar_t vnegwc = (wchar_t)-1;
+        rc = wcsset_s(str1, LEN, vnegwc);
+        ERR(ESLEMAX)
+        WEXPSTR(str1, L"abc")
+    }
 #endif
 
     /* the compiler does not know the size: BOS_UNKNOWN path */

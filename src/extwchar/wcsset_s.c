@@ -83,7 +83,7 @@ EXPORT errno_t _wcsset_s_chk(wchar_t *restrict dest, rsize_t dmax,
     CHK_DEST_NULL("wcsset_s")
     CHK_DMAX_ZERO("wcsset_s")
 #if SIZEOF_WCHAR_T > 2
-    if (unlikely(value > _UNICODE_MAX)) {
+    if (unlikely((uint32_t)value > _UNICODE_MAX)) { /* or negative */
         invoke_safe_str_constraint_handler("wcsnset_s: value exceeds max",
                                            (void *)&value, ESLEMAX);
         return (ESLEMAX);
