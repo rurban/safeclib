@@ -219,7 +219,34 @@ static int check_norm_edges(void) {
     /* reorder */
 
     rc = u8norm_reorder_s(out, vzero, (const char8_t *)"", 0);
-    ERR(ESNOSPC)
+    ERR(ESZEROL)
+
+    /* dmax = 0: nothing is written, not even the NUL.
+       dest is at the very end of its buffer. */
+    {
+        static volatile size_t hsz = 8;
+        char8_t *hp = (char8_t *)malloc(hsz);
+        if (!hp)
+            return errs + 1;
+        rc = u8norm_s(hp + hsz, vzero, (const char8_t *)"abc", WCSNORM_NFC,
+                      &ind);
+        ERR(ESZEROL)
+        rc = u8norm_decompose_s(hp + hsz, vzero, (const char8_t *)"abc", &ind,
+                                false);
+        ERR(ESZEROL)
+        rc = u8norm_reorder_s(hp + hsz, vzero, (const char8_t *)"", 0);
+        ERR(ESZEROL)
+        ind = 0;
+        rc = u8norm_compose_s(hp + hsz, vzero, (const char8_t *)"", &ind,
+                              false);
+        ERR(ESZEROL)
+        ind = 1;
+        rc = u8norm_compose_s(hp + hsz, vzero, (const char8_t *)"a", &ind,
+                              false);
+        ERR(ESZEROL)
+        INDZERO()
+        free(hp);
+    }
 
     /* more non-starters than the stack scratch area: heap extension */
     n = make_marks(src, 20);
