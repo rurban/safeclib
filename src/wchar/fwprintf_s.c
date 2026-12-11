@@ -58,7 +58,7 @@ any of the arguments corresponding to %s is a null pointer
  * @param[in]   fmt     format-control wide string.
  * @param[in]   ...     optional arguments
  *
- * @pre fmt shall not be a null pointer.
+ * @pre Neither stream nor fmt shall be a null pointer.
  * @pre fmt shall not contain the conversion specifier \c %n
  * @pre None of the arguments corresponding to \c %s is a null pointer (not
  * yet)
@@ -68,7 +68,7 @@ any of the arguments corresponding to %s is a null pointer
  * @return  On failure a negative number is returned, and possibly errno set to
  *          EINVAL or EOVERFLOW.
  *
- * @retval  -ESNULLP when fmt is NULL pointer
+ * @retval  -ESNULLP when stream or fmt is NULL pointer
  * @retval  -EINVAL  when fmt contains %n
  * @retval  -1       some other error. errno: EINVAL or EOVERFLOW
  *
