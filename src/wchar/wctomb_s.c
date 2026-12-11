@@ -158,6 +158,8 @@ EXPORT errno_t _wctomb_s_chk(int *restrict retvalp, char *restrict dest,
             memcpy(dest, tmp, len);
 #ifdef SAFECLIB_STR_NULL_SLACK
             memset(&dest[len], 0, dmax - len);
+#else
+            dest[len] = '\0';
 #endif
         }
         rc = EOK;
