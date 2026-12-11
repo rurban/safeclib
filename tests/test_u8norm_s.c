@@ -406,6 +406,14 @@ static int check_norm_edges(void) {
     EXPSTR((char *)out, "\xF0\x91\x82\x99\xCC\x81");
     INDCMP(!= 6)
 
+    /* nor does a 2nd codepoint > 0xffff, with the lower 16 bits of a
+       composing mark: A + U+10300 is not A + U+0300 => U+00C0 */
+    rc = u8norm_s(out, 32, (const char8_t *)"A\xF0\x90\x8C\x80", WCSNORM_NFC,
+                  &ind);
+    ERR(EOK)
+    EXPSTR((char *)out, "A\xF0\x90\x8C\x80");
+    INDCMP(!= 5)
+
     /* leading non-starter is copied as is */
     ind = 3;
     rc = u8norm_compose_s(out, sizeof(out), (const char8_t *)"\xCC\x81x", &ind,
