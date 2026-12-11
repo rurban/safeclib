@@ -236,6 +236,32 @@ int test_mbstowcs_s(void) {
                 errs++;
             }
         }
+
+        /* src NULL: no clear of a NULL dest or with an invalid dmax */
+        {
+            static wchar_t *volatile vnodest = NULL;
+            static const char *volatile vnosrc = NULL;
+            hsz = 1;
+            rc = mbstowcs_s(&ind, vnodest, hsz, vnosrc, 1);
+            ERR(ESNULLP);
+            wmemset(hp, L'x', 8 + 32);
+            hsz = RSIZE_MAX_WSTR + 1;
+            rc = mbstowcs_s(&ind, hp, hsz, vnosrc, 1);
+            ERR(ESLEMAX);
+            if (hp[0] != L'x') {
+                debug_printf("%s %u  Error cleared\n", __FUNCTION__,
+                             __LINE__);
+                errs++;
+            }
+            rc = mbstowcs_s(&ind, hp, 8, vnosrc, 1);
+            ERR(ESNULLP);
+            WCHECK_SLACK(hp, 8);
+            if (hp[8] != L'x') {
+                debug_printf("%s %u  Error cleared past dmax\n", __FUNCTION__,
+                             __LINE__);
+                errs++;
+            }
+        }
         free(hp);
     }
 
