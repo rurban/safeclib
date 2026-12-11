@@ -153,11 +153,14 @@ EXPORT errno_t _u8fc_s_chk(char8_t *restrict dest, rsize_t dmax,
         for (i = 0; i < n; i++) {
             char8_t encbuf[4];
             int elen = enc_utf8(encbuf, tmp[i]);
-            if (used + (rsize_t)elen < dmax) {
+            if (used < dmax && (rsize_t)elen < dmax - used) {
                 memcpy(out, encbuf, (size_t)elen);
                 out += elen;
             }
-            used += (rsize_t)elen;
+            /* saturate. a wrapped counter would be below dmax again, and
+               then write the rest of a huge src from where out stopped */
+            used = (rsize_t)elen > RSIZE_MAX - used ? RSIZE_MAX
+                                                    : used + (rsize_t)elen;
         }
     }
 
