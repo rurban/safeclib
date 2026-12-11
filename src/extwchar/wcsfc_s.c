@@ -327,6 +327,9 @@ EXPORT errno_t _wcsfc_s_chk(wchar_t *restrict dest, rsize_t dmax,
                     dmax--;
                 } else {
                 is_single:
+                    /* writes dest[1] also */
+                    if (unlikely(dmax < 2))
+                        goto too_small;
                     (void)_towfc_single(dest, _dec_w16((wchar_t *)src));
                     src++;
                     /* even if not found dest[0] still contains towlower */
