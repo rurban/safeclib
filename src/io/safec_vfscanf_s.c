@@ -245,13 +245,17 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
 #endif
             break;
         case 'z':
+#ifdef _WIN64 /* LLP64: size_t is wider than long */
+            size = SIZE_ll;
+#else
             size = SIZE_l;
+#endif
             break;
         case 't':
 #ifdef PRINTF_DISABLE_SUPPORT_PTRDIFF_T
             goto fmt_fail;
 #else
-#ifdef _WIN32
+#ifdef _WIN64
             size = SIZE_ll;
 #else
             size = SIZE_l;
