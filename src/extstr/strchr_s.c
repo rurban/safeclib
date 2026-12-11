@@ -105,26 +105,16 @@ EXPORT errno_t _strchr_s_chk(const char *restrict dest, rsize_t dmax,
    compile-time. GH #48 */
 EXPORT errno_t _strchr_s_uchk(const char *dest, rsize_t dmax, const int ch,
                               char **resultp) {
-    /* compares wordwise */
-    /* XXX gcc-4.4 fails with logical ‘&&’ with non-zero constant
-       will always evaluate as true.
-       Expands to *result = (char*)(__extension__ (__builtin_constant_p (ch)
-        && !__builtin_constant_p ((const char *)dest) && (ch) == '\0'
-          ? (char *) __rawmemchr ((const char *)dest, ch)
-          : __builtin_strchr ((const char *)dest, ch)));
-    */
-#if defined(__GNUC__) && (((__GNUC__ * 100) + __GNUC_MINOR__) == 404)
-    *resultp = (char *)__builtin_strchr((const char *)dest, ch);
-#else
-    *resultp = (char *)strchr((const char *)dest, ch);
-#endif
+    /* search up to the terminating null, but not past dmax */
+    const char *end = (const char *)memchr(dest, '\0', dmax);
+
+    if (end) {
+        dmax = (rsize_t)(end - dest) + 1;
+    }
+    *resultp = (char *)memchr(dest, ch, dmax);
 
     if (!*resultp)
         return (ESNOTFND);
-    else if ((long)(*resultp - dest) > (long)dmax) {
-        *resultp = NULL;
-        return (ESNOTFND);
-    }
     return (EOK);
 }
 #endif

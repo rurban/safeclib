@@ -124,6 +124,53 @@ int test_strchr_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* not at or after dest[dmax] */
+    strcpy(str, "abcdX");
+    rc = strchr_s(str, 4, 'X', &sub);
+    ERR(ESNOTFND)
+    SUBNULL();
+
+    rc = strchr_s(str, 5, 'X', &sub);
+    ERR(EOK)
+    PTREQ(sub, &str[4]);
+
+    /* the null only within dmax */
+    rc = strchr_s(str, 5, 0, &sub);
+    ERR(ESNOTFND)
+    SUBNULL();
+
+    /* not after the null */
+    strcpy(str, "ab");
+    rc = strchr_s(str, 5, 'X', &sub);
+    ERR(ESNOTFND)
+    SUBNULL();
+
+    /* exact-size buffers without null: no read past dmax */
+    {
+        char buf[4];
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(buf, "abcd", 4);
+        rc = strchr_s(buf, sizeof buf, 'x', &sub);
+        ERR(ESNOTFND)
+        SUBNULL();
+
+        memcpy(hp, "abcd", 4);
+        rc = strchr_s(hp, 4, 'x', &sub);
+        ERR(ESNOTFND)
+        SUBNULL();
+
+        rc = strchr_s(hp, 4, 'd', &sub);
+        ERR(EOK)
+        PTREQ(sub, &hp[3]);
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     /* dmax > RSIZE_MAX_STR with unknown dest size (hidden from the compiler) */
     {
         static volatile size_t hsz = 16;
