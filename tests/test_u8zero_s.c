@@ -74,6 +74,22 @@ int test_u8zero_s(void) {
         free(hp);
     }
 
+    /* exact-size dest without a null: dest[dmax] is not accessed */
+    {
+        static volatile size_t usize = 4;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        if (ubuf) {
+            memcpy(ubuf, "abcd", 4);
+            rc = u8zero_s(ubuf, usize);
+            ERR(EOK)
+            if (memcmp(ubuf, "\0\0\0", 4)) {
+                debug_printf("%s %u  not zeroed\n", __FUNCTION__, __LINE__);
+                errs++;
+            }
+            free(ubuf);
+        }
+    }
+
     return (errs);
 }
 

@@ -93,6 +93,27 @@ int test_u8cspn_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* exact-size buffers without a null: dest[dmax] and src[slen] are not
+       accessed */
+    {
+        static volatile size_t usize = 4;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        char8_t *uset = (char8_t *)malloc(usize);
+        if (ubuf && uset) {
+            memcpy(ubuf, "abcd", 4);
+            memcpy(uset, "wxyz", 4);
+            rc = u8cspn_s(ubuf, usize, uset, usize, &cnt);
+            ERR(EOK)
+            if (cnt != 4) {
+                debug_printf("%s %u  cnt=%u, expected 4\n", __FUNCTION__,
+                             __LINE__, (unsigned)cnt);
+                errs++;
+            }
+        }
+        free(ubuf);
+        free(uset);
+    }
+
     return (errs);
 }
 

@@ -46,7 +46,7 @@ EXPORT errno_t _u8zero_s_uchk(char8_t *dest, rsize_t dmax) {
         dest++;
     }
 #ifdef SAFECLIB_STR_NULL_SLACK
-    if (!*dest)
+    if (dmax)
         memset(dest, 0, dmax);
 #endif
 

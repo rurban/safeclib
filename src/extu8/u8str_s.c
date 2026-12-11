@@ -141,7 +141,7 @@ EXPORT errno_t _u8str_s_chk(char8_t *restrict dest, rsize_t dmax,
         return RCNEGATE(ESZEROL);
     }
 
-    while (*dest && dmax) {
+    while (dmax && *dest) {
         i = 0;
         len = slen;
         dlen = dmax;
@@ -158,7 +158,7 @@ EXPORT errno_t _u8str_s_chk(char8_t *restrict dest, rsize_t dmax,
             len--;
             dlen--;
 
-            if (src[i] == '\0' || !len) {
+            if (!len || src[i] == '\0') {
                 *substringp = dest;
                 return RCNEGATE(EOK);
             }

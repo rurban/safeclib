@@ -118,7 +118,7 @@ EXPORT errno_t _u8spn_s_chk(const char8_t *dest, rsize_t dmax,
         return RCNEGATE(ESZEROL);
     }
 
-    while (*dest && dmax) {
+    while (dmax && *dest) {
         /*
          * Scan the entire src string for each dest byte, counting
          * inclusions.
@@ -126,7 +126,7 @@ EXPORT errno_t _u8spn_s_chk(const char8_t *dest, rsize_t dmax,
         match_found = false;
         smax = slen;
         scan2 = src;
-        while (*scan2 && smax) {
+        while (smax && *scan2) {
 
             if (*dest == *scan2) {
                 match_found = true;

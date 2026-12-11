@@ -70,6 +70,22 @@ int test_u8set_s(void) {
         free(hp);
     }
 
+    /* exact-size dest without a null: dest[dmax] is not accessed */
+    {
+        static volatile size_t usize = 4;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        if (ubuf) {
+            memcpy(ubuf, "abcd", 4);
+            rc = u8set_s(ubuf, usize, 'q');
+            ERR(EOK)
+            if (memcmp(ubuf, "qqqq", 4)) {
+                debug_printf("%s %u  not set\n", __FUNCTION__, __LINE__);
+                errs++;
+            }
+            free(ubuf);
+        }
+    }
+
     return (errs);
 }
 

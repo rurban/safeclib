@@ -113,7 +113,7 @@ EXPORT errno_t _u8pbrk_s_chk(char8_t *dest, rsize_t dmax, char8_t *src,
     /*
      * look for a matching byte in the set src
      */
-    while (*dest && dmax) {
+    while (dmax && *dest) {
 
         ps = src;
         len = slen;
