@@ -91,5 +91,20 @@ int main(void) {
     ERR(false)
     /*--------------------------------------------------*/
 
+    /* exact-size buffer without null: no read at dest[dmax] */
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "12af", 4);
+        rc = strishex_s(hp, 4);
+        ERR(true)
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }

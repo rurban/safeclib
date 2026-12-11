@@ -135,19 +135,16 @@ EXPORT errno_t _strpbrk_s_uchk(char *dest, rsize_t dmax, char *src,
     /*
      * look for a matching char in the substring src
      */
-    while (*dest && dmax) {
+    while (dmax && *dest) {
 
         ps = src;
         len = slen;
-        while (*ps) {
+        while (len && *ps) {
 
             /* check for a match with the substring */
             if (*dest == *ps) {
                 *firstp = dest;
                 return RCNEGATE(EOK);
-            }
-            if (unlikely(!len)) {
-                return RCNEGATE(ESNOTFND);
             }
             ps++;
             len--;

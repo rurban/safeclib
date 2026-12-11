@@ -114,5 +114,24 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* exact-size buffer without null: no read at dest[dmax] */
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "ABCD", 4);
+        rc = strtolowercase_s(hp, 4);
+        ERR(EOK)
+        if (memcmp(hp, "abcd", 4)) {
+            debug_printf("%s %u   Error -%.4s- \n", __FUNCTION__, __LINE__, hp);
+            errs++;
+        }
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }

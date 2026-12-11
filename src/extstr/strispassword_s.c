@@ -59,14 +59,7 @@ EXPORT bool _strispassword_s_uchk(const char *dest, rsize_t dmax) {
     cnt_all = cnt_lowercase = cnt_uppercase = 0;
     cnt_numbers = cnt_specials = 0;
 
-    while (*dest) {
-
-        if (unlikely(dmax == 0)) {
-            invoke_safe_str_constraint_handler(
-                "strispassword_s: dest is unterminated", (void *)dest,
-                ESUNTERM);
-            return (false);
-        }
+    while (dmax && *dest) {
         dmax--;
 
         cnt_all++;
@@ -94,6 +87,11 @@ EXPORT bool _strispassword_s_uchk(const char *dest, rsize_t dmax) {
             return (false);
         }
         dest++;
+    }
+    if (unlikely(dmax == 0)) {
+        invoke_safe_str_constraint_handler(
+            "strispassword_s: dest is unterminated", (void *)dest, ESUNTERM);
+        return (false);
     }
 
     if (cnt_all < SAFE_STR_PASSWORD_MAX_LENGTH &&

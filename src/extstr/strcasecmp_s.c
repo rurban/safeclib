@@ -112,7 +112,7 @@ EXPORT errno_t _strcasecmp_s_uchk(const char *dest, rsize_t dmax,
     const unsigned char *usrc = (const unsigned char *)src;
     int result = 0;
 
-    while (*udest && *usrc && dmax) {
+    while (dmax && *udest && *usrc) {
 
         result = toupper(*udest) - toupper(*usrc);
         if (result) {
@@ -125,7 +125,7 @@ EXPORT errno_t _strcasecmp_s_uchk(const char *dest, rsize_t dmax,
         dmax--;
     }
 
-    *resultp = toupper(*udest) - toupper(*usrc);
+    *resultp = dmax ? toupper(*udest) - toupper(*usrc) : 0;
     return RCNEGATE(EOK);
 }
 #ifdef __KERNEL__

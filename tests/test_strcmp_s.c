@@ -202,6 +202,27 @@ int test_strcmp_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* only dmax chars are compared, no read at dest[dmax] */
+    strcpy(str1, "abcX");
+    strcpy(str2, "abcY");
+    rc = strcmp_s(str1, 3, str2, &ind);
+    ERR(EOK)
+    INDZERO()
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = strcmp_s(hp, 4, "abcde", &ind);
+        ERR(EOK)
+        INDZERO()
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }
 

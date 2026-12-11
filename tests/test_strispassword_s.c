@@ -61,34 +61,34 @@ int main(void) {
     /*--------------------------------------------------*/
 
     strcpy(str, "Test4You*");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(true)
     /*--------------------------------------------------*/
 
     strcpy(str, "Test4You*Test4You*Test4You*");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(true)
     /*--------------------------------------------------*/
 
     strcpy(str, "Eest!22/");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(false)
     /*--------------------------------------------------*/
 
     strcpy(str, "pa$$W0rD");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(true)
 
     strcpy(str, "<a]$b}0X_D");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(true)
@@ -96,13 +96,13 @@ int main(void) {
     /*--------------------------------------------------*/
 
     strcpy(str, "pa$$W0rD f");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(false)
 
     strcpy(str, "Test");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(false)
@@ -113,6 +113,21 @@ int main(void) {
     len = 9;
     rc = strispassword_s(str, len);
     ERR(false)
+    /*--------------------------------------------------*/
+
+    /* exact-size buffer without null: unterminated, no read at dest[dmax] */
+    {
+        char *hp = (char *)malloc(9);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "Test4You*", 9);
+        rc = strispassword_s(hp, 9);
+        ERR(false)
+        free(hp);
+    }
+
     /*--------------------------------------------------*/
 
     return (errs);

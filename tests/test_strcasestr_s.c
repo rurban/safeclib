@@ -315,5 +315,29 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* exact-size buffers without null: no read at dest[dmax] or src[slen] */
+    {
+        char *hp = (char *)malloc(4);
+        char *hs = (char *)malloc(3);
+
+        if (!hp || !hs) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = strcasestr_s(hp, 4, "zz", 2, &sub);
+        ERR(ESNOTFND)
+        SUBNULL()
+
+        memcpy(hs, "ABC", 3);
+        strcpy(str1, "xabc");
+        rc = strcasestr_s(str1, LEN, hs, 3, &sub);
+        ERR(EOK)
+        PTREQ(sub, &str1[1])
+        free(hp);
+        free(hs);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }

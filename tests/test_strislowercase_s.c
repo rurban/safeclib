@@ -71,5 +71,20 @@ int main(void) {
     ERR(false)
     /*--------------------------------------------------*/
 
+    /* exact-size buffer without null: no read at dest[dmax] */
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = strislowercase_s(hp, 4);
+        ERR(true)
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }

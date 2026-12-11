@@ -158,7 +158,7 @@ EXPORT errno_t _strstr_s_uchk(char *dest, rsize_t dmax, const char *src,
         return RCNEGATE(EOK);
     }
 
-    while (*dest && dmax) {
+    while (dmax && *dest) {
         i = 0;
         len = slen;
         dlen = dmax;
@@ -175,7 +175,7 @@ EXPORT errno_t _strstr_s_uchk(char *dest, rsize_t dmax, const char *src,
             len--;
             dlen--;
 
-            if (src[i] == '\0' || !len) {
+            if (!len || src[i] == '\0') {
                 *substringp = dest;
                 return RCNEGATE(EOK);
             }

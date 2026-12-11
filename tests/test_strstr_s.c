@@ -225,6 +225,30 @@ int test_strstr_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* exact-size buffers without null: no read at dest[dmax] or src[slen] */
+    {
+        char *hp = (char *)malloc(4);
+        char *hs = (char *)malloc(3);
+
+        if (!hp || !hs) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = strstr_s(hp, 4, "zz", 2, &sub);
+        ERR(ESNOTFND)
+        SUBNULL()
+
+        memcpy(hs, "abc", 3);
+        strcpy(str1, "xabc");
+        rc = strstr_s(str1, LEN, hs, 3, &sub);
+        ERR(EOK)
+        PTREQ(sub, &str1[1])
+        free(hp);
+        free(hs);
+    }
+
+    /*--------------------------------------------------*/
+
     /* dmax > RSIZE_MAX_STR with unknown dest size (hidden from the compiler) */
     {
         static volatile size_t hsz = 16;

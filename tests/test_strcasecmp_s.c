@@ -176,6 +176,27 @@ int test_strcasecmp_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* only dmax chars are compared, no read at dest[dmax] */
+    strcpy(str1, "abcX");
+    strcpy(str2, "ABCy");
+    rc = strcasecmp_s(str1, 3, str2, &ind);
+    ERR(EOK)
+    INDZERO()
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = strcasecmp_s(hp, 4, "ABCDE", &ind);
+        ERR(EOK)
+        INDZERO()
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }
 

@@ -193,5 +193,20 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* exact-size buffer without null: no read at dest[dmax] */
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = strfirstdiff_s(hp, 4, "abcde", &ind);
+        ERR(ESNODIFF)
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }

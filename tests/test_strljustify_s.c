@@ -135,7 +135,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   B ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -149,7 +149,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   B ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -162,7 +162,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   C ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -175,7 +175,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   NowISTHETimE       ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -188,7 +188,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, " qq21ego ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -196,7 +196,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   1234   ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -214,6 +214,25 @@ int test_strljustify_s(void) {
         hp[hsz - 1] = '\0';
         rc = strljustify_s(hp, RSIZE_MAX_STR + 1);
         ERR(ESLEMAX)
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
+    /* exact-size buffer without null: unterminated, no read at dest[dmax] */
+    {
+        char *hp = (char *)malloc(4);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, " ab ", 4);
+        rc = strljustify_s(hp, 4);
+        ERR(ESUNTERM)
+        if (memcmp(hp, "\0\0\0\0", 4)) {
+            debug_printf("%s %u   Error -%.4s- \n", __FUNCTION__, __LINE__, hp);
+            errs++;
+        }
         free(hp);
     }
 
