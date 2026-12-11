@@ -78,7 +78,7 @@ EXPORT errno_t _memchr_s_chk(const void *restrict dest, rsize_t dmax,
     if (unlikely(resultp == NULL)) {
         invoke_safe_mem_constraint_handler("memchr_s: resultp is null",
                                            (void *)dest, ESNULLP);
-        return (ESNULLP);
+        return RCNEGATE(ESNULLP);
     }
     *resultp = NULL;
     CHK_DEST_MEM_NULL("memchr_s")
@@ -90,9 +90,9 @@ EXPORT errno_t _memchr_s_chk(const void *restrict dest, rsize_t dmax,
         CHK_DEST_MEM_OVR("memchr_s", destbos)
     }
     if (unlikely(ch > 255)) {
-        invoke_safe_str_constraint_handler("memchr_s: ch exceeds max", NULL,
+        invoke_safe_mem_constraint_handler("memchr_s: ch exceeds max", NULL,
                                            ESLEMAX);
-        return (ESLEMAX);
+        return RCNEGATE(ESLEMAX);
     }
 
     return _memchr_s_uchk(dest, dmax, ch, resultp);
@@ -107,7 +107,7 @@ EXPORT errno_t _memchr_s_uchk(const void *dest, rsize_t dmax, const int ch,
     *resultp = memchr((void *)dest, ch, (size_t)dmax);
 
     if (!*resultp)
-        return (ESNOTFND);
-    return (EOK);
+        return RCNEGATE(ESNOTFND);
+    return RCNEGATE(EOK);
 }
 #endif
