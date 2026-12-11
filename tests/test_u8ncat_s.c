@@ -221,6 +221,14 @@ int test_u8ncat_s(void) {
     EXPECT_BOS("slen exceeds src")
     rc = u8ncat_s(dest, LEN, (char8_t *)"abc", 10);
     ERR(EOVERFLOW)
+
+    /* dmax > size of dest, in bytes: dest is nulled */
+    strcpy((char *)dest, "hi");
+    EXPECT_BOS("dest overflow")
+    rc = u8ncat_s(dest, RSIZE_MAX_STR, (char8_t *)"abc", 3);
+    ERR(EOVERFLOW)
+    EXPNULL((char *)dest)
+    CHECK_SLACK((char *)dest, 3);
 #endif
 #endif
 

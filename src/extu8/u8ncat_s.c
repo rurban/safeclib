@@ -119,7 +119,7 @@ EXPORT errno_t _u8ncat_s_chk(char8_t *restrict dest, rsize_t dmax,
         CHK_DMAX_MAX("u8ncat_s", RSIZE_MAX_STR)
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
-        CHK_DESTW_OVR("u8ncat_s", dmax, destbos)
+        CHK_DEST_OVR_CLEAR("u8ncat_s", destbos)
     }
     CHK_SRC_NULL_CLEAR("u8ncat_s", src)
     if (unlikely(slen > RSIZE_MAX_STR)) {
