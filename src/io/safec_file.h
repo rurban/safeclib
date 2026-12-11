@@ -47,6 +47,11 @@ typedef struct _SAFEC_FILE {
     (((sf)->rpos != (sf)->shend) ? *(sf)->rpos++ : safec_shgetc(sf))
 #define shunget(sf) ((sf)->shlim >= 0 ? (void)(sf)->rpos-- : (void)0)
 
+/* A scanner pushes back at most 5 chars in a row ("-0x.z" with %f),
+ * also right after a refill. A stream source needs that many valid
+ * bytes below sf->buf; a string source just steps back in the string. */
+#define SAFEC_UNGET 8
+
 /* Ensures sf->rpos/rend reflect an empty window, forcing the next
  * shgetc() to refill through sf->read(). Safe to call unconditionally
  * (including repeatedly); mirrors musl's __toread(). */
@@ -60,7 +65,8 @@ size_t safec_string_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len);
 
 /* sf->read callback for a real stdio stream (fscanf_s/vfscanf_s/
  * scanf_s/vscanf_s); sf->f is the stream, sf->buf/buf_size the
- * caller-owned scratch buffer to refill through fread(). */
+ * caller-owned scratch buffer to refill through fread(), with
+ * SAFEC_UNGET writable bytes below sf->buf. */
 size_t safec_stream_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len);
 
 /* chk_destsize: when nonzero, %c/%s/%[ (with a non-suppressed, non-%m
