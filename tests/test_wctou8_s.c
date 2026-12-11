@@ -86,6 +86,26 @@ int test_wctou8_s(void) {
         free(hp);
     }
 
+    /* L'\0' is its own terminating NUL, and fits into a dmax of 1 */
+    {
+        static volatile size_t hsz = 1;
+        char8_t *hp = (char8_t *)malloc(hsz);
+        if (!hp)
+            return errs + 1;
+        int n1 = 99;
+        hp[0] = 'x';
+        rc = wctou8_s(&n1, hp, hsz, L'\0');
+        ERR(EOK)
+        if (n1 != 1 || hp[0] != '\0') {
+            debug_printf("%s %u  n=%d, expected 1\n", __FUNCTION__, __LINE__,
+                         n1);
+            errs++;
+        }
+        rc = wctou8_s(&n1, hp, hsz, L'A');
+        ERR(ESNOSPC)
+        free(hp);
+    }
+
     return (errs);
 }
 
