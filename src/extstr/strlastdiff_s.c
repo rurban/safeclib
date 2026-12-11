@@ -81,11 +81,11 @@ EXPORT errno_t _strlastdiff_s_chk(const char *dest, rsize_t dmax,
                                   const size_t destbos)
 #endif
 {
-    CHK_SRC_NULL("strfirstdiff_s", resultp)
+    CHK_SRC_NULL("strlastdiff_s", resultp)
     *resultp = 0;
-    CHK_DEST_NULL("strfirstchar_s")
-    CHK_SRC_NULL("strfirstdiff_s", src)
-    CHK_DMAX_ZERO("strfirstchar_s")
+    CHK_DEST_NULL("strlastdiff_s")
+    CHK_SRC_NULL("strlastdiff_s", src)
+    CHK_DMAX_ZERO("strlastdiff_s")
     if (destbos == BOS_UNKNOWN) {
         CHK_DMAX_MAX("strlastdiff_s", RSIZE_MAX_STR)
         BND_CHK_PTR_BOUNDS(dest, dmax);

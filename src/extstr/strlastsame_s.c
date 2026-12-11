@@ -81,7 +81,7 @@ EXPORT errno_t _strlastsame_s_chk(const char *dest, rsize_t dmax,
                                   const size_t destbos)
 #endif
 {
-    CHK_SRC_NULL("strfirstsame_s", resultp)
+    CHK_SRC_NULL("strlastsame_s", resultp)
     *resultp = 0;
 
     CHK_DEST_NULL("strlastsame_s")
