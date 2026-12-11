@@ -121,6 +121,14 @@ EXPORT errno_t _strcpy_s_chk(char *restrict dest, rsize_t dmax,
     CHK_SRC_NULL_CLEAR("strcpy_s", src)
 
     if (unlikely(dest == src)) {
+        /* nothing to copy, but it must be terminated within dmax */
+        if (unlikely(_strnlen_s_uchk(dest, dmax) == dmax)) {
+            handle_error(dest, dmax,
+                         "strcpy_s: not "
+                         "enough space for src",
+                         ESNOSPC);
+            return RCNEGATE(ESNOSPC);
+        }
         return RCNEGATE(EOK);
     }
 

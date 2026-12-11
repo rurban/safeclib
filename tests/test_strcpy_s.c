@@ -144,6 +144,15 @@ int test_strcpy_s(void) {
     ERR(EOK);
     EXPSTR(str1, "aaaaa");
 
+    /* the same, but not terminated within dmax */
+    if (!use_msvcrt) {
+        GCC_PUSH_WARN_RESTRICT
+        rc = strcpy_s(str1, 5, str1);
+        GCC_POP_WARN_RESTRICT
+        ERR(ESNOSPC);
+        CHECK_SLACK(str1, 5);
+    }
+
     /*--------------------------------------------------*/
 
     strcpy(&str1[0], "keep it simple");
