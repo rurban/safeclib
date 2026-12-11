@@ -198,7 +198,7 @@ EXPORT errno_t _memcmp32_s_uchk(const uint32_t *dest, rsize_t dlen,
     *diff = 0;
     while (dlen != 0 && slen != 0) {
         if (*dest != *src) {
-            *diff = *dest - *src; /* in units of int32 */
+            *diff = *dest < *src ? -1 : 1;
             break;
         }
 

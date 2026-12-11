@@ -167,6 +167,16 @@ int main(void) {
     ERR(EOK);
     INDCMP(<= 0);
 
+    /* the sign with a difference above INT_MAX */
+    mem1[0] = 0x80000001U;
+    mem2[0] = 0;
+    rc = memcmp32_s(mem1, 1, mem2, 1, &ind);
+    ERR(EOK);
+    INDCMP(<= 0);
+    rc = memcmp32_s(mem2, 1, mem1, 1, &ind);
+    ERR(EOK);
+    INDCMP(>= 0);
+
     /*--------------------------------------------------*/
 
     /*--------------------------------------------------*/
