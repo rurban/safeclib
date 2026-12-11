@@ -52,6 +52,14 @@ static char str3[LEN];
         errs++;                                                                \
     }
 static volatile size_t wvsz;
+static int nhandler;
+static void count_handler(const char *restrict msg, void *restrict ptr,
+                          errno_t error) {
+    (void)msg;
+    (void)ptr;
+    (void)error;
+    nhandler++;
+}
 static int test_wscan_core(void);
 static int test_wscan_core(void) {
     int errs = 0;
@@ -337,6 +345,23 @@ static int test_wscan_core(void) {
         wvsz = 16;
         rc = swscanf_s(L"heap", L"%s", heap, wvsz);
         WCKRC(1) EXPSTR(heap, "heap") free(heap);
+    }
+
+    {
+        /* the constraint handler is not called for the plain end of the
+           input, and once per violation */
+        constraint_handler_t old = set_str_constraint_handler_s(count_handler);
+        nhandler = 0;
+        rc = swscanf_s(L"", L"%d", &a);
+        WCKRC(EOF)
+        WCKINT(nhandler, 0)
+        rc = swscanf_s(L"x", L"%d", &a);
+        WCKRC(0)
+        WCKINT(nhandler, 0)
+        rc = swscanf_s(L"abcdef", L"%s", buf, (rsize_t)4);
+        WCKRC(EOF)
+        WCKINT(nhandler, 1)
+        set_str_constraint_handler_s(old);
     }
 
     /* %[ scansets */
