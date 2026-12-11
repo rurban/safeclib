@@ -142,6 +142,7 @@ EXT_STR_FILES = \
 	extstr/strcoll_s.c
 
 STD_WCHAR_FILES = \
+	wchar/wprintf_private.h	\
 	wchar/mbsrtowcs_s.c	\
 	wchar/mbstowcs_s.c	\
 	wchar/wcsrtombs_s.c	\
