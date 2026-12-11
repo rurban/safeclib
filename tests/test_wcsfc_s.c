@@ -272,6 +272,15 @@ int test_wcsfc_s(void) {
         }
     }
 
+#if SIZEOF_WCHAR_T >= 4
+    /* no plane table lookup with a cp > 0x10ffff */
+    rc = wcsfc_s(str, LEN, L"a\x110000", &ind);
+    ERR(ESLEMAX)
+    WEXPSTR(str, L"\0");
+    rc = wcsfc_s(str, LEN, L"\x7fff0000", &ind);
+    ERR(ESLEMAX)
+#endif
+
     /* no ordering defined, both CC 230 */
     /*rc = wcsnorm_reorder_s(str, LEN, L"U" L"\x304" L"\x308", 3);
     wcscpy(str1, L"U" L"\x304" L"\x308");

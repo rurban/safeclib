@@ -839,6 +839,9 @@ int test_wcsnorm_s(void) {
         rc = wcsnorm_compose_s(str, LEN, L"a", vnulls, false);
         ERR(ESNULLP)
 #if SIZEOF_WCHAR_T >= 4
+        rc = wcsnorm_reorder_s(str, LEN, L"a\x110000", 2);
+        ERR(ESLEMAX)
+        WEXPSTR(str, L"\0");
         /* cp > 0x10ffff is an error, not a composite */
         ind = 2;
         rc = wcsnorm_compose_s(str, LEN, L"a\x110000", &ind, false);

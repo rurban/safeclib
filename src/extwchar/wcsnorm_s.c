@@ -357,6 +357,9 @@ EXPORT int _decomp_s(wchar_t *restrict dest, rsize_t dmax, const uint32_t cp,
 
     /* The costly is_HANGUL_cp_high(cp) checks also all composing chars.
        Hangul_IsS only for the valid start points. Which we can do here. */
+    if (unlikely(_UNICODE_MAX < cp)) { /* only 17 planes */
+        return -(ESLEMAX);
+    }
     if (Hangul_IsS(cp)) {
         return _decomp_hangul_s(dest, dmax, cp);
     } else {
@@ -398,6 +401,9 @@ static uint32_t _composite_cp(uint32_t cp, uint32_t cp2) {
         return 0;
     }
 
+    if (unlikely(_UNICODE_MAX < cp || _UNICODE_MAX < cp2)) { /* only 17 planes */
+        return 0;
+    }
     if (Hangul_IsL(cp) && Hangul_IsV(cp2)) {
         uint32_t lindex = cp - Hangul_LBase;
         uint32_t vindex = cp2 - Hangul_VBase;
@@ -450,6 +456,8 @@ static uint32_t _composite_cp(uint32_t cp, uint32_t cp2) {
 
 static uint8_t _combin_class(uint32_t cp) {
     const uint8_t **plane, *row;
+    if (unlikely(_UNICODE_MAX < cp)) /* only 17 planes */
+        return 0;
     plane = UNWIF_combin[cp >> 16];
     if (!plane)
         return 0;
@@ -801,6 +809,17 @@ EXPORT errno_t _wcsnorm_reorder_s_chk(wchar_t *restrict dest, rsize_t dmax,
         }
 #endif
 
+#if SIZEOF_WCHAR_T > 2
+        if (unlikely(_UNICODE_MAX < cp)) {
+            if (seq_ext)
+                free(seq_ext);
+            handle_werror(orig_dest, orig_dmax,
+                          "wcsnorm_reorder_s: "
+                          "cp is too high",
+                          ESLEMAX);
+            return RCNEGATE(ESLEMAX);
+        }
+#endif
         cur_cc = _combin_class(cp);
         if (cur_cc != 0) {
             if (seq_max < cc_pos + 1) {         /* extend if need */
