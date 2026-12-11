@@ -126,7 +126,7 @@ EXPORT char *_stpncpy_s_chk(char *restrict dest, rsize_t dmax,
     }
     if (unlikely(dmax == 0)) {
         invoke_safe_str_constraint_handler("stpncpy_s: dmax is 0", (void *)dest,
-                                           ESNULLP);
+                                           ESZEROL);
         *errp = RCNEGATE(ESZEROL);
         return NULL;
     }
@@ -154,7 +154,7 @@ EXPORT char *_stpncpy_s_chk(char *restrict dest, rsize_t dmax,
     }
     if (unlikely(src == NULL)) {
         handle_error(dest, _BOS_KNOWN(dest) ? BOS(dest) : dmax,
-                     "strpcpy_s: src is null", ESNULLP);
+                     "stpncpy_s: src is null", ESNULLP);
         *errp = RCNEGATE(ESNULLP);
         return NULL;
     }
