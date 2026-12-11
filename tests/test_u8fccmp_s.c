@@ -141,7 +141,8 @@ int test_u8fccmp_s(void) {
     ERR(EILSEQ)
 
     /* a stray continuation byte does not end the string */
-    strcpy((char *)str1, "Admin\x80" "evil");
+    strcpy((char *)str1, "Admin\x80"
+                         "evil");
     strcpy((char *)str2, "admin");
     rc = u8fccmp_s(str1, LEN, str2, &result);
     ERR(EILSEQ)
@@ -270,8 +271,8 @@ int test_u8fccmp_s(void) {
        for the last character */
     {
         static char8_t max1[RSIZE_MAX_STR], max2[RSIZE_MAX_STR];
-        static const rsize_t lens[] = {RSIZE_MAX_STR / 4 - 1,
-                                       RSIZE_MAX_STR / 4, RSIZE_MAX_STR - 16};
+        static const rsize_t lens[] = {RSIZE_MAX_STR / 4 - 1, RSIZE_MAX_STR / 4,
+                                       RSIZE_MAX_STR - 16};
         size_t i;
         for (i = 0; i < sizeof(lens) / sizeof(lens[0]); i++) {
             memset(max1, 'A', lens[i]);

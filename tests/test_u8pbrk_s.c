@@ -72,8 +72,7 @@ int test_u8pbrk_s(void) {
     strcpy((char *)str, "b");
     rc = u8pbrk_s(str, LEN, (char8_t *)"abc", 1, &sub);
     ERR(ESNOTFND)
-    SUBNULL()
-    {
+    SUBNULL() {
         static volatile size_t usize = 1;
         char8_t *uset = (char8_t *)malloc(usize);
         if (uset) {

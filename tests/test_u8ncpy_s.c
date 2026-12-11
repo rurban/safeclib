@@ -169,7 +169,10 @@ int test_u8ncpy_s(void) {
             EXPSTR((char *)dest, "ab")
 
             /* but not if it is already illegal within slen */
-            memcpy(usrc, "\xF0" "ab", 3);
+            memcpy(usrc,
+                   "\xF0"
+                   "ab",
+                   3);
             rc = u8ncpy_s(dest, LEN, usrc, usize);
             ERR(EILSEQ)
             EXPNULL((char *)dest)

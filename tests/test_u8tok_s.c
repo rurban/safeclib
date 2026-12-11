@@ -248,8 +248,8 @@ int test_u8tok_s(void) {
     tok = u8tok_s(str1, &dmax, (char8_t *)",", &ptr);
     if (tok != str1 || errno != 0 || dmax != 0 ||
         strcmp((char *)str1, "abcdef,")) {
-        debug_printf("%s %u  tok=%p errno=%d dmax=%u\n", __FUNCTION__,
-                     __LINE__, (void *)tok, errno, (unsigned)dmax);
+        debug_printf("%s %u  tok=%p errno=%d dmax=%u\n", __FUNCTION__, __LINE__,
+                     (void *)tok, errno, (unsigned)dmax);
         errs++;
     }
 
