@@ -211,6 +211,11 @@ int test_mbstowcs_s(void) {
         ERR(ESLEMAX);
         rc = mbstowcs_s(&ind, hp, 8, (cs = "abc", cs), RSIZE_MAX_WSTR + 1);
         ERR(ESLEMAX);
+
+        /* known dest size: dmax * sizeof(wchar_t) wraps around */
+        hsz = (size_t)-1 / sizeof(wchar_t) + 1 + LEN;
+        rc = mbstowcs_s(&ind, dest, hsz, (cs = "abc", cs), 3);
+        ERR(ESLEMAX);
         free(hp);
     }
 

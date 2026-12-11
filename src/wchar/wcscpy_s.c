@@ -93,12 +93,26 @@ EXPORT errno_t _wcscpy_s_chk(wchar_t *restrict dest, rsize_t dmax,
     rsize_t orig_dmax;
     wchar_t *orig_dest;
     const wchar_t *overlap_bumper;
-    const size_t destsz = dmax * sizeof(wchar_t);
+    size_t destsz;
 
     CHK_DEST_NULL("wcscpy_s")
     CHK_DMAX_ZERO("wcscpy_s")
+    /* in wchar_t's, before dmax * sizeof(wchar_t) can wrap */
+    if (unlikely(dmax > RSIZE_MAX_WSTR)) {
+        if (destbos == BOS_UNKNOWN) {
+            invoke_safe_str_constraint_handler("wcscpy_s: dmax exceeds max",
+                                               (void *)dest, ESLEMAX);
+        } else { /* clear the known dest size */
+            handle_werror(dest,
+                          dmax > destbos / sizeof(wchar_t)
+                              ? destbos / sizeof(wchar_t)
+                              : dmax,
+                          "wcscpy_s: dmax exceeds max", ESLEMAX);
+        }
+        return RCNEGATE(ESLEMAX);
+    }
+    destsz = dmax * sizeof(wchar_t);
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MAX("wcscpy_s", RSIZE_MAX_WSTR)
         BND_CHK_PTR_BOUNDS(dest, destsz);
     } else {
         CHK_DESTW_OVR_CLEAR("wcscpy_s", destsz, destbos)

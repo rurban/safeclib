@@ -300,6 +300,13 @@ int test_wcsncat_s(void) {
         rc = wcsncat_s(hp, RSIZE_MAX_WSTR + 1, L"xy", 2);
         ERR(ESLEMAX)
         WEXPSTR(hp, L"abc")
+
+        /* known dest size: dmax * sizeof(wchar_t) wraps around */
+        wcscpy(str1, L"abc");
+        hsz = (size_t)-1 / sizeof(wchar_t) + 1 + LEN;
+        rc = wcsncat_s(str1, hsz, L"xy", 2);
+        ERR(ESLEMAX)
+        WEXPSTR(str1, L"abc")
         free(hp);
     }
 

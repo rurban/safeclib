@@ -349,6 +349,12 @@ int test_mbsrtowcs_s(void) {
         rc = mbsrtowcs_s(&ind, hp, 8, (cs = "abc", &cs), vrmw,
                          &ps);
         ERR(ESLEMAX);
+
+        /* known dest size: dmax * sizeof(wchar_t) wraps around */
+        vrmw = (size_t)-1 / sizeof(wchar_t) + 1 + LEN;
+        rc = mbsrtowcs_s(&ind, dest, vrmw, (cs = "abc", &cs), 3, &ps);
+        ERR(ESLEMAX);
+        vrmw = RSIZE_MAX_WSTR + 1;
         free(hp);
     }
 
