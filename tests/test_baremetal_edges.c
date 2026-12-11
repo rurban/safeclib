@@ -186,8 +186,11 @@ static void test_memory_operations(void) {
     rc = memset_s(NULL, sizeof(dest), 0xAA, sizeof(dest));
     check_test("memset_s NULL dest caught", rc, ESNULLP);
 
+    /* C11 K.3.7.4.1: n shall not be greater than smax. Nothing is set. */
+    dest[0] = 0x55;
     rc = memset_s(dest, 0, 0xAA, sizeof(dest));
-    check_test("memset_s zero dmax no-op (C11 standard)", rc, EOK);
+    check_test("memset_s n > zero dmax (C11 standard)", rc, ESNOSPC);
+    check_int("memset_s zero dmax sets nothing", dest[0], 0x55);
 }
 
 static void test_tokenization(void) {
