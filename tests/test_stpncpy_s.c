@@ -318,6 +318,20 @@ int test_stpncpy_s(void) {
                          (int)rc);
             errs++;
         }
+        /* and dest is cleared, also with an unknown dest size */
+        {
+            static volatile size_t hsz = 16;
+            char *hp = (char *)malloc(hsz);
+
+            if (!hp) {
+                return errs + 1;
+            }
+            strcpy(hp, "old-content");
+            dest = stpncpy_s(hp, 16, s4, xlen, &rc);
+            ERR(EOVERFLOW);
+            EXPNULL(hp)
+            free(hp);
+        }
     }
 #endif
 
