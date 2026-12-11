@@ -81,7 +81,10 @@ EXPORT errno_t _u8lwr_s_uchk(char8_t *dest, rsize_t dmax) {
         }
         cp = dec_utf8((char8_t **)&src);
         remaining -= (rsize_t)bytes;
-        lower = (uint32_t)towlower((wint_t)cp);
+        /* a 2-byte wint_t (windows) would truncate cp > 0xffff */
+        lower = (sizeof(wint_t) < 4 && cp > 0xffff)
+                    ? _towcase(cp, 1)
+                    : (uint32_t)towlower((wint_t)cp);
         n = enc_utf8(out, lower);
         out += n;
         used += (rsize_t)n;
