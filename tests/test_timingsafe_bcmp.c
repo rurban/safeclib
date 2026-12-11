@@ -179,6 +179,21 @@ int test_timingsafe_bcmp(void) {
             debug_printf("%s %u  Ind=%d \n", __FUNCTION__, __LINE__, ind);
             errs++;
         }
+        /* NULL pointers, hidden from the compiler */
+        {
+            void *volatile np = NULL;
+
+            ind = timingsafe_bcmp(np, hs, 64);
+            if (ind != -ESNULLP) {
+                debug_printf("%s %u  Ind=%d \n", __FUNCTION__, __LINE__, ind);
+                errs++;
+            }
+            ind = timingsafe_bcmp(hp, np, 64);
+            if (ind != -ESNULLP) {
+                debug_printf("%s %u  Ind=%d \n", __FUNCTION__, __LINE__, ind);
+                errs++;
+            }
+        }
         free(hp);
         free(hs);
     }

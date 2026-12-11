@@ -44,6 +44,7 @@
  * @pre    Neither b1 nor b2 shall be a null pointer.
  *
  * @retval  -1, 0, or 1
+ * @retval  -ESNULLP  if b1 or b2 is a NULL pointer
  * @retval  -ESLEMAX  if len > RSIZE_MAX_MEM or > sizeof(b1) or > sizeof(b2)
  *
  * @see
@@ -62,6 +63,18 @@ EXPORT int _timingsafe_memcmp_chk(const void *b1, const void *b2, size_t len,
     size_t i;
     int res = 0, done = 0;
 
+    if (unlikely(b1 == NULL)) {
+        invoke_safe_mem_constraint_handler("timingsafe_memcmp"
+                                           ": b1 is null",
+                                           NULL, ESNULLP);
+        return -ESNULLP;
+    }
+    if (unlikely(b2 == NULL)) {
+        invoke_safe_mem_constraint_handler("timingsafe_memcmp"
+                                           ": b2 is null",
+                                           (void *)b1, ESNULLP);
+        return -ESNULLP;
+    }
     if (destbos == BOS_UNKNOWN) {
         if (unlikely(len > RSIZE_MAX_MEM)) {
             invoke_safe_mem_constraint_handler("timingsafe_memcmp"

@@ -44,6 +44,7 @@
  *
  * @retval  0         if the buffers are equal, or not zero if they are not
  * equal.
+ * @retval  -ESNULLP  if b1 or b2 is a NULL pointer
  * @retval  -ESLEMAX  if n > RSIZE_MAX_MEM or > sizeof(b1) or > sizeof(b2)
  *
  * @see
@@ -62,6 +63,18 @@ EXPORT int _timingsafe_bcmp_chk(const void *b1, const void *b2, size_t n,
                         *p2 = (const unsigned char *)b2;
     int ret = 0;
 
+    if (unlikely(b1 == NULL)) {
+        invoke_safe_mem_constraint_handler("timingsafe_bcmp"
+                                           ": b1 is null",
+                                           NULL, ESNULLP);
+        return -ESNULLP;
+    }
+    if (unlikely(b2 == NULL)) {
+        invoke_safe_mem_constraint_handler("timingsafe_bcmp"
+                                           ": b2 is null",
+                                           (void *)b1, ESNULLP);
+        return -ESNULLP;
+    }
     if (destbos == BOS_UNKNOWN) {
         if (unlikely(n > RSIZE_MAX_MEM)) {
             invoke_safe_mem_constraint_handler("timingsafe_bcmp"
