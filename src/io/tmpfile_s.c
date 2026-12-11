@@ -79,7 +79,8 @@
  *
  * @retval  EOK        on success
  * @retval  ESNULLP    when streamptr is a NULL pointer
- * @retval  errno()    when tmpfile() failed, typically ENOENT or EACCES
+ * @retval  errno      when tmpfile() failed, typically ENOENT or EACCES.
+ *                     ESNOTFND when tmpfile() did not set errno.
  */
 
 EXPORT errno_t tmpfile_s(FILE *restrict *restrict streamptr) {
@@ -94,14 +95,13 @@ EXPORT errno_t tmpfile_s(FILE *restrict *restrict streamptr) {
 
     if (unlikely(*streamptr == NULL)) {
         char errstr[128];
-        { /* strerror() resets errno for unknown codes, e.g. on macOS */
-            int saved_errno = errno;
-            snprintf(errstr, sizeof errstr, "tmpfile_s: %s",
-                     strerror(saved_errno));
-            errno = saved_errno;
-        }
-        invoke_safe_str_constraint_handler(errstr, NULL, errno);
-        return errno;
+        /* never EOK without a stream. the handler may change errno */
+        errno_t err = errno ? errno : ESNOTFND;
+        snprintf(errstr, sizeof errstr, "tmpfile_s: %s", strerror(err));
+        /* strerror() resets errno for unknown codes, e.g. on macOS */
+        errno = err;
+        invoke_safe_str_constraint_handler(errstr, NULL, err);
+        return err;
     }
 
     return EOK;
