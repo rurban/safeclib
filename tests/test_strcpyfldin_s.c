@@ -273,5 +273,30 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* slen > dmax: the whole field is cleared, also behind a null, and
+       without reading dest[dmax] */
+    {
+        char *hp = (char *)malloc(16);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        strcpy(str2, "0123456789abcdefXYZ");
+        len = 16;
+        slen = 17;
+        memcpy(hp, "ab\0SECRET-------", 16);
+        rc = strcpyfldin_s(hp, len, str2, slen);
+        ERR(ESNOSPC);
+        CHECK_SLACK(hp, 16);
+
+        memset(hp, 'A', 16);
+        rc = strcpyfldin_s(hp, len, str2, slen);
+        ERR(ESNOSPC);
+        CHECK_SLACK(hp, 16);
+        free(hp);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }

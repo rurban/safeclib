@@ -103,7 +103,12 @@ EXPORT errno_t _strcpyfldin_s_chk(char *dest, rsize_t dmax, const char *src,
         CHK_DEST_OVR("strcpyfldin_s", destbos)
     }
     CHK_SRC_NULL_CLEAR("strcpyfldin_s", src)
-    CHK_SLEN_MAX_NOSPC_CLEAR("strcpyfldin_s", slen, RSIZE_MAX_STR)
+    if (unlikely(slen > dmax)) {
+        errno_t error = slen > RSIZE_MAX_STR ? ESLEMAX : ESNOSPC;
+        /* dest is a field, not a string: clear all of it */
+        handle_error(dest, dmax, "strcpyfldin_s: slen exceeds max", error);
+        return RCNEGATE(error);
+    }
 
     /* hold base of dest in case src was not copied */
     orig_dmax = dmax;

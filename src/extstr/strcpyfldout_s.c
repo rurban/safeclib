@@ -45,7 +45,8 @@
  *    pointed to by \c dest. A null is included to properly
  *    terminate the dest string. The copy operation does not
  *    stop on the NUL character as the function copies \c slen
- *    characters.
+ *    characters, but at most \c dmax-1: with \c slen equal to
+ *    \c dmax the last character is not copied.
  *
  * @remark EXTENSION TO
  *    ISO/IEC TR 24731, Programming languages, environments
@@ -103,7 +104,12 @@ EXPORT errno_t _strcpyfldout_s_chk(char *dest, rsize_t dmax, const char *src,
         CHK_DEST_OVR("strcpyfldout_s", destbos)
     }
     CHK_SRC_NULL_CLEAR("strcpyfldout_s", src)
-    CHK_SLEN_MAX_NOSPC_CLEAR("strcpyfldout_s", slen, RSIZE_MAX_STR)
+    if (unlikely(slen > dmax)) {
+        errno_t error = slen > RSIZE_MAX_STR ? ESLEMAX : ESNOSPC;
+        /* dest is a field, not a string: clear all of it */
+        handle_error(dest, dmax, "strcpyfldout_s: slen exceeds max", error);
+        return RCNEGATE(error);
+    }
 
     /* hold base of dest in case src was not copied */
     orig_dmax = dmax;
