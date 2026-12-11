@@ -148,7 +148,7 @@ EXPORT errno_t _wmemmove_s_chk(wchar_t *dest, rsize_t dlen, const wchar_t *src,
         BND_CHK_PTR_BOUNDS(src, smax);
     } else {
         if (unlikely(smax > srcbos)) {
-            wmem_set((wmem_type *)dest, (uint32_t)dlen, 0);
+            wmem_set((wmem_type *)dest, dlen, 0);
             MEMORY_BARRIER;
             invoke_safe_mem_constraint_handler("wmemmove_s: slen exceeds src",
                                                (void *)src, EOVERFLOW);
@@ -159,7 +159,7 @@ EXPORT errno_t _wmemmove_s_chk(wchar_t *dest, rsize_t dlen, const wchar_t *src,
     /*
      * now perform the copy
      */
-    wmem_move((wmem_type *)dest, (wmem_type *)src, (uint32_t)count);
+    wmem_move((wmem_type *)dest, (wmem_type *)src, count);
 
     return (RCNEGATE(EOK));
 }
