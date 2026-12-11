@@ -162,10 +162,8 @@ EXPORT errno_t _memccpy_s_uchk(void *dest, rsize_t dmax, const void *src, int c,
     }
 
     /* the entire src was not copied, so zero the whole buffer */
-    handle_error((char *)dest, orig_dmax,
-                 "memccpy_s: not enough "
-                 "space for src",
-                 ESNOSPC);
+    handle_mem_error(dest, orig_dmax, "memccpy_s: not enough space for src",
+                     ESNOSPC);
     return RCNEGATE(ESNOSPC);
 }
 #ifdef __KERNEL__

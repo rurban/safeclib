@@ -22,6 +22,16 @@ static char str2[LEN];
 static char dest[LEN];
 int test_memccpy_s(void);
 
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+static int hcalls;
+static void count_handler(const char *msg, void *ptr, errno_t error) {
+    (void)msg;
+    (void)ptr;
+    (void)error;
+    hcalls++;
+}
+#endif
+
 int test_memccpy_s(void) {
     errno_t rc;
     rsize_t nlen;
@@ -237,6 +247,25 @@ int test_memccpy_s(void) {
 
     rc = memccpy_s(dest, 5, str2, 0, 5);
     ERR(ESNOSPC)
+    /* and all dmax bytes are cleared */
+    EXPMEM(dest, 0, 1, 0, 1);
+    EXPMEM(dest, 4, 5, 0, 1);
+
+#ifndef SAFECLIB_DISABLE_CONSTRAINT_HANDLER
+    /* reported to the mem constraint handler */
+    {
+        constraint_handler_t prev = set_mem_constraint_handler_s(count_handler);
+
+        rc = memccpy_s(dest, 5, str2, 0, 5);
+        ERR(ESNOSPC)
+        if (hcalls != 1) {
+            debug_printf("%s %u  mem handler calls=%d\n", __FUNCTION__,
+                         __LINE__, hcalls);
+            errs++;
+        }
+        (void)set_mem_constraint_handler_s(prev);
+    }
+#endif
 
     /*--------------------------------------------------*/
 
