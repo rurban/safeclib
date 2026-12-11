@@ -150,6 +150,37 @@ int test_u8ncpy_s(void) {
     }
 
     /*--------------------------------------------------*/
+    /* src is only slen bytes big, without a NUL: nothing at or behind
+       src[slen] may be read, nor change the result */
+
+    {
+        static volatile size_t usize = 3;
+        char8_t *usrc = (char8_t *)malloc(usize);
+        if (usrc) {
+            memcpy(usrc, "abc", 3);
+            rc = u8ncpy_s(dest, LEN, usrc, usize);
+            ERR(EOK)
+            EXPSTR((char *)dest, "abc")
+
+            /* a lead byte cut off by slen is truncated */
+            memcpy(usrc, "ab\xF0", 3);
+            rc = u8ncpy_s(dest, LEN, usrc, usize);
+            ERR(EOK)
+            EXPSTR((char *)dest, "ab")
+
+            /* but not if it is already illegal within slen */
+            memcpy(usrc, "\xF0" "ab", 3);
+            rc = u8ncpy_s(dest, LEN, usrc, usize);
+            ERR(EILSEQ)
+            EXPNULL((char *)dest)
+            free(usrc);
+        }
+        rc = u8ncpy_s(dest, LEN, (const char8_t *)"abc\x80", 3);
+        ERR(EOK)
+        EXPSTR((char *)dest, "abc")
+    }
+
+    /*--------------------------------------------------*/
 
     /*--------------------------------------------------*/
     /* both address orders of dest and src */
