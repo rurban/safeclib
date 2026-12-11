@@ -363,6 +363,18 @@ int test_memcpy_s(void) {
             debug_printf("%s %u  uchk copy wrong\n", __FUNCTION__, __LINE__);
             errs++;
         }
+        /* slen 0 with unaligned pointers copies nothing */
+        for (i = 0; i < 32; i++) {
+            ex[i] = (uint8_t)(i + 1);
+        }
+        rc = _memcpy_s_uchk(ex + 17, 8, ex + 1, 0);
+        ERR(EOK);
+        rc = _memcpy_s_uchk(ex + 1, 8, ex + 17, 0);
+        ERR(EOK);
+        if (ex[0] != 1 || ex[1] != 2 || ex[16] != 17 || ex[17] != 18) {
+            debug_printf("%s %u  uchk copy wrong\n", __FUNCTION__, __LINE__);
+            errs++;
+        }
 
         /* same src and dest is allowed */
         for (i = 0; i < 32; i++) {
