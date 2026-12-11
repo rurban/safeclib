@@ -128,6 +128,7 @@ EXPORT errno_t _wctomb_s_chk(int *restrict retvalp, char *restrict dest,
     char tmp[MB_LEN_MAX];
 #if defined(__CYGWIN__) && defined(__x86_64)
     mbstate_t st;
+    memset(&st, 0, sizeof(st));
 #endif
 
     CHK_SRC_NULL("wctomb_s", retvalp)

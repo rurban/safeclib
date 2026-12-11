@@ -130,6 +130,7 @@ EXPORT errno_t _mbstowcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
     errno_t rc;
 #ifdef HAVE_CYGWIN64
     mbstate_t st;
+    memset(&st, 0, sizeof(st));
 #endif
 
     CHK_SRC_NULL("mbstowcs_s", retvalp)
