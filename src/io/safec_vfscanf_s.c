@@ -97,6 +97,18 @@ static void *safec_arg_n(va_list ap, unsigned int n) {
     return p;
 }
 
+/* the size argument following the n-th argument */
+static rsize_t safec_arg_size_n(va_list ap, unsigned int n) {
+    rsize_t size;
+    va_list ap2;
+    va_copy(ap2, ap);
+    for (; n > 0; n--)
+        va_arg(ap2, void *);
+    size = va_arg(ap2, rsize_t);
+    va_end(ap2);
+    return size;
+}
+
 /* from MUSL.
    with added safeties:
    - each string argument must have 2 args, buffer and size.
@@ -105,6 +117,7 @@ static void *safec_arg_n(va_list ap, unsigned int n) {
 int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
                         va_list ap, int chk_destsize) {
     int width;
+    unsigned int argpos; /* of a %N$ conversion, else 0 */
     int size;
     int alloc = 0;
     int base;
@@ -153,6 +166,7 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
     for (p = (const unsigned char *)fmt; *p; p++) {
 
         alloc = 0;
+        argpos = 0;
 
         if (isspace(*p)) {
             while (isspace(p[1]))
@@ -187,7 +201,8 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
             p++;
         } else {
             if (isdigit(*p) && p[1] == '$') {
-                dest = safec_arg_n(ap, *p - '0');
+                argpos = *p - '0';
+                dest = safec_arg_n(ap, argpos);
                 p += 2;
             } else {
                 dest = va_arg(ap, void *);
@@ -312,7 +327,8 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
         destsize = (rsize_t)-1;
         if (chk_destsize && dest && !alloc &&
             (t == 'c' || t == 's' || t == '[')) {
-            destsize = va_arg(ap, rsize_t);
+            destsize = argpos ? safec_arg_size_n(ap, argpos)
+                              : va_arg(ap, rsize_t);
             if (unlikely(destsize == 0 ||
                          destsize > (size == SIZE_l ? RSIZE_MAX_WSTR
                                                     : RSIZE_MAX_STR))) {

@@ -237,6 +237,13 @@ static int test_scan_core(void) {
     CKRC(1)
     rc = sscanf_s("5 6", "%2$d %1$d", &a, &b);
     CKRC(2) CKINT(b, 5) CKINT(a, 6)
+    /* the size of a positional string is the argument after it */
+    rc = sscanf_s("abc def", "%3$s %1$s", buf, (rsize_t)sizeof(buf), buf2,
+                  (rsize_t)sizeof(buf2));
+    CKRC(2) EXPSTR(buf2, "abc") EXPSTR(buf, "def")
+    errno = 0;
+    rc = sscanf_s("abcdef", "%1$s", buf, (rsize_t)4);
+    CKRC(EOF) CKERRNO(ESNOSPC)
 
     /* illegal %n behind a width or modifier is rejected by the core */
     errno = 0;
