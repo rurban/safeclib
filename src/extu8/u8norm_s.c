@@ -496,18 +496,10 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
     if (lenp)
         *lenp = 0;
     CHK_DEST_NULL("u8norm_s")
-    if (unlikely(src == NULL)) {
-        invoke_safe_str_constraint_handler("u8norm_s: "
-                                           "src is null",
-                                           dest, ESNULLP);
-        *dest = 0;
-        return RCNEGATE(ESNULLP);
-    }
     if (unlikely(dmax == 0)) {
         invoke_safe_str_constraint_handler("u8norm_s: "
                                            "dmax is 0",
                                            dest, ESZEROL);
-        *dest = 0;
         return RCNEGATE(ESZEROL);
     }
     if (unlikely(dmax < 5)) {
@@ -529,6 +521,10 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
         CHK_DEST_OVR_CLEAR("u8fc_s", destbos)
+    }
+    if (unlikely(src == NULL)) {
+        handle_error((char *)dest, dmax, "u8norm_s: src is null", ESNULLP);
+        return RCNEGATE(ESNULLP);
     }
 
     if (unlikely(dest == src)) {
@@ -685,6 +681,7 @@ done:
  *          not greater than RSIZE_MAX_STR, then \c u8norm_reorder_s nulls
  * dest.
  * @retval  EOK        on success
+ * @retval  ESZEROL    when dmax = 0
  * @retval  ESNOSPC    when dmax too small for the result buffer
  * @retval  EOF        on some normalization error
  *
@@ -712,6 +709,7 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
     char *orig_dest = (char *)dest;
     rsize_t orig_dmax = dmax;
 
+    CHK_DMAX_ZERO("u8norm_reorder_s")
     if (destbos == BOS_UNKNOWN) {
         CHK_DMAX_MAX("u8norm_reorder_s", RSIZE_MAX_STR)
         BND_CHK_PTR_BOUNDS(dest, dmax);
@@ -807,13 +805,6 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
     }
     if (seq_ext)
         free(seq_ext);
-    if (unlikely(!dmax)) {
-        handle_error(orig_dest, orig_dmax,
-                     "u8norm_reorder_s: "
-                     "dmax too small",
-                     ESNOSPC);
-        return RCNEGATE(ESNOSPC);
-    }
     *dest = '\0';
 #ifdef SAFECLIB_STR_NULL_SLACK
     memset(dest + 1, 0, dmax - 1);
@@ -843,6 +834,7 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
  *          not greater than RSIZE_MAX_STR, then \c u8norm_reorder_s nulls
  * dest.
  * @retval  EOK        on success
+ * @retval  ESZEROL    when dmax = 0
  * @retval  ESNOSPC    when dmax too small for the result buffer
  * @retval  EOF        on some normalization error
  *
@@ -884,6 +876,14 @@ EXPORT errno_t _u8norm_compose_s_chk(char8_t *restrict dest, rsize_t dmax,
         if (lenp)
             *lenp = 0;
         return RCNEGATE(ESNULLP);
+    }
+    if (unlikely(dmax == 0)) {
+        invoke_safe_str_constraint_handler("u8norm_compose_s: "
+                                           "dmax is 0",
+                                           (void *)dest, ESZEROL);
+        if (lenp)
+            *lenp = 0;
+        return RCNEGATE(ESZEROL);
     }
     if (destbos == BOS_UNKNOWN) {
         if (unlikely(dmax > RSIZE_MAX_STR)) {
