@@ -97,6 +97,15 @@ static int test_wscan_core(void) {
     WCKRC(0)
     rc = swscanf_s(L"abc", L"%d", &a);
     WCKRC(0)
+    {
+        /* a wide char above 255 in front of the digits: no match */
+        static const wchar_t hi[] = {(wchar_t)0x7fffffff, L'1', 0};
+        static const wchar_t cjk[] = {0x4e2d, L'1', L'2', 0};
+        rc = swscanf_s(hi, L"%d", &a);
+        WCKRC(0)
+        rc = swscanf_s(cjk, L"%d", &a);
+        WCKRC(0)
+    }
     rc = swscanf_s(L"12abc", L"%d", &a);
     WCKRC(1) WCKINT(a, 12) rc = swscanf_s(L"1z", L"%2o", &a);
     WCKRC(1)
