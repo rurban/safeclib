@@ -119,15 +119,17 @@ static void safec_wungetc(int c, _SAFEC_FILE *sf) {
 #define shgetwc(sf) safec_wgetc(sf)
 #define shungetwc(c, sf) safec_wungetc((c), (sf))
 
-/* Cursor binding used only for the in-memory-string numeric fallback
- * (sf->f == NULL): real streams keep delegating to fscanf() below,
- * matching musl's own vfwscanf(). Tracks its own consumed-char count
- * since there is no shcnt()-equivalent on the wide side. */
+/* Cursor binding for the shared numeric engine: the in-memory string
+ * (sf->f == NULL), and with SAFEC_OWN_NUMSCAN also real streams; else
+ * these keep delegating to fwscanf() below, matching musl's own
+ * vfwscanf(). Tracks its own consumed-char count since there is no
+ * shcnt()-equivalent on the wide side, and the last chars, as the
+ * numeric scanners push back more than one and a stream needs them. */
 typedef struct {
     _SAFEC_FILE *sf;
     long lim;
     long cnt;
-    int last;
+    int hist[SAFEC_UNGET]; /* the char number n is hist[n % SAFEC_UNGET] */
     int eof; /* get() hit EOF or the width limit: nothing to unget */
 } safec_wcur_ctx;
 static int safec_wcur_get(void *v) {
@@ -142,8 +144,7 @@ static int safec_wcur_get(void *v) {
         x->eof = 1;
         return -1;
     }
-    x->cnt++;
-    x->last = c;
+    x->hist[x->cnt++ % SAFEC_UNGET] = c;
     return c;
 }
 static void safec_wcur_unget(void *v) {
@@ -152,7 +153,7 @@ static void safec_wcur_unget(void *v) {
         return;
     if (x->cnt > 0)
         x->cnt--;
-    safec_wungetc(x->last, x->sf);
+    safec_wungetc(x->hist[x->cnt % SAFEC_UNGET], x->sf);
 }
 static void safec_wcur_setlim(void *v, long lim) {
     safec_wcur_ctx *x = (safec_wcur_ctx *)v;
@@ -600,7 +601,7 @@ int _safec_vfwscanf_impl(_SAFEC_FILE *sf, const char *funcname,
                 /* In-memory wchar_t* source: no real FILE* to hand to
                  * fscanf(), so drive the shared numeric engine through
                  * a wide cursor instead. */
-                safec_wcur_ctx wctx = {sf, 0, 0, -1, 0};
+                safec_wcur_ctx wctx = {sf, 0, 0, {0}, 0};
                 safec_scan_cursor cur = {&wctx, safec_wcur_get,
                                          safec_wcur_unget, safec_wcur_setlim};
                 safec_wcur_setlim(&wctx, width);
