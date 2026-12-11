@@ -100,7 +100,7 @@
  *
  * @return Returns zero on success and non-zero on failure, in which
  *         case, \c dest[0] is set to '\0' (unless dest is null or dmax is
- * invalid) and \c *retvalp is set to (size_t)-1 (unless retvalp is null).
+ * invalid) and \c *retvalp is set to -1 (unless retvalp is null).
  *
  * @retval  EOK        on successful conversion.
  * @retval  ESNULLP    when retvalp is a NULL pointer
@@ -109,7 +109,8 @@
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
- * @retval  ESNOSPC    when dmax is smaller than the number of required bytes
+ * @retval  ESNOSPC    when dmax is not greater than the number of required
+ *                     bytes. dest is always zero terminated.
  * @retval  EILSEQ     if returned by wctomb()
  *
  * @see
@@ -132,6 +133,7 @@ EXPORT errno_t _wctomb_s_chk(int *restrict retvalp, char *restrict dest,
 #endif
 
     CHK_SRC_NULL("wctomb_s", retvalp)
+    *retvalp = -1;
     /* GLIBC asserts with len=0 and wrong state. darwin and musl is fine. */
     if (dest) {
         CHK_DMAX_ZERO("wctomb_s")
@@ -152,10 +154,11 @@ EXPORT errno_t _wctomb_s_chk(int *restrict retvalp, char *restrict dest,
 
     /* libc ignores dmax and writes up to MB_CUR_MAX bytes. Convert into
        a temp. buffer, and only copy when it fits into dest. */
-    len = *retvalp = wctomb(dest ? tmp : NULL, wc);
+    len = wctomb(dest ? tmp : NULL, wc);
 
     /* with a NULL dest only the state-dependency is returned */
     if (likely(!dest || (len > 0 && (rsize_t)len < dmax))) {
+        *retvalp = len;
         if (dest) {
             memcpy(dest, tmp, len);
 #ifdef SAFECLIB_STR_NULL_SLACK
