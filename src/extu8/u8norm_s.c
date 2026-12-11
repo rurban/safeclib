@@ -271,7 +271,7 @@ static int _u8decomp_compat_s(char8_t *dest, rsize_t dmax, uint32_t cp) {
 #if 0 && defined(DEBUG)
             printf("U+%04X vi=0x%x (>>12, &&fff) => TBL(%d)|%d\n", cp, vi, l, i);
 #endif
-            if (unlikely(dmax < (rsize_t)l)) {
+            if (unlikely(dmax < (rsize_t)l + 1)) {
                 *dest = 0;
                 return -(ESNOSPC);
             }
