@@ -56,7 +56,8 @@
  * @param[in]   src    pointer to the NUL-terminated string to copy
  * @param[in]   dsize  size of the dest buffer, in bytes
  *
- * @pre  Neither dest nor src shall be a null pointer, unless dsize is 0.
+ * @pre  src shall not be a null pointer.
+ * @pre  dest shall not be a null pointer, unless dsize is 0.
  *
  * @return  the total length of the string it tried to create, i.e.
  *          \c strlen(src). If the return value is >= dsize, the
@@ -70,7 +71,7 @@ EXPORT size_t strlcpy(char *restrict dest, const char *restrict src,
     const char *osrc = src;
     size_t nleft = dsize;
 
-    if (unlikely(dest == NULL)) {
+    if (unlikely(dest == NULL && dsize != 0)) {
         invoke_safe_str_constraint_handler("strlcpy: dest is null", NULL,
                                            ESNULLP);
         return 0;

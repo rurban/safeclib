@@ -67,6 +67,12 @@ int test_strlcpy(void) {
                      __FUNCTION__, __LINE__);
         errs++;
     }
+#ifndef HAVE_STRLCPY
+    /* a NULL dest is allowed with dsize 0, to get the needed size.
+       only with our own strlcpy, the libc declares it nonnull */
+    rc = strlcpy(NULL, "ignored", 0);
+    ERR(7)
+#endif
 
     /*--------------------------------------------------*/
     /* dsize == 1: only the NUL fits */
