@@ -1,6 +1,52 @@
 
         ChangeLog file for safeclib
 
+Changes in 3.17
+	- Security review: fix many out-of-bounds writes and reads, constraint
+	  check bypasses and missing dest clearing, found with ASan/UBSan
+	  reproducers and libFuzzer. Out-of-bounds writes with valid arguments:
+	  qsort_s with nmemb >= 18454930 (truncated ctz), wcsnorm_reorder_s,
+	  wcrtomb_s and wctomb_s (libc wrote into dest before the dmax check),
+	  the %mc/%ms and %c terminator paths of the scanf_s family, gets_s
+	  (dest[dmax]), strremovews_s on all-whitespace strings, the NFKD/NFKC
+	  modes of wcsnorm_s and u8norm_s (--enable-norm-compat), wcsfc_s in
+	  tr/az/lt locales, the %lc buffer of the printf_s engine, tmpnam_s.
+	  Constraint bypasses: %n in every form (%ln, %hhn, %1$n, %%%n) in the
+	  libc-backed printf_s wrappers (vprintf_s, u8printf_s, all wide ones),
+	  memset_s and friends ignoring dmax with a known dest size, size
+	  multiplications wrapping in the 16/32-bit mem, wmem, wcs and u8
+	  conversion functions, qsort_s and bsearch_s, vsprintf_s clearing
+	  with a rejected dmax, %f with precision > 41.
+	- Never read dest[dmax] or src[slen]: strnlen_s and about 60 scanning
+	  loops tested the char before the bound. The str*, wcs* and u8*
+	  search and compare functions now honor dmax/slen everywhere
+	  (strchr_s, strcoll_s, strstr_s, strnatcmp_s, u8chr_s, u8coll_s, ...).
+	- UTF-8: reject illegal, truncated and overlong sequences with EILSEQ
+	  in u8norm_s, u8cmp_s, u8fccmp_s, u8width_s, u8icpy_s; fix the Hangul
+	  decomposition of u8norm_s; u8icpy_s and u8icat_s normalize to NFC.
+	- memset_s, memzero_s: the word stores of the clear can no longer be
+	  removed by LTO. The mem primitives take a size_t length (objects
+	  >= 4GB were only partially cleared). cmake: define ASM_INLINE, the
+	  compiler barrier was empty.
+	- strtok_s, wcstok_s, u8tok_s: always store the context, so the call
+	  after the last token returns NULL; a string without NUL ends at
+	  *dmaxp. An empty delimiter returns the rest as token.
+	- Behaviour changes: strljustify_s, strremovews_s, strispassword_s,
+	  strnatcmp_s, strcoll_s, wcscoll_s, wcsnatcmp_s and u8coll_s return
+	  ESUNTERM when dest is not terminated within dmax (dmax = strlen is
+	  too small now). strprefix_s needs the whole prefix. strerror_s
+	  returns ESNOSPC when truncated. sprintf_s and u8sprintf_s return
+	  ESNOSPC when the NUL does not fit. stpcpy_s and friends reject src
+	  within dest+dmax (ESOVRLP). The scanf_s family rejects a NULL
+	  destination, does not call the handler on plain end of input, and
+	  fscanf_s no longer loses read-ahead between calls. gets_s discards
+	  the rest of a too long line. tmpfile_s and tmpnam_s have no lifetime
+	  call limit anymore. fopen_s and freopen_s null the stream on every
+	  failure. ctime_s, gmtime_s, localtime_s: fix the year 10000 limit
+	  (was 11900, and 2038 with cmake). thrd_set_*_constraint_handler_s(NULL)
+	  falls back to the global handler.
+	- cmake: fix -DENABLE_UNSAFE=ON (tmpnam_s.c path), define SIZEOF_TIME_T.
+
 Changes in 3.16
 	- Add Windows support to cmake with Visual Studio (cl.exe, or clang-cl)
 	  and the UCRT, without the GNU extensions: C11 via /std:c11, no -W*
