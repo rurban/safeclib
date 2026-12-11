@@ -125,17 +125,17 @@ _bsearch_s_chk(const void *key, const void *base, rsize_t nmemb, rsize_t size,
             return NULL;
         }
     }
+    if (unlikely(nmemb > RSIZE_MAX_MEM || size > RSIZE_MAX_MEM ||
+                 (size && nmemb > RSIZE_MAX / size))) {
+        invoke_safe_mem_constraint_handler(
+            "bsearch_s: nmemb or size exceeds max", (void *)base, ESLEMAX);
+        errno = ESLEMAX;
+        return NULL;
+    }
     if (basebos == BOS_UNKNOWN) {
-        if (unlikely(nmemb > RSIZE_MAX_MEM || size > RSIZE_MAX_MEM)) {
-            invoke_safe_mem_constraint_handler(
-                "bsearch_s: nmemb or size exceeds max", (void *)base, ESLEMAX);
-            errno = ESLEMAX;
-            return NULL;
-        }
         BND_CHK_PTR_BOUNDS(base, nmemb * size);
     } else {
-        rsize_t basesz = nmemb * size;
-        if (unlikely(basesz > basebos)) {
+        if (unlikely(size && nmemb > basebos / size)) {
             invoke_safe_mem_constraint_handler(
                 "bsearch_s: nmemb*size exceeds sizeof base", (void *)base,
                 ESNOSPC);
@@ -143,8 +143,9 @@ _bsearch_s_chk(const void *key, const void *base, rsize_t nmemb, rsize_t size,
             return NULL;
         }
 #ifdef HAVE_WARN_DMAX
-        if (unlikely(basesz != basebos)) {
-            handle_mem_bos_chk_warn("bsearch_s", (void *)base, basesz, basebos);
+        if (unlikely(nmemb * size != basebos)) {
+            handle_mem_bos_chk_warn("bsearch_s", (void *)base, nmemb * size,
+                                    basebos);
 #ifdef HAVE_ERROR_DMAX
             errno = ESLEWRNG;
             return NULL;

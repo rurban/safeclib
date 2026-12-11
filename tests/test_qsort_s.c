@@ -78,21 +78,32 @@ int test_qsort_s(void) {
     if (!use_msvcrt) {
         EXPECT_BOS("base overflow")
         rc = qsort_s(array, RSIZE_MAX_MEM + 1, sizeof(array[0]), comp, NULL);
-#ifdef HAVE___BUILTIN_OBJECT_SIZE
-        ERR(ESNOSPC);
-#else
         ERR(ESLEMAX);
-#endif
 
         EXPECT_BOS("base overflow")
         rc = qsort_s(array, LEN, RSIZE_MAX_MEM + 1, comp, NULL);
-#ifdef HAVE___BUILTIN_OBJECT_SIZE
-        ERR(ESNOSPC);
-#else
         ERR(ESLEMAX);
+
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+        EXPECT_BOS("base overflow")
+        rc = qsort_s(array, LEN + 2, sizeof(array[0]), comp, NULL);
+        ERR(ESNOSPC);
 #endif
     }
 #endif
+
+    /* nmemb*size wraps around into the known base size */
+    if (!use_msvcrt) {
+        unsigned char arr4[4] = {9, 9, 9, 1};
+        static volatile rsize_t wrap = RSIZE_MAX / 3 * 2 + 2; /* *3 = 4 */
+
+        rc = qsort_s(arr4, wrap, 3, comp_byte, NULL);
+        ERR(ESLEMAX);
+        if (arr4[0] != 9 || arr4[3] != 1) {
+            debug_printf("%s %u  Error base changed\n", __FUNCTION__, __LINE__);
+            errs++;
+        }
+    }
 
     /*--------------------------------------------------*/
 

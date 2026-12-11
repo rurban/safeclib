@@ -79,24 +79,37 @@ int test_bsearch_s(void) {
     EXPECT_BOS("base overflow")
     vitem =
         bsearch_s(&key, array, RSIZE_MAX_MEM + 1, sizeof(array[0]), comp, NULL);
-#ifdef HAVE___BUILTIN_OBJECT_SIZE
-    ERRNO_MSVC(ESNOSPC, EOF);
-#else
     ERRNO_MSVC(ESLEMAX, EOF);
-#endif
     if (!use_msvcrt)
         PTRNULL(vitem);
 
     EXPECT_BOS("base overflow")
     vitem = bsearch_s(&key, array, LEN, RSIZE_MAX_MEM + 1, comp, NULL);
-#ifdef HAVE___BUILTIN_OBJECT_SIZE
-    ERRNO_MSVC(ESNOSPC, EOF);
-#else
     ERRNO_MSVC(ESLEMAX, EOF);
-#endif
+    if (!use_msvcrt)
+        PTRNULL(vitem);
+
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    EXPECT_BOS("base overflow")
+    vitem = bsearch_s(&key, array, LEN + 2, sizeof(array[0]), comp, NULL);
+    ERRNO_MSVC(ESNOSPC, EOF);
     if (!use_msvcrt)
         PTRNULL(vitem);
 #endif
+#endif
+
+    /* nmemb*size wraps around into the known base size */
+    if (!use_msvcrt) {
+        int arr4[4] = {1, 2, 3, 4};
+        static volatile rsize_t wrap = RSIZE_MAX / sizeof(int) + 2;
+
+        key.iv = 5;
+        errno = 0;
+        vitem = bsearch_s(&key, arr4, wrap, sizeof(int), comp, NULL);
+        PTRNULL(vitem);
+        ERRNO(ESLEMAX);
+    }
+
     /*--------------------------------------------------*/
 
     /* allow empty array? msvcrt disallows it */
