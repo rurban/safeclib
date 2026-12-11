@@ -802,8 +802,8 @@ EXPORT errno_t _wcsnorm_reorder_s_chk(wchar_t *restrict dest, rsize_t dmax,
 
     CHK_DEST_NULL("wcsnorm_reorder_s")
     CHK_DMAX_ZERO("wcsnorm_reorder_s")
+    CHK_DMAX_MAX("wcsnorm_reorder_s", RSIZE_MAX_WSTR)
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MAX("wcsnorm_reorder_s", RSIZE_MAX_WSTR)
         BND_CHK_PTR_BOUNDS(dest, dmax * sizeof(wchar_t));
     } else {
         const size_t destsz = dmax * sizeof(wchar_t);
@@ -1000,15 +1000,15 @@ EXPORT errno_t _wcsnorm_compose_s_chk(wchar_t *restrict dest, rsize_t dmax,
                                            (void *)dest, ESZEROL);
         return RCNEGATE(ESZEROL);
     }
+    if (unlikely(dmax > RSIZE_MAX_WSTR)) {
+        if (lenp)
+            *lenp = 0;
+        invoke_safe_str_constraint_handler("wcsnorm_compose_s: "
+                                           "dmax exceeds max",
+                                           (void *)dest, ESLEMAX);
+        return RCNEGATE(ESLEMAX);
+    }
     if (destbos == BOS_UNKNOWN) {
-        if (unlikely(dmax > RSIZE_MAX_WSTR)) {
-            if (lenp)
-                *lenp = 0;
-            invoke_safe_str_constraint_handler("wcsnorm_compose_s: "
-                                               "dmax exceeds max",
-                                               (void *)dest, ESLEMAX);
-            return RCNEGATE(ESLEMAX);
-        }
         BND_CHK_PTR_BOUNDS(dest, dmax * sizeof(wchar_t));
     } else {
         const size_t destsz = dmax * sizeof(wchar_t);

@@ -178,5 +178,15 @@ int main(void) {
         free(h1);
     }
 
+    /* dmax * sizeof(wchar_t) wraps to a valid size */
+    {
+        static volatile rsize_t n = ((rsize_t)-1) / sizeof(wchar_t) + 2;
+
+        wcscpy(str1, L"abc");
+        rc = wcsset_s(str1, n, L'x');
+        ERR(ESLEMAX)
+        WEXPSTR(str1, L"abc")
+    }
+
     return (errs);
 }

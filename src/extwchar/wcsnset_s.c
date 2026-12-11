@@ -93,8 +93,8 @@ EXPORT errno_t _wcsnset_s_chk(wchar_t *restrict dest, rsize_t dmax,
         return (ESLEMAX);
     }
 #endif
+    CHK_DMAX_MAX("wcsnset_s", RSIZE_MAX_WSTR)
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MAX("wcsnset_s", RSIZE_MAX_WSTR)
         BND_CHK_PTR_BOUNDS(dest, destsz);
     } else {
         CHK_DESTW_OVR_CLEAR("wcsnset_s", destsz, destbos)
