@@ -297,6 +297,26 @@ int test_wcsncpy_s(void) {
         free(hp);
     }
 
+    /* slen > RSIZE_MAX_WSTR with an unterminated dest: nothing is read
+       or cleared past dmax */
+    if (!use_msvcrt) {
+        static volatile size_t hsz = 8;
+        static volatile size_t vslen = RSIZE_MAX_WSTR + 1;
+        wchar_t *hp = (wchar_t *)malloc(hsz * sizeof(wchar_t));
+        if (!hp)
+            return errs + 1;
+        wmemset(hp, L'x', hsz);
+        rc = wcsncpy_s(hp, 4, L"abc", vslen);
+        ERR(ESLEMAX)
+        WCHECK_SLACK(hp, 4);
+        if (hp[4] != L'x' || hp[7] != L'x') {
+            debug_printf("%s %u  Error  cleared past dmax\n", __FUNCTION__,
+                         __LINE__);
+            errs++;
+        }
+        free(hp);
+    }
+
     /* long slack (dmax > 0x20) is cleared by memset, short one in a loop,
        nothing past dmax. */
     if (!use_msvcrt) {
