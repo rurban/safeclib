@@ -381,8 +381,9 @@ static size_t safec_ntoa_format(out_fct_type out, const char *funcname,
     // handle hash
     if ((flags & FLAGS_HASH) && ((base == 16U) || (base == 2U))) {
         pfx[npfx++] = '0';
-        pfx[npfx++] =
-            (base == 2U) ? 'b' : (flags & FLAGS_UPPERCASE) ? 'X' : 'x';
+        pfx[npfx++] = (base == 2U)                ? 'b'
+                      : (flags & FLAGS_UPPERCASE) ? 'X'
+                                                  : 'x';
     }
 
     // pad leading zeros
@@ -1067,21 +1068,21 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
 #endif
                 } else if (flags & FLAGS_LONG) {
                     const long value = va_arg(va, long);
-                    idx = safec_ntoa_long(
-                        out, funcname, buffer, idx, bufsize,
-                        value < 0 ? 0UL - (unsigned long)value
-                                  : (unsigned long)value,
-                        value < 0, base, precision, width, flags);
+                    idx = safec_ntoa_long(out, funcname, buffer, idx, bufsize,
+                                          value < 0 ? 0UL - (unsigned long)value
+                                                    : (unsigned long)value,
+                                          value < 0, base, precision, width,
+                                          flags);
                 } else {
                     const int value =
                         (flags & FLAGS_CHAR)    ? (signed char)va_arg(va, int)
                         : (flags & FLAGS_SHORT) ? (short int)va_arg(va, int)
                                                 : va_arg(va, int);
-                    idx = safec_ntoa_long(
-                        out, funcname, buffer, idx, bufsize,
-                        value < 0 ? 0U - (unsigned int)value
-                                  : (unsigned int)value,
-                        value < 0, base, precision, width, flags);
+                    idx = safec_ntoa_long(out, funcname, buffer, idx, bufsize,
+                                          value < 0 ? 0U - (unsigned int)value
+                                                    : (unsigned int)value,
+                                          value < 0, base, precision, width,
+                                          flags);
                 }
             } else {
                 // unsigned
@@ -1120,8 +1121,8 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
 #ifdef PRINTF_SUPPORT_LONG_DOUBLE
             if (flags & FLAGS_LONG_DOUBLE) {
                 idx = safec_ftoa_long(out, funcname, buffer, idx, bufsize,
-                                      va_arg(va, long double), precision,
-                                      width, flags, 'f');
+                                      va_arg(va, long double), precision, width,
+                                      flags, 'f');
             } else
 #endif
             {
@@ -1142,8 +1143,8 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
 #ifdef PRINTF_SUPPORT_LONG_DOUBLE
             if (flags & FLAGS_LONG_DOUBLE) {
                 idx = safec_ftoa_long(out, funcname, buffer, idx, bufsize,
-                                      va_arg(va, long double), precision,
-                                      width, flags,
+                                      va_arg(va, long double), precision, width,
+                                      flags,
                                       (flags & FLAGS_ADAPT_EXP) ? 'g' : 'e');
             } else
 #endif
@@ -1160,8 +1161,8 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
 #ifdef PRINTF_SUPPORT_LONG_DOUBLE
             if (flags & FLAGS_LONG_DOUBLE) {
                 idx = safec_ftoa_long(out, funcname, buffer, idx, bufsize,
-                                      va_arg(va, long double), precision,
-                                      width, flags, 'a');
+                                      va_arg(va, long double), precision, width,
+                                      flags, 'a');
             } else
 #endif
             {
@@ -1250,7 +1251,8 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                     invoke_safe_str_constraint_handler(msg, buffer, ESNULLP);
                     return -(ESNULLP);
                 }
-                wlen = safec_wcsnlen_s(lp, maxbytes <= rest ? maxbytes : rest + 1);
+                wlen =
+                    safec_wcsnlen_s(lp, maxbytes <= rest ? maxbytes : rest + 1);
                 if (wlen > rest) {
                     char msg[80];
                     snprintf(msg, sizeof msg, "%s: %%ls arg exceeds dmax",
