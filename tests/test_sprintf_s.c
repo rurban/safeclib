@@ -138,8 +138,10 @@ int test_sprintf_s(void) {
 #endif
     /*--------------------------------------------------*/
 
+    strcpy(str1, "aaaa");
     rc = sprintf_s(str1, LEN, "%s %n", str2, &ind);
     ERR(-EINVAL);
+    EXPNULL(str1)
     errno = 0;
 
     rc = sprintf_s(str1, LEN, "%s %%n", str2);

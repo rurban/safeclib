@@ -1460,9 +1460,9 @@ EXPORT int _vsnprintf_s_chk(char *restrict dest, rsize_t dmax,
     const char *p;
     int ret;
 
-    if (unlikely(dest == NULL || fmt == NULL)) {
-        invoke_safe_str_constraint_handler("vsnprintf_s: dest/fmt is null",
-                                           dest, ESNULLP);
+    if (unlikely(dest == NULL)) {
+        invoke_safe_str_constraint_handler("vsnprintf_s: dest is null", NULL,
+                                           ESNULLP);
         return -ESNULLP;
     }
     if (unlikely(dmax == 0)) {
@@ -1483,12 +1483,15 @@ EXPORT int _vsnprintf_s_chk(char *restrict dest, rsize_t dmax,
                                              dest, destbos));
         }
     }
+    if (unlikely(fmt == NULL)) {
+        handle_error(dest, dmax, "vsnprintf_s: fmt is null", ESNULLP);
+        return -ESNULLP;
+    }
     // catch %n early, before it outputs anything
     if (unlikely((p = strnstr(fmt, "%n", RSIZE_MAX_STR)))) {
         /* at the beginning or if inside, not %%n */
         if ((p - fmt == 0) || *(p - 1) != '%') {
-            invoke_safe_str_constraint_handler("vsnprintf_s: illegal %n", dest,
-                                               EINVAL);
+            handle_error(dest, dmax, "vsnprintf_s: illegal %n", EINVAL);
             return -(EINVAL);
         }
     }

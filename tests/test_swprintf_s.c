@@ -86,8 +86,12 @@ int main(void) {
     /*--------------------------------------------------*/
 
     str2[0] = '\0';
+    wcscpy(str1, L"aaaa");
     rc = swprintf_s(str1, LEN, L"%s %n", str2);
     ERRNO_MSVC(-EINVAL, EINVAL);
+    if (!use_msvcrt) {
+        WEXPNULL(str1)
+    }
 
     /* %n in any form is rejected, nothing is stored */
     if (!use_msvcrt) {
