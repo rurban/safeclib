@@ -517,7 +517,7 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
     if (destbos == BOS_UNKNOWN) {
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
-        CHK_DEST_OVR_CLEAR("u8fc_s", destbos)
+        CHK_DEST_OVR_CLEAR("u8norm_s", destbos)
     }
     if (unlikely(src == NULL)) {
         handle_error((char *)dest, dmax, "u8norm_s: src is null", ESNULLP);
