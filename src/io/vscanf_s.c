@@ -81,10 +81,10 @@ EXPORT int vscanf_s(const char *restrict fmt, va_list ap) {
     char *p;
 #endif
     int ret;
-    unsigned char buf[256];
+    unsigned char buf[SAFEC_UNGET + 256];
     _SAFEC_FILE sf = {.f = stdin,
-                      .buf = buf,
-                      .buf_size = sizeof buf,
+                      .buf = buf + SAFEC_UNGET,
+                      .buf_size = sizeof buf - SAFEC_UNGET,
                       .cookie = (void *)stdin,
                       .read = safec_stream_read,
                       .lock = -1};

@@ -82,10 +82,10 @@ EXPORT int fscanf_s(FILE *restrict stream, const char *restrict fmt, ...) {
 #if defined(HAVE_STRSTR)
     char *p;
 #endif
-    unsigned char buf[256];
+    unsigned char buf[SAFEC_UNGET + 256];
     _SAFEC_FILE sf = {.f = stream,
-                      .buf = buf,
-                      .buf_size = sizeof buf,
+                      .buf = buf + SAFEC_UNGET,
+                      .buf_size = sizeof buf - SAFEC_UNGET,
                       .cookie = (void *)stream,
                       .read = safec_stream_read,
                       .lock = -1};

@@ -66,7 +66,9 @@ size_t safec_string_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len) {
 /* Same contract, but for a real stdio stream: fread() a chunk into
  * sf->buf (the caller-owned scratch buffer), return up to len bytes
  * of it via `buf', and leave the rest buffered in rpos/rend for the
- * shgetc() fast path. */
+ * shgetc() fast path. The last SAFEC_UNGET bytes of the previous
+ * chunk are kept below sf->buf, so that shunget() can step back over
+ * a refill. */
 size_t safec_stream_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len) {
     size_t n;
 
@@ -74,6 +76,7 @@ size_t safec_stream_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len) {
         sf->rpos = sf->rend = sf->buf;
         return 0;
     }
+    memmove(sf->buf - SAFEC_UNGET, sf->rend - SAFEC_UNGET, SAFEC_UNGET);
     n = fread(sf->buf, 1, sf->buf_size, sf->f);
     if (!n) {
 #ifdef _WIN32
@@ -98,9 +101,10 @@ void safec_toread(_SAFEC_FILE *sf) {
     sf->rpos = sf->rend = sf->buf + sf->buf_size;
 }
 
+/* sf->read() sets the new window. It must still see the old one: the
+ * stream source keeps its tail as unget slack. */
 static int safec_uflow(_SAFEC_FILE *sf) {
     unsigned char c;
-    safec_toread(sf);
     if (sf->read && sf->read(sf, &c, 1) == 1)
         return c;
     return EOF;

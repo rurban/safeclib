@@ -184,6 +184,43 @@ int test_fscanf_s(void) {
 
     /*--------------------------------------------------*/
 
+#if !defined(USE_MSVCRT) && !defined(PRINTF_DISABLE_SUPPORT_FLOAT)
+    {
+        /* a failed exponent is pushed back char by char, also across a
+           refill of the stream scanner's buffer */
+        char big[260];
+        double d;
+        char c1, c2, c3;
+
+        memset(big, '1', 255);
+        strcpy(&big[255], "ex");
+        stuff_stream(big);
+        d = 0.0;
+        c1 = c2 = 0;
+        rc = fscanf_s(stream, "%lf%c%c", &d, &c1, (rsize_t)1, &c2, (rsize_t)1);
+        ERR(3);
+        if (c1 != 'e' || c2 != 'x' || d < 1e254) {
+            debug_printf("%s %u  Error c1=%d c2=%d\n", __FUNCTION__, __LINE__,
+                         c1, c2);
+            errs++;
+        }
+
+        strcpy(&big[254], "e+x");
+        stuff_stream(big);
+        c1 = c2 = c3 = 0;
+        rc = fscanf_s(stream, "%lf%c%c%c", &d, &c1, (rsize_t)1, &c2,
+                      (rsize_t)1, &c3, (rsize_t)1);
+        ERR(4);
+        if (c1 != 'e' || c2 != '+' || c3 != 'x') {
+            debug_printf("%s %u  Error c1=%d c2=%d c3=%d\n", __FUNCTION__,
+                         __LINE__, c1, c2, c3);
+            errs++;
+        }
+    }
+#endif
+
+    /*--------------------------------------------------*/
+
     fclose(stream);
 
 #if 0
