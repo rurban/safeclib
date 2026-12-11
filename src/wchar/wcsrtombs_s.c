@@ -151,7 +151,7 @@ EXPORT errno_t _wcsrtombs_s_chk(size_t *restrict retvalp, char *restrict dest,
     if (dest) {
         CHK_DMAX_ZERO("wcsrtombs_s")
         if (destbos == BOS_UNKNOWN) {
-            if (unlikely(dmax > RSIZE_MAX_WSTR || len > RSIZE_MAX_WSTR)) {
+            if (unlikely(dmax > RSIZE_MAX_STR || len > RSIZE_MAX_STR)) {
                 invoke_safe_str_constraint_handler("wcsrtombs_s"
                                                    ": dmax/len exceeds max",
                                                    (void *)dest, ESLEMAX);
@@ -162,7 +162,7 @@ EXPORT errno_t _wcsrtombs_s_chk(size_t *restrict retvalp, char *restrict dest,
             if (unlikely(dmax > destbos || len > destbos)) {
                 /* clear at most dmax */
                 const size_t destsz = dmax > destbos ? destbos : dmax;
-                if (unlikely(dmax > RSIZE_MAX_WSTR || len > RSIZE_MAX_WSTR)) {
+                if (unlikely(dmax > RSIZE_MAX_STR || len > RSIZE_MAX_STR)) {
                     handle_error(dest, destsz,
                                  "wcsrtombs_s"
                                  ": dmax/len exceeds max",
