@@ -399,6 +399,12 @@ int test_vsnprintf_s(void) {
     CHK(2, "-5", LEN, "%td", (ptrdiff_t)-5)
     CHK(1, "7", LEN, "%jd", (intmax_t)7)
     CHK(2, "44", LEN, "%hhd", 300)
+    CHK(3, "-1|", LEN, "%hhd|", 255)
+    /* the most negative values and width */
+    CHKLIBC("%d", INT_MIN)
+    CHKLIBC("%ld", LONG_MIN)
+    CHKLIBC("%lld", LLONG_MIN)
+    CHK(-ESLEMAX, "", LEN, "%*d", INT_MIN, 1)
     CHK(2, "44", LEN, "%hhu", 300u)
     CHK(4, "4464", LEN, "%hd", 70000)
     CHK(4, "4464", LEN, "%hu", 70000u)
