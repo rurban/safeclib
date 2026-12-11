@@ -46,6 +46,18 @@ int test_vu8printf_s(void) {
     rc = vtu8printf_s("%s%n\n", str1, &ind);
     NEGERR(EINVAL)
 
+    /* %n in any form is rejected, nothing is stored */
+    ind = -1;
+    rc = vtu8printf_s("%s%hhn\n", str1, &ind);
+    ANYERR()
+    INDCMP(!= -1)
+    rc = vtu8printf_s("%s%%%n\n", str1, &ind);
+    ANYERR()
+    INDCMP(!= -1)
+    rc = vtu8printf_s("%s%5n\n", str1, &ind);
+    ANYERR()
+    INDCMP(!= -1)
+
     /*--------------------------------------------------*/
 
     rc = vtu8printf_s("caf\xC3\xA9\n");

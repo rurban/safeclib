@@ -46,6 +46,24 @@ int test_fwprintf_s(void) {
     rc = fwprintf_s(out, L"%s%n\n", wstr, &ind);
     NEGERR(EINVAL)
 
+    /* %n in any form is rejected, nothing is stored */
+    ind = -1;
+    rc = fwprintf_s(out, L"%s%hhn", wstr, &ind);
+    NEGERR(EINVAL)
+    INDCMP(!= -1)
+    rc = fwprintf_s(out, L"%s%%%n", wstr, &ind);
+    NEGERR(EINVAL)
+    INDCMP(!= -1)
+    rc = fwprintf_s(out, L"%s%5n", wstr, &ind);
+    NEGERR(EINVAL)
+    INDCMP(!= -1)
+    rc = fwprintf_s(out, L"%s%1$n", wstr, &ind);
+    NEGERR(EINVAL)
+    INDCMP(!= -1)
+    rc = fwprintf_s(out, L"%%n%s %ln", wstr, &ind);
+    NEGERR(EINVAL)
+    INDCMP(!= -1)
+
     if (!out) {
         printf("Failed to open file %s for write: %s\n", TMP, strerror(errno));
         return errs;

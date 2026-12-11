@@ -41,6 +41,24 @@ int test_u8printf_s(void) {
     GCC_DIAG_RESTORE
     NEGERR(EINVAL)
 
+    /* %n in any form is rejected, nothing is stored */
+    ind = -1;
+    GCC_DIAG_IGNORE(-Wformat)
+    rc = u8printf_s("%s%hhn\n", str1, &ind);
+    GCC_DIAG_RESTORE
+    ANYERR()
+    INDCMP(!= -1)
+    GCC_DIAG_IGNORE(-Wformat)
+    rc = u8printf_s("%s%%%n\n", str1, &ind);
+    GCC_DIAG_RESTORE
+    ANYERR()
+    INDCMP(!= -1)
+    GCC_DIAG_IGNORE(-Wformat)
+    rc = u8printf_s("%s%5n\n", str1, &ind);
+    GCC_DIAG_RESTORE
+    ANYERR()
+    INDCMP(!= -1)
+
     /*--------------------------------------------------*/
 
     rc = u8printf_s("caf\xC3\xA9\n");

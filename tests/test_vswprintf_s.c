@@ -84,6 +84,7 @@ int test_vswprintf_s(void) {
 #ifndef __APPLE__
     wchar_t *wstr3;
 #endif
+    int32_t ind;
     int errs = 0;
 
     /*--------------------------------------------------*/
@@ -130,6 +131,26 @@ int test_vswprintf_s(void) {
     str2[0] = '\0';
     rc = vtwprintf_s(str1, LEN, BOS(str1), L"%s %n", str2);
     ERR(-EINVAL)
+
+    /* %n in any form is rejected, nothing is stored */
+    if (!use_msvcrt) {
+        ind = -1;
+        rc = vtwprintf_s(str1, LEN, BOS(str1), L"%s%hhn", str2, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(str1, LEN, BOS(str1), L"%s%%%n", str2, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(str1, LEN, BOS(str1), L"%s%5n", str2, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(str1, LEN, BOS(str1), L"%s%1$n", str2, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(str1, LEN, BOS(str1), L"%%n%s %ln", str2, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+    }
 
     rc = vtwprintf_s(str1, LEN, BOS(str1), L"%s %%n", str2);
     ERR(3)

@@ -64,6 +64,26 @@ int test_vwprintf_s(void) {
     else
         ERR(1);
 
+    /* %n in any form is rejected, nothing is stored */
+    if (!use_msvcrt) {
+        ind = -1;
+        rc = vtwprintf_s(L"%s%hhn", wstr, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(L"%s%%%n", wstr, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(L"%s%5n", wstr, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(L"%s%1$n", wstr, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = vtwprintf_s(L"%%n%s %ln", wstr, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+    }
+
     /*--------------------------------------------------*/
 
     rc = vtwprintf_s(L"%s%%n\n", wstr);

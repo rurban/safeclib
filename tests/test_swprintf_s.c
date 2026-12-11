@@ -47,6 +47,7 @@ int main(void) {
     errno_t rc;
     size_t len2;
     size_t len3;
+    int32_t ind;
     int errs = 0;
 
     /*--------------------------------------------------*/
@@ -87,6 +88,26 @@ int main(void) {
     str2[0] = '\0';
     rc = swprintf_s(str1, LEN, L"%s %n", str2);
     ERRNO_MSVC(-EINVAL, EINVAL);
+
+    /* %n in any form is rejected, nothing is stored */
+    if (!use_msvcrt) {
+        ind = -1;
+        rc = swprintf_s(str1, LEN, L"%s%hhn", str2, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = swprintf_s(str1, LEN, L"%s%%%n", str2, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = swprintf_s(str1, LEN, L"%s%5n", str2, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = swprintf_s(str1, LEN, L"%s%1$n", str2, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+        rc = swprintf_s(str1, LEN, L"%%n%s %ln", str2, &ind);
+        NEGERR(EINVAL)
+        INDCMP(!= -1)
+    }
 
     /*--------------------------------------------------*/
     rc = swprintf_s(str1, LEN, L"%s %%n", str2);
