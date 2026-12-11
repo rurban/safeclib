@@ -84,7 +84,33 @@ int test_getenv_s(void) {
     if (!use_msvcrt) {
         INDCMP(!= 0);
     }
+
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    if (!use_msvcrt) {
+        char small[16];
+        EXPECT_BOS("dest overflow or empty")
+        rc = getenv_s(&len, small, 32, name);
+        ERR(EOVERFLOW);
+        ind = len;
+        INDCMP(!= 0);
+    }
 #endif
+#endif
+
+    /* dest with dmax 0: only the len is stored */
+    if (!use_msvcrt) {
+        strcpy(dest, "x");
+        len = 0;
+        rc = getenv_s(&len, dest, 0, name);
+        ERR(EOK);
+        ind = strlen(str2);
+#ifdef _WIN32
+        INDCMP(!= (int)len - 1);
+#else
+        INDCMP(!= (int)len);
+#endif
+        EXPSTR(dest, "x");
+    }
 
     /*--------------------------------------------------*/
 
