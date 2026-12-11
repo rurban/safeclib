@@ -151,5 +151,19 @@ int main(void) {
         free(hd);
     }
 
+    /* full, unterminated buffer: no read of dest[dmax] */
+    {
+        wchar_t *h1 = (wchar_t *)malloc(4 * sizeof(wchar_t));
+
+        wmemcpy(h1, L"abcd", 4);
+        rc = wcsnset_s(h1, 4, L'x', 4);
+        ERR(EOK)
+        if (wmemcmp(h1, L"xxxx", 4)) {
+            debug_printf("%s %u  Error\n", __FUNCTION__, __LINE__);
+            errs++;
+        }
+        free(h1);
+    }
+
     return (errs);
 }

@@ -111,7 +111,7 @@ EXPORT errno_t _wcsset_s_uchk(wchar_t *dest, rsize_t dmax,
     }
 #ifdef SAFECLIB_STR_NULL_SLACK
     /* null slack to clear any data */
-    if (!*dest)
+    if (dmax) /* at the terminating NUL */
         memset(dest, 0, dmax * sizeof(wchar_t));
 #endif
 
