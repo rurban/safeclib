@@ -369,24 +369,24 @@ EXPORT errno_t _qsort_s_chk(void *base, rsize_t nmemb, rsize_t size,
             return RCNEGATE(ESNULLP);
         }
     }
+    if (unlikely(nmemb > RSIZE_MAX_MEM || size > RSIZE_MAX_MEM ||
+                 (size && nmemb > RSIZE_MAX / size))) {
+        invoke_safe_str_constraint_handler("qsort_s: nmemb or size exceeds max",
+                                           NULL, ESLEMAX);
+        return RCNEGATE(ESLEMAX);
+    }
     if (basebos == BOS_UNKNOWN) {
-        if (unlikely(nmemb > RSIZE_MAX_MEM || size > RSIZE_MAX_MEM ||
-                     ((basebos != BOS_UNKNOWN) && (basebos > RSIZE_MAX_MEM)))) {
-            invoke_safe_str_constraint_handler(
-                "qsort_s: nmemb or size exceeds max", NULL, ESLEMAX);
-            return RCNEGATE(ESLEMAX);
-        }
         BND_CHK_PTR_BOUNDS(base, nmemb * size);
     } else {
-        rsize_t basesz = nmemb * size;
-        if (unlikely(basesz > basebos)) {
+        if (unlikely(size && nmemb > basebos / size)) {
             invoke_safe_str_constraint_handler(
                 "qsort_s: nmemb*size exceeds sizeof base", NULL, ESNOSPC);
             return RCNEGATE(ESNOSPC);
         }
 #ifdef HAVE_WARN_DMAX
-        if (unlikely(basesz != basebos)) {
-            handle_mem_bos_chk_warn("qsort_s", (void *)base, basesz, basebos);
+        if (unlikely(nmemb * size != basebos)) {
+            handle_mem_bos_chk_warn("qsort_s", (void *)base, nmemb * size,
+                                    basebos);
 #ifdef HAVE_ERROR_DMAX
             return RCNEGATE(ESLEWRNG);
 #endif
