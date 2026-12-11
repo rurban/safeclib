@@ -991,7 +991,7 @@ EXTERN errno_t _wcsset_s_chk(wchar_t *restrict dest, rsize_t dmax,
 EXTERN errno_t _wcsset_s_uchk(wchar_t *dest, rsize_t dmax, const wchar_t value);
 #define wcsset_s(dest, dmax, value)                                            \
     _BOS_UCHK(_BOS_DMAX_OK(dest, dmax, sizeof(wchar_t)) &&                     \
-                  (wchar_t)(value) <= 0x10ffff,                                \
+                  (uint32_t)(value) <= 0x10ffff,                               \
               _wcsset_s_uchk(dest, dmax, value),                               \
               _wcsset_s_chk(dest, dmax, value, BOS(dest)))
 
@@ -1003,7 +1003,7 @@ EXTERN errno_t _wcsnset_s_uchk(wchar_t *dest, rsize_t dmax, const wchar_t value,
                                size_t n);
 #define wcsnset_s(dest, dmax, value, n)                                        \
     _BOS_UCHK(_BOS_DMAX_OK(dest, dmax, sizeof(wchar_t)) &&                     \
-                  (wchar_t)(value) <= 0x10ffff &&                              \
+                  (uint32_t)(value) <= 0x10ffff &&                             \
                   (size_t)(n) <= (size_t)(dmax),                               \
               _wcsnset_s_uchk(dest, dmax, value, n),                           \
               _wcsnset_s_chk(dest, dmax, value, n, BOS(dest)))
