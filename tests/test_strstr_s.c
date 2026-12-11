@@ -289,6 +289,34 @@ int test_strstr_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* slen > dmax with unknown sizes: no strlen of dest or src */
+    {
+        static volatile size_t hsz = 4;
+        static volatile size_t ssz = 8;
+        char *hp = (char *)malloc(hsz);
+        char *hs = (char *)malloc(ssz);
+        char *r;
+
+        if (!hp || !hs) {
+            return errs + 1;
+        }
+        memcpy(hp, "abc", 4);
+        memcpy(hs, "abcdefgh", 8); /* not terminated */
+        rc = strstr_s(hp, 4, hs, 8, &r);
+        ERR(ESNOTFND)
+        PTRNULL(r)
+
+        memcpy(hp, "abcd", 4); /* not terminated */
+        memcpy(hs, "bcd", 4);
+        rc = strstr_s(hp, 4, hs, 8, &r);
+        ERR(EOK)
+        PTREQ(r, &hp[1])
+        free(hp);
+        free(hs);
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }
 

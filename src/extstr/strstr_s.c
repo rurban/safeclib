@@ -142,13 +142,6 @@ EXPORT errno_t _strstr_s_uchk(char *dest, rsize_t dmax, const char *src,
 
     *substringp = NULL;
 
-    if (unlikely(slen > dmax)) { /* now check the actual lengths */
-        len = strlen(src);
-        dlen = strlen(dest);
-        if (len > dmax || len > dlen)
-            return RCNEGATE(ESNOTFND);
-    }
-
     /*
      * src points to a string with zero length, or
      * src equals dest, return dest
