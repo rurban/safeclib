@@ -582,6 +582,9 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
                 goto done;
 
             c = _u8decomp_s(dest, dmax, cp, iscompat);
+            /* not decomposed: cp is copied, with room for the final NUL */
+            if (c == 0 && unlikely((rsize_t)u8_cpsize(cp) >= dmax))
+                c = -(ESNOSPC);
             if (c > 0) {
                 dest += c;
                 dmax -= c;
@@ -620,6 +623,9 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
                 goto done;
 
             c = _u8decomp_s(dest, dmax, cp, iscompat);
+            /* not decomposed: cp is copied, with room for the final NUL */
+            if (c == 0 && unlikely((rsize_t)u8_cpsize(cp) >= dmax))
+                c = -(ESNOSPC);
             if (c > 0) {
                 dest += c;
                 dmax -= c;

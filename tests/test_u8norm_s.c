@@ -131,6 +131,29 @@ static int check_norm_edges(void) {
     EXPSTR((char *)out, "\xF3\xA0\x80\x81");
     INDCMP(!= 4)
 
+#ifdef HAVE_NORM_COMPAT
+    /* compat: a cp without decomposition does not fit into the rest of dest */
+    {
+        static volatile size_t hsz = 19;
+        char8_t *hp = (char8_t *)malloc(hsz);
+        if (!hp)
+            return errs + 1;
+        rc = u8norm_s(hp, hsz,
+                      (const char8_t *)"aaaaaaaaaaaaaaaaaa\xE4\xB8\x80"
+                                       "BBBB",
+                      WCSNORM_NFKD, &ind);
+        ERR(ESNOSPC)
+        EXPNULL((char *)hp)
+        rc = u8norm_s(hp, hsz,
+                      (const char8_t *)"aaaaaaaaaaaaaaaaaa\xE4\xB8\x80"
+                                       "BBBB",
+                      WCSNORM_NFKC, &ind);
+        ERR(ESNOSPC)
+        EXPNULL((char *)hp)
+        free(hp);
+    }
+#endif
+
     /*--------------------------------------------------*/
     /* u8norm_s with a result longer than the stack scratch buffer */
 
