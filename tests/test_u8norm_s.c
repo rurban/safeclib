@@ -269,6 +269,41 @@ static int check_norm_edges(void) {
     rc = u8norm_reorder_s(out, 4, (const char8_t *)"abcdef", 6);
     ERR(ESNOSPC)
 
+    /* illegal UTF-8 within len: U+110000 is beyond the tables */
+    strcpy((char *)out, "xyz");
+    rc = u8norm_reorder_s(out, sizeof(out), (const char8_t *)"\xF4\x90\x80\x80",
+                          4);
+    ERR(EILSEQ)
+    EXPNULL((char *)out)
+    {
+        static volatile size_t hsz = 1;
+        char8_t *volatile vnull8 = NULL;
+        char8_t *hp = (char8_t *)malloc(hsz);
+        if (!hp)
+            return errs + 1;
+
+        /* a sequence cut off by len is not read past len */
+        hp[0] = 0xF0;
+        strcpy((char *)out, "xyz");
+        rc = u8norm_reorder_s(out, sizeof(out), hp, hsz);
+        ERR(EILSEQ)
+        EXPNULL((char *)out)
+        strcpy((char *)out, "xyz");
+        ind = hsz;
+        rc = u8norm_compose_s(out, sizeof(out), hp, &ind, false);
+        ERR(EILSEQ)
+        EXPNULL((char *)out)
+        free(hp);
+
+        /* NULL dest or src */
+        rc = u8norm_reorder_s(vnull8, sizeof(out), (const char8_t *)"a", 1);
+        ERR(ESNULLP)
+        strcpy((char *)out, "xyz");
+        rc = u8norm_reorder_s(out, sizeof(out), vnull8, 1);
+        ERR(ESNULLP)
+        EXPNULL((char *)out)
+    }
+
     /*--------------------------------------------------*/
     /* compose */
 
@@ -466,7 +501,7 @@ static int check_norm_edges(void) {
     ind = 5;
     rc = u8norm_compose_s(out, sizeof(out),
                           (const char8_t *)"a\xF4\x9F\xBF\xBF", &ind, false);
-    ERR(ESLEMAX)
+    ERR(EILSEQ)
 
     return errs;
 }

@@ -53,8 +53,6 @@
 /* Korean/Hangul has special (easy) normalization rules */
 #include "../extwchar/hangul.h"
 
-#define _UNICODE_MAX 0x10ffff
-
 /* size of array for combining characters */
 /* enough as an initial value? */
 #define CC_SEQ_SIZE 10
@@ -680,7 +678,11 @@ done:
  *          not greater than RSIZE_MAX_STR, then \c u8norm_reorder_s nulls
  * dest.
  * @retval  EOK        on success
+ * @retval  ESNULLP    when dest or src is NULL pointer
  * @retval  ESZEROL    when dmax = 0
+ * @retval  EILSEQ     when the first len bytes of src contain an illegal
+ *                     UTF-8 sequence (truncated, overlong, surrogate or
+ *                     beyond U+10FFFF)
  * @retval  ESNOSPC    when dmax too small for the result buffer
  * @retval  EOF        on some normalization error
  *
@@ -704,10 +706,11 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
     size_t seq_max = CC_SEQ_SIZE;
     size_t cc_pos = 0;
     char *p = (char *)src;
-    const char *e = p + len;
+    const char *e;
     char *orig_dest = (char *)dest;
     rsize_t orig_dmax = dmax;
 
+    CHK_DEST_NULL("u8norm_reorder_s")
     CHK_DMAX_ZERO("u8norm_reorder_s")
     if (destbos == BOS_UNKNOWN) {
         CHK_DMAX_MAX("u8norm_reorder_s", RSIZE_MAX_STR)
@@ -715,10 +718,28 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
     } else {
         CHK_DEST_OVR_CLEAR("u8norm_reorder_s", destbos)
     }
+    if (unlikely(src == NULL)) {
+        handle_error(orig_dest, orig_dmax, "u8norm_reorder_s: src is null",
+                     ESNULLP);
+        return RCNEGATE(ESNULLP);
+    }
+    e = p + len;
 
     while (p < e) {
         uint8_t cur_cc;
-        uint32_t cp = dec_utf8((char8_t **)&p);
+        uint32_t cp;
+
+        /* a sequence within len, with a cp in the range of the tables */
+        if (unlikely(!u8_seqlen((const char8_t *)p, (size_t)(e - p)))) {
+            if (seq_ext)
+                free(seq_ext);
+            handle_error(orig_dest, orig_dmax,
+                         "u8norm_reorder_s: "
+                         "illegal UTF-8 sequence",
+                         EILSEQ);
+            return RCNEGATE(EILSEQ);
+        }
+        cp = dec_utf8((char8_t **)&p);
 
         cur_cc = _combin_class(cp);
         if (cur_cc != 0) {
@@ -833,7 +854,11 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
  *          not greater than RSIZE_MAX_STR, then \c u8norm_reorder_s nulls
  * dest.
  * @retval  EOK        on success
+ * @retval  ESNULLP    when dest, src or lenp is NULL pointer
  * @retval  ESZEROL    when dmax = 0
+ * @retval  EILSEQ     when the first *lenp bytes of src contain an illegal
+ *                     UTF-8 sequence (truncated, overlong, surrogate or
+ *                     beyond U+10FFFF)
  * @retval  ESNOSPC    when dmax too small for the result buffer
  * @retval  EOF        on some normalization error
  *
@@ -919,17 +944,19 @@ EXPORT errno_t _u8norm_compose_s_chk(char8_t *restrict dest, rsize_t dmax,
 
     while (p < e) {
         uint8_t cur_cc;
-        uint32_t cp = dec_utf8((char8_t **)&p);
+        uint32_t cp;
 
-        if (unlikely(_UNICODE_MAX < cp)) {
+        /* a sequence within *lenp, with a cp in the range of the tables */
+        if (unlikely(!u8_seqlen((const char8_t *)p, (size_t)(e - p)))) {
             if (seq_ext)
                 free(seq_ext);
             handle_error(orig_dest, orig_dmax,
                          "u8norm_compose_s: "
-                         "cp is too high",
-                         ESLEMAX);
-            return RCNEGATE(ESLEMAX);
+                         "illegal UTF-8 sequence",
+                         EILSEQ);
+            return RCNEGATE(EILSEQ);
         }
+        cp = dec_utf8((char8_t **)&p);
 
         cur_cc = _combin_class(cp);
 
