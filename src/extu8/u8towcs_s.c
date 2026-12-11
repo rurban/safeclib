@@ -151,6 +151,7 @@ EXPORT errno_t _u8towcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
     while (*src) {
         const int slen = u8_seqlen(src, RSIZE_MAX_STR);
         uint32_t cp;
+        rsize_t need;
 
         if (unlikely(!slen)) {
             if (dest) {
@@ -160,26 +161,21 @@ EXPORT errno_t _u8towcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
             return RCNEGATE(EILSEQ);
         }
 
-        if (dest && written >= (size_t)len) {
-            handle_werror(orig_dest, orig_dmax,
-                          "u8towcs_s: not enough space for src", ESNOSPC);
-            return RCNEGATE(ESNOSPC);
-        }
-
         cp = dec_utf8((char8_t **)&src);
+        /* on a 2-byte wchar_t, codepoints >= 0x10000 need a surrogate
+           pair, i.e. 2 wchar_t slots instead of 1 */
+        need = (SIZEOF_WCHAR_T <= 2 && cp >= 0x10000) ? 2 : 1;
 
         if (dest) {
-            /* on a 2-byte wchar_t, codepoints >= 0x10000 need a surrogate
-               pair, i.e. 2 wchar_t slots instead of 1 */
-            const rsize_t need = (SIZEOF_WCHAR_T <= 2 && cp >= 0x10000) ? 2 : 1;
-            if (unlikely(dmax <= need)) { /* keep room for final NUL */
+            /* stay within len, and keep room for the final NUL */
+            if (unlikely(need > (size_t)len - written || dmax <= need)) {
                 handle_werror(orig_dest, orig_dmax,
                               "u8towcs_s: not enough space for src", ESNOSPC);
                 return RCNEGATE(ESNOSPC);
             }
             _ENC_W16(dest, dmax, cp);
         }
-        written++;
+        written += need;
     }
 
     *retvalp = written;
