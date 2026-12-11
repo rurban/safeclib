@@ -105,6 +105,7 @@ EXPORT errno_t _u8icat_s_chk(char8i_t *restrict dest, rsize_t dmax,
 {
     char8_t stackbuf[128];
     char8_t *buf = stackbuf;
+    char8_t *heap = NULL;
     rsize_t dlen, slen;
     errno_t rc;
 
@@ -133,12 +134,13 @@ EXPORT errno_t _u8icat_s_chk(char8i_t *restrict dest, rsize_t dmax,
     }
 
     if (dlen + slen + 1 > sizeof(stackbuf)) {
-        buf = (char8_t *)malloc(dlen + slen + 1);
-        if (unlikely(!buf)) {
+        heap = (char8_t *)malloc(dlen + slen + 1);
+        if (!heap) {
             handle_error((char *)dest, dmax, "u8icat_s: Cannot allocate memory",
                          ENOMEM);
             return RCNEGATE(ENOMEM);
         }
+        buf = heap;
     }
     memcpy(buf, dest, dlen);
     memcpy(buf + dlen, src, slen);
@@ -148,7 +150,6 @@ EXPORT errno_t _u8icat_s_chk(char8i_t *restrict dest, rsize_t dmax,
        normalize the whole string. On errors dest is nulled. */
     rc = _u8icpy_s_chk(dest, dmax, buf, BOS_UNKNOWN);
 
-    if (buf != stackbuf)
-        free(buf);
+    free(heap);
     return rc;
 }

@@ -102,6 +102,7 @@ EXPORT errno_t _u8icpy_s_chk(char8i_t *restrict dest, rsize_t dmax,
 {
     char8_t stackbuf[128];
     char8_t *buf = stackbuf;
+    char8_t *heap = NULL;
     rsize_t slen, cap, len;
     errno_t rc;
 
@@ -139,12 +140,13 @@ EXPORT errno_t _u8icpy_s_chk(char8i_t *restrict dest, rsize_t dmax,
     if (cap < 16)
         cap = 16;
     if (cap > sizeof(stackbuf)) {
-        buf = (char8_t *)malloc(cap);
-        if (unlikely(!buf)) {
+        heap = (char8_t *)malloc(cap);
+        if (!heap) {
             handle_error((char *)dest, dmax, "u8icpy_s: Cannot allocate memory",
                          ENOMEM);
             return RCNEGATE(ENOMEM);
         }
+        buf = heap;
     }
 
     rc = _u8norm_s_chk(buf, cap, src, WCSNORM_NFC, &len, BOS_UNKNOWN);
@@ -169,7 +171,6 @@ EXPORT errno_t _u8icpy_s_chk(char8i_t *restrict dest, rsize_t dmax,
 #endif
     }
 
-    if (buf != stackbuf)
-        free(buf);
+    free(heap);
     return rc;
 }
