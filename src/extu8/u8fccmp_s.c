@@ -157,7 +157,7 @@ EXPORT errno_t _u8fccmp_s_chk(const char8_t *dest, rsize_t dmax,
 
     destlen = 0;
     p = dest;
-    while (*p && destlen < dmax) {
+    while (destlen < dmax && *p) {
         p++;
         destlen++;
     }

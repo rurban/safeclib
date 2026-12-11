@@ -131,6 +131,51 @@ int test_u8icmp_s(void) {
         }
     }
 
+    /* exact-size dest without a null: dest ends at dmax, dest[dmax] is not
+       accessed */
+    {
+        static volatile size_t usize = 4;
+        char8_t *ubuf = (char8_t *)malloc(usize);
+        if (ubuf) {
+            memcpy(ubuf, "abcd", 4);
+            strcpy((char *)str2, "abcd");
+            rc = u8icmp_s(ubuf, usize, str2, &result);
+            ERR(EOK)
+            if (result != 0) {
+                debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            strcpy((char *)str2, "abcde");
+            rc = u8icmp_s(ubuf, usize, str2, &result);
+            ERR(EOK)
+            if (result >= 0) {
+                debug_printf("%s %u  result=%d, expected <0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            strcpy((char *)str2, "abc");
+            rc = u8icmp_s(ubuf, usize, str2, &result);
+            ERR(EOK)
+            if (result <= 0) {
+                debug_printf("%s %u  result=%d, expected >0\n", __FUNCTION__,
+                             __LINE__, result);
+                errs++;
+            }
+            free(ubuf);
+        }
+        /* the result does not depend on dest[dmax] */
+        strcpy((char *)str1, "abcdX");
+        strcpy((char *)str2, "abcd");
+        rc = u8icmp_s(str1, 4, str2, &result);
+        ERR(EOK)
+        if (result != 0) {
+            debug_printf("%s %u  result=%d, expected 0\n", __FUNCTION__,
+                         __LINE__, result);
+            errs++;
+        }
+    }
+
     return (errs);
 }
 

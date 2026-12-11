@@ -141,7 +141,7 @@ EXPORT errno_t _u8cmp_s_chk(const char8_t *dest, rsize_t dmax,
     /* measure dest's actual content within dmax */
     destlen = 0;
     p = dest;
-    while (*p && destlen < dmax) {
+    while (destlen < dmax && *p) {
         p++;
         destlen++;
     }

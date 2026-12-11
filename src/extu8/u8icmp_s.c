@@ -54,6 +54,7 @@
  *                         equal to 0 or less than 0, if the string pointed
  *                         to by dest is greater than, equal to or less
  *                         than the string pointed to by src respectively.
+ *                         dest ends at dmax at the latest.
  *
  * @pre   Neither dest, src nor resultp shall be a null pointer.
  * @pre   dmax shall not be 0
@@ -97,7 +98,7 @@ EXPORT errno_t _u8icmp_s_chk(const char8i_t *dest, rsize_t dmax,
     }
 
     slen = 0;
-    while (*dest && *src && dmax) {
+    while (dmax && *dest && *src) {
 
         if (*dest != *src) {
             break;
@@ -115,7 +116,8 @@ EXPORT errno_t _u8icmp_s_chk(const char8i_t *dest, rsize_t dmax,
             return RCNEGATE(ESUNTERM);
         }
     }
-    *resultp = *dest - *src;
+    /* dest[dmax] is not part of dest */
+    *resultp = dmax ? *dest - *src : -*src;
     return RCNEGATE(EOK);
 }
 #ifdef __KERNEL__
