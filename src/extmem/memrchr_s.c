@@ -114,7 +114,10 @@ EXPORT errno_t _memrchr_s_chk(const void *restrict dest, rsize_t dmax,
    compile-time. GH #48 */
 EXPORT errno_t _memrchr_s_uchk(const void *dest, rsize_t dmax, const int ch,
                                void **resultp) {
-#ifdef HAVE_MEMRCHR
+/* newlib 4.6 memrchr does misaligned word loads (bus error on Cortex-M0),
+   fixed with newlib commit 4f9fa1ec3 */
+#if defined(HAVE_MEMRCHR) &&                                                   \
+    !(defined(__NEWLIB__) && __NEWLIB__ == 4 && __NEWLIB_MINOR__ == 6)
     /* compares wordwise */
     *resultp = (void *)memrchr((const void *)dest, ch, (size_t)dmax);
 
