@@ -85,7 +85,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 1
-    - run: sudo apt-get install gcc-arm-none-eabi libnewlib-arm-none-eabi qemu-user
+    - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi qemu-user
     - run: sh build-aux/autogen.sh
     - run: ./configure --host=arm-none-eabi --disable-shared CFLAGS="-mcpu=cortex-m0 -mthumb -O2" LDFLAGS="--specs=rdimon.specs"
     - run: make
