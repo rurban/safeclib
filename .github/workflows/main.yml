@@ -89,6 +89,9 @@ jobs:
     - run: sh build-aux/autogen.sh
     - run: ./configure --host=arm-none-eabi --disable-shared CFLAGS="-mcpu=cortex-m0 -mthumb -O2" LDFLAGS="--specs=rdimon.specs"
     - run: make
+    # rdimon links at 0x8000, below the default vm.mmap_min_addr 65536:
+    # qemu-user maps it there, "Error mapping file: Operation not permitted"
+    - run: sudo sysctl -w vm.mmap_min_addr=0
     # known newlib/semihosting failures: no env, stdin, files, locales
     - run: >-
         make check-log LOG_COMPILER="qemu-arm -cpu cortex-m0"
