@@ -444,9 +444,8 @@ fi
 
 AC_ARG_ENABLE(annex-k-headers,
 	AS_HELP_STRING([--enable-annex-k-headers],
-		       [Install errno_s.h, stdint_s.h, stdio_s.h, stdlib_s.h, string_s.h,
-		        time_s.h and wchar_s.h into includedir, for libc header hooks
-		        like newlib --enable-newlib-annex-k. @<:@default=no@:>@]),
+		       [Install string_s.h and wchar_s.h into includedir, for libc
+		        header hooks like newlib. @<:@default=no@:>@]),
 	[case "${enableval}" in
 	yes) enable_annex_k_headers=true ;;
 	no)  enable_annex_k_headers=false ;;

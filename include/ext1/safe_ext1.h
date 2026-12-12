@@ -1,10 +1,7 @@
 /*------------------------------------------------------------------
  * safe_ext1.h -- Safe C Library
  *
- * C11 Annex K integration for libc header hooks, e.g. newlib
- * --enable-newlib-annex-k: <string.h> includes <string_s.h> when the
- * application defines __STDC_WANT_LIB_EXT1__ to 1, and so on for
- * errno.h, stdint.h, stdio.h, stdlib.h, time.h and wchar.h.
+ * The types shared by string_s.h and wchar_s.h
  *
  * Copyright (c) 2026 by Reini Urban
  * All rights reserved.
@@ -32,48 +29,24 @@
  *------------------------------------------------------------------
  */
 
-/* The safeclib headers include libc headers, which come back here via
-   their hooks while a safeclib header is half-read. Its guard is then
-   set, but it is completed by the outer inclusion.
-   safe_types.h includes <stdio.h> before it defines rsize_t: skip that
-   nested inclusion, nothing can be declared yet. RSIZE_MAX is defined
-   once safe_types.h has its types. */
-#if !defined(__SAFE_EXT1_H__) &&                                               \
-    (!defined(__SAFE_TYPES_H__) || defined(RSIZE_MAX))
+#ifndef __SAFE_EXT1_H__
 #define __SAFE_EXT1_H__
 
-#include "safe_types.h"
-#include "safe_compile.h"
-/* not safec.h, which may be the half-read one */
-#include "safe_str_lib.h"
-#include "safe_mem_lib.h"
-#include "safe_lib.h"
+#include <stddef.h>
 
-#ifdef __cplusplus
-extern "C" {
+/* C11 K.3.2 errno.h, K.3.3 stddef.h, like safe_types.h.
+   No __STDC_LIB_EXT1__: only the string and memory functions. */
+#ifndef __SAFEC_ERRNO_T
+#define __SAFEC_ERRNO_T
+typedef int errno_t;
+#endif
+#ifndef _RSIZE_T
+#define _RSIZE_T
+typedef size_t rsize_t;
 #endif
 
-/* C11 K.2: the implementation defines it with Annex K. */
-#ifndef __STDC_LIB_EXT1__
-#define __STDC_LIB_EXT1__ 201112L
-#endif
-
-/* again, their header may be the half-read one */
-EXTERN constraint_handler_t
-set_str_constraint_handler_s(constraint_handler_t handler);
-EXTERN constraint_handler_t
-set_mem_constraint_handler_s(constraint_handler_t handler);
-
-/* C11 K.3.6.1.1: one handler for all functions. safeclib keeps one for
-   the string and one for the memory functions: set both. */
-static inline constraint_handler_t
-set_constraint_handler_s(constraint_handler_t handler) {
-    (void)set_mem_constraint_handler_s(handler);
-    return set_str_constraint_handler_s(handler);
-}
-
-#ifdef __cplusplus
-}
-#endif
+/* libsafec exports most of them only as _NAME_s_chk, with an extra
+   object size argument. Pass unknown: the runtime checks only. */
+#define __SAFEC_BOS_UNKNOWN ((size_t)-1)
 
 #endif /* __SAFE_EXT1_H__ */

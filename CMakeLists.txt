@@ -61,7 +61,7 @@ option(ENABLE_NORM_COMPAT "Enable NFKC and NFKD modes for wcsnorm" OFF)
 option(ENABLE_WARN_DMAX "Enable dmax checks against __builtin_object_size" OFF)
 option(ENABLE_ERROR_DMAX "Make WARN_DMAX fatal" OFF)
 option(ENABLE_CACHE_FLUSH "Write memset_s/memzero_s results back to DRAM (cold boot attacks), slow" OFF)
-option(ENABLE_ANNEX_K_HEADERS "Install the <NAME_s.h> headers for libc header hooks (newlib --enable-newlib-annex-k)" OFF)
+option(ENABLE_ANNEX_K_HEADERS "Install the <NAME_s.h> headers for libc header hooks (newlib)" OFF)
 option(ENABLE_DOC "Enable documentation" ON)
 option(ENABLE_DEBUG_BUILD "Enable build debugging output" OFF)
 option(ENABLE_HARDENING "Enable hardening flags" ON)
@@ -1336,18 +1336,13 @@ if(ENABLE_U8)
 endif()
 
 # C11 Annex K headers for libc header hooks, e.g. newlib
-# --enable-newlib-annex-k: <string.h> includes <string_s.h>
+# with __STDC_WANT_LIB_EXT1__ 1: <string.h> includes <string_s.h>
 if(ENABLE_ANNEX_K_HEADERS)
     install(FILES include/ext1/safe_ext1.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/safeclib
     )
     install(FILES
-        include/ext1/errno_s.h
-        include/ext1/stdint_s.h
-        include/ext1/stdio_s.h
-        include/ext1/stdlib_s.h
         include/ext1/string_s.h
-        include/ext1/time_s.h
         include/ext1/wchar_s.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
     )
