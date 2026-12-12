@@ -1,6 +1,15 @@
 
         ChangeLog file for safeclib
 
+Changes in 3.17
+	- Add --enable-annex-k-headers (cmake ENABLE_ANNEX_K_HEADERS) to install
+	  errno_s.h, stdint_s.h, stdio_s.h, stdlib_s.h, string_s.h, time_s.h and
+	  wchar_s.h into includedir, for libc header hooks like newlib
+	  --enable-newlib-annex-k: with __STDC_WANT_LIB_EXT1__ 1, <string.h>
+	  then declares the safeclib functions. They also define
+	  __STDC_LIB_EXT1__ and the C11 set_constraint_handler_s(), which sets
+	  both the str and the mem handler.
+
 Changes in 3.16
 	- Add Windows support to cmake with Visual Studio (cl.exe, or clang-cl)
 	  and the UCRT, without the GNU extensions: C11 via /std:c11, no -W*

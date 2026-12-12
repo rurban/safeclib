@@ -58,6 +58,21 @@ pkginclude_HEADERS    += \
 	include/safe_u8_lib.h
 endif
 
+# C11 Annex K headers for libc header hooks, e.g. newlib
+# --enable-newlib-annex-k: <string.h> includes <string_s.h>
+if ENABLE_ANNEX_K_HEADERS
+pkginclude_HEADERS    += \
+	include/ext1/safe_ext1.h
+include_HEADERS = \
+	include/ext1/errno_s.h  \
+	include/ext1/stdint_s.h \
+	include/ext1/stdio_s.h  \
+	include/ext1/stdlib_s.h \
+	include/ext1/string_s.h \
+	include/ext1/time_s.h   \
+	include/ext1/wchar_s.h
+endif
+
 # Support files
 SAFEC_INFRA = \
 	$(top_srcdir)/README.md                  \
