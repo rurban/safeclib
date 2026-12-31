@@ -174,19 +174,63 @@ int test_u8tok_s(void) {
     }
 
     /*--------------------------------------------------*/
-    /* unterminated dest: dmax ends while skipping delimiters */
+    /* dmax < dest size: string ends at dmax without accessing dest[dmax] */
 
     strcpy((char *)str1, ",,,,,,");
     dmax = 2;
     tok = u8tok_s(str1, &dmax, (char8_t *)",", &ptr);
-    TOKERR(ESUNTERM)
-
-    /* unterminated dest: dmax ends inside the token */
+    if (tok != NULL || errno != 0 || dmax != 0) {
+        debug_printf("%s %u  expected NULL/0/0, got tok=%p errno=%d dmax=%u\n",
+                     __FUNCTION__, __LINE__, (void *)tok, errno,
+                     (unsigned)dmax);
+        errs++;
+    }
 
     strcpy((char *)str1, "abcdef,");
     dmax = 3;
     tok = u8tok_s(str1, &dmax, (char8_t *)",", &ptr);
-    TOKERR(ESUNTERM)
+    if (tok != str1 || errno != 0 || dmax != 0 || str1[3] != 'd') {
+        debug_printf("%s %u  expected str1/0/0 without OOB write\n",
+                     __FUNCTION__, __LINE__);
+        errs++;
+    }
+
+    /* unterminated heap buffer of unknown size: dest[dmax] not accessed */
+    {
+        static volatile size_t hsz = 4;
+        char8_t *hp = (char8_t *)malloc(hsz);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        dmax = 4;
+        tok = u8tok_s(hp, &dmax, (char8_t *)",", &ptr);
+        if (tok != hp || errno != 0 || dmax != 0 ||
+            memcmp(hp, "abcd", 4) != 0) {
+            debug_printf("%s %u  heap unterminated failed\n", __FUNCTION__,
+                         __LINE__);
+            errs++;
+        }
+        free(hp);
+    }
+
+#ifdef HAVE___BUILTIN_OBJECT_SIZE
+    /* unterminated dest of known size: ESUNTERM without writing dest[dmax] */
+    {
+        char8_t unterm[4];
+
+        memcpy(unterm, ",,,,", 4);
+        dmax = 4;
+        tok = u8tok_s(unterm, &dmax, (char8_t *)",", &ptr);
+        TOKERR(ESUNTERM)
+
+        memcpy(unterm, "abcd", 4);
+        dmax = 4;
+        tok = u8tok_s(unterm, &dmax, (char8_t *)",", &ptr);
+        TOKERR(ESUNTERM)
+    }
+#endif
 
     /*--------------------------------------------------*/
     /* unterminated (too long) delim: found while looking for the token
@@ -212,6 +256,16 @@ int test_u8tok_s(void) {
         dmax = (rsize_t)strlen((char *)str1);
         tok = u8tok_s(str1, &dmax, delim, &ptr);
         TOKERR(ESUNTERM)
+    }
+
+    /* empty delim returns the whole string (strtok_s parity) */
+    strcpy((char *)str1, "abc");
+    dmax = sizeof(str1);
+    ptr = NULL;
+    tok = u8tok_s(str1, &dmax, (char8_t *)"", &ptr);
+    if (tok != str1 || errno != 0) {
+        debug_printf("%s %u  empty delim failed\n", __FUNCTION__, __LINE__);
+        errs++;
     }
 
     return (errs);

@@ -97,7 +97,7 @@ EXPORT errno_t _u8icmp_s_chk(const char8i_t *dest, rsize_t dmax,
     }
 
     slen = 0;
-    while (*dest && *src && dmax) {
+    while (dmax && *dest && *src) {
 
         if (*dest != *src) {
             break;
@@ -115,7 +115,11 @@ EXPORT errno_t _u8icmp_s_chk(const char8i_t *dest, rsize_t dmax,
             return RCNEGATE(ESUNTERM);
         }
     }
-    *resultp = *dest - *src;
+    if (dmax) {
+        *resultp = *dest - *src;
+    } else {
+        *resultp = 0;
+    }
     return RCNEGATE(EOK);
 }
 #ifdef __KERNEL__

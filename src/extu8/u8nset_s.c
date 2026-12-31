@@ -101,20 +101,16 @@ EXPORT errno_t _u8nset_s_chk(char8_t *restrict dest, rsize_t dmax, int value,
    compile-time. GH #48 */
 EXPORT errno_t _u8nset_s_uchk(char8_t *dest, rsize_t dmax, int value,
                               rsize_t n) {
-#ifdef SAFECLIB_STR_NULL_SLACK
-    char8_t *orig_dest = dest;
-#else
-    (void)dmax;
-#endif
-    while (n && *dest) {
+    while (n && dmax && *dest) {
         *dest = (char8_t)value;
         n--;
+        dmax--;
         dest++;
     }
 #ifdef SAFECLIB_STR_NULL_SLACK
     /* null slack to clear any data */
-    if (!*dest)
-        memset(dest, 0, dmax - (dest - orig_dest));
+    if (dmax && !*dest)
+        memset(dest, 0, dmax);
 #endif
 
     return (EOK);

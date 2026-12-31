@@ -39,7 +39,7 @@
 /* The dest/dmax constraints are already checked by _strtolowercase_s_chk or
    proven at compile-time. GH #48 */
 EXPORT errno_t _strtolowercase_s_uchk(char *dest, rsize_t dmax) {
-    while (*dest && dmax) {
+    while (dmax && *dest) {
 
         if ((*dest >= 'A') && (*dest <= 'Z')) {
             *dest = (char)(*dest + (char)32);

@@ -107,20 +107,16 @@ EXPORT errno_t _strnset_s_chk(char *restrict dest, rsize_t dmax, int value,
 /* The constraints are already checked by _strnset_s_chk or proven at
    compile-time. GH #48 */
 EXPORT errno_t _strnset_s_uchk(char *dest, rsize_t dmax, int value, rsize_t n) {
-#ifdef SAFECLIB_STR_NULL_SLACK
-    char *orig_dest = dest;
-#else
-    (void)dmax;
-#endif
-    while (n && *dest) {
+    while (n && dmax && *dest) {
         *dest = (char)value;
         n--;
+        dmax--;
         dest++;
     }
 #ifdef SAFECLIB_STR_NULL_SLACK
     /* null slack to clear any data */
-    if (!*dest)
-        memset(dest, 0, dmax - (dest - orig_dest));
+    if (dmax && !*dest)
+        memset(dest, 0, dmax);
 #endif
 
     return (EOK);

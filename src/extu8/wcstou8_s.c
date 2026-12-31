@@ -129,7 +129,7 @@ EXPORT errno_t _wcstou8_s_chk(size_t *restrict retvalp, char8_t *restrict dest,
     orig_dest = dest;
     orig_dmax = dmax;
 
-    while (*src && written < (size_t)len) {
+    while (written < (size_t)len && *src) {
         uint32_t cp = _dec_w16((wchar_t *)src);
         char8_t buf[4];
         int blen;

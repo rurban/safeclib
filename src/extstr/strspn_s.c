@@ -136,7 +136,7 @@ EXPORT errno_t _strspn_s_uchk(const char *dest, rsize_t dmax, const char *src,
     bool match_found;
 
     *countp = 0;
-    while (*dest && dmax) {
+    while (dmax && *dest) {
         /*
          * Scan the entire src string for each dest character, counting
          * inclusions.
@@ -144,7 +144,7 @@ EXPORT errno_t _strspn_s_uchk(const char *dest, rsize_t dmax, const char *src,
         match_found = false;
         smax = slen;
         scan2 = src;
-        while (*scan2 && smax) {
+        while (smax && *scan2) {
 
             if (*dest == *scan2) {
                 match_found = true;

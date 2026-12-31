@@ -62,10 +62,13 @@ static errno_t u8fc_next(u8fc_iter_t *iter, uint32_t *codepoint) {
 /* Normalize src to NFC into a scratch buffer (stack if it fits, else
    heap), sized generously so normalization always has room. */
 static errno_t u8fccmp_normalize(const char8_t *src, rsize_t inlen,
-                                 char8_t *stackbuf, rsize_t stackcap,
-                                 char8_t **outp) {
+                                 bool needs_nul, char8_t *stackbuf,
+                                 rsize_t stackcap, char8_t **outp) {
     rsize_t cap = (inlen + 1) * 4;
     char8_t *buf;
+    char8_t copy_stack[256];
+    char8_t *copy_heap = NULL;
+    const char8_t *in = src;
     rsize_t outlen;
     errno_t rc;
 
@@ -79,7 +82,26 @@ static errno_t u8fccmp_normalize(const char8_t *src, rsize_t inlen,
             return ENOMEM;
     }
 
-    rc = u8norm_s(buf, cap, src, WCSNORM_NFC, &outlen);
+    if (needs_nul) {
+        char8_t *tmp;
+        if (inlen < sizeof(copy_stack)) {
+            tmp = copy_stack;
+        } else {
+            copy_heap = (char8_t *)malloc(inlen + 1);
+            if (!copy_heap) {
+                if (buf != stackbuf)
+                    free(buf);
+                return ENOMEM;
+            }
+            tmp = copy_heap;
+        }
+        memcpy(tmp, src, inlen);
+        tmp[inlen] = '\0';
+        in = tmp;
+    }
+
+    rc = u8norm_s(buf, cap, in, WCSNORM_NFC, &outlen);
+    free(copy_heap);
     if (rc != EOK) {
         if (buf != stackbuf)
             free(buf);
@@ -157,17 +179,17 @@ EXPORT errno_t _u8fccmp_s_chk(const char8_t *dest, rsize_t dmax,
 
     destlen = 0;
     p = dest;
-    while (*p && destlen < dmax) {
+    while (destlen < dmax && *p) {
         p++;
         destlen++;
     }
 
-    rc = u8fccmp_normalize(dest, destlen, deststack, sizeof(deststack),
-                           &normdest);
+    rc = u8fccmp_normalize(dest, destlen, destlen == dmax, deststack,
+                           sizeof(deststack), &normdest);
     if (rc != EOK)
         return RCNEGATE(rc);
 
-    rc = u8fccmp_normalize(src, strlen((const char *)src), srcstack,
+    rc = u8fccmp_normalize(src, strlen((const char *)src), false, srcstack,
                            sizeof(srcstack), &normsrc);
     if (rc != EOK) {
         if (normdest != deststack)

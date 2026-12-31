@@ -197,6 +197,13 @@ int test_strcmp_s(void) {
         hp[hsz - 1] = '\0';
         rc = strcmp_s(hp, RSIZE_MAX_STR + 1, "a", &r);
         ERR(ESLEMAX)
+        memset(hp, 'a', hsz);
+        rc = strcmp_s(hp, hsz, "aaaaaaaaaaaaaaaaZ", &r);
+        ERR(EOK)
+        if (r != 0) {
+            debug_printf("%s %u  Error r=%d\n", __FUNCTION__, __LINE__, r);
+            errs++;
+        }
         free(hp);
     }
 

@@ -137,12 +137,12 @@ EXPORT errno_t _strcasestr_s_uchk(char *dest, rsize_t dmax, const char *src,
         return (EOK);
     }
 
-    while (*dest && dmax) {
+    while (dmax && *dest) {
         i = 0;
         len = slen;
         dlen = dmax;
 
-        while (dest[i] && dlen) {
+        while (dlen && dest[i]) {
 
             /* not a match, not a substring */
             if (toupper((unsigned char)dest[i]) !=
@@ -155,7 +155,7 @@ EXPORT errno_t _strcasestr_s_uchk(char *dest, rsize_t dmax, const char *src,
             len--;
             dlen--;
 
-            if (src[i] == '\0' || !len) {
+            if (!len || src[i] == '\0') {
                 *substring = dest;
                 return (EOK);
             }

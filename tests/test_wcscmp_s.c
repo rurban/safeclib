@@ -202,6 +202,11 @@ int test_wcscmp_s(void) {
         rc = wcscmp_s(hd, RSIZE_MAX_STR + 1, str2, LEN, &ind);
         ERR(ESLEMAX)
         INDZERO()
+        wmemset(hd, L'a', LEN);
+        wmemset(str2, L'a', LEN);
+        rc = wcscmp_s(hd, LEN, str2, LEN, &ind);
+        ERR(EOK)
+        INDZERO()
         free(hd);
     }
 

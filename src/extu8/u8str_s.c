@@ -120,8 +120,10 @@ EXPORT errno_t _u8str_s_chk(char8_t *restrict dest, rsize_t dmax,
         }
     }
     if (unlikely(slen > dmax)) { /* now check the actual lengths */
-        len = strlen((const char *)src);
-        dlen = strlen((const char *)dest);
+        for (len = 0; len < slen && src[len]; len++)
+            ;
+        for (dlen = 0; dlen < dmax && dest[dlen]; dlen++)
+            ;
         if (len > dmax || len > dlen)
             return RCNEGATE(ESNOTFND);
     }
@@ -141,12 +143,12 @@ EXPORT errno_t _u8str_s_chk(char8_t *restrict dest, rsize_t dmax,
         return RCNEGATE(ESZEROL);
     }
 
-    while (*dest && dmax) {
+    while (dmax && *dest) {
         i = 0;
         len = slen;
         dlen = dmax;
 
-        while (src[i] && dlen) {
+        while (dlen && src[i]) {
 
             /* not a match, not a substring */
             if (dest[i] != src[i]) {
@@ -158,7 +160,7 @@ EXPORT errno_t _u8str_s_chk(char8_t *restrict dest, rsize_t dmax,
             len--;
             dlen--;
 
-            if (src[i] == '\0' || !len) {
+            if (!len || src[i] == '\0') {
                 *substringp = dest;
                 return RCNEGATE(EOK);
             }

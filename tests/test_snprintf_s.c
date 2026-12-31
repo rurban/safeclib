@@ -300,6 +300,43 @@ int test_snprintf_s(void) {
 
     /*--------------------------------------------------*/
 
+    /* precision-bounded %s on non-NUL-terminated heap buffer */
+    {
+        static volatile size_t hsz = 4;
+        char *hp = (char *)malloc(hsz);
+
+        if (!hp) {
+            return errs + 1;
+        }
+        memcpy(hp, "abcd", 4);
+        rc = snprintf_s(str2, 10, "%.4s", hp);
+        NOERRNULL()
+        EXPSTR(str2, "abcd")
+        rc = snprintf_s(str2, 10, "%.0s", hp);
+        ERR(0)
+        EXPSTR(str2, "")
+        free(hp);
+    }
+
+#ifndef SAFECLIB_DISABLE_WCHAR
+    /* precision 0 on %ls must not read non-NUL-terminated wide buffer */
+    {
+        static volatile size_t wsz = 4;
+        wchar_t *wp = (wchar_t *)malloc(wsz * sizeof(wchar_t));
+
+        if (!wp) {
+            return errs + 1;
+        }
+        wmemcpy(wp, L"abcd", 4);
+        rc = snprintf_s(str2, 10, "%.0ls", wp);
+        ERR(0)
+        EXPSTR(str2, "")
+        free(wp);
+    }
+#endif
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }
 

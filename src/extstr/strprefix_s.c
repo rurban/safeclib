@@ -100,7 +100,7 @@ EXPORT errno_t _strprefix_s_uchk(const char *dest, rsize_t dmax,
     }
 
     /* TODO: if src and dmax are at least a word long, compare wordwise */
-    while (*src && dmax) {
+    while (dmax && *src) {
 
         if (*dest != *src) {
             return (ESNOTFND);

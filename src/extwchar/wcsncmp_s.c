@@ -119,7 +119,7 @@ EXPORT errno_t _wcsncmp_s_chk(const wchar_t *restrict dest, rsize_t dmax,
         }
     }
 
-    while (*dest && *src && dmax && smax && count) {
+    while (dmax && smax && count && *dest && *src) {
 
         if (*dest != *src) {
             break;
@@ -132,6 +132,10 @@ EXPORT errno_t _wcsncmp_s_chk(const wchar_t *restrict dest, rsize_t dmax,
         count--;
     }
 
-    *resultp = *dest - *src;
+    if (dmax && smax && count) {
+        *resultp = *dest - *src;
+    } else {
+        *resultp = 0;
+    }
     return RCNEGATE(EOK);
 }

@@ -259,6 +259,18 @@ int test_strstr_s(void) {
         hs[hsz - 1] = '\0';
         rc = strstr_s(hp, 16, hs, RSIZE_MAX_STR + 1, &r);
         ERR(ESLEMAX)
+        memset(hp, 'a', hsz);
+        hp[hsz - 2] = 'b';
+        hp[hsz - 1] = 'c';
+        hs[0] = 'b';
+        hs[1] = 'c';
+        rc = strstr_s(hp, hsz, hs, 2, &r);
+        ERR(EOK)
+        if (r != hp + hsz - 2) {
+            debug_printf("%s %u  Error r=%p\n", __FUNCTION__, __LINE__,
+                         (void *)r);
+            errs++;
+        }
         free(hp);
         free(hs);
     }

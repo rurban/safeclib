@@ -129,7 +129,7 @@ EXPORT errno_t _u8rtowcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
     orig_dest = dest;
     orig_dmax = dmax;
 
-    while (*src && written < (size_t)len) {
+    while (written < (size_t)len && *src) {
         const int slen = u8_seqlen(src, RSIZE_MAX_STR);
         char8_t *peek;
         uint32_t cp;

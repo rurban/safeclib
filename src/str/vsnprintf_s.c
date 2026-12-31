@@ -237,7 +237,7 @@ static inline int portable_isinf(double x) {
 // 'maxsize'
 static inline unsigned int safec_strnlen_s(const char *str, size_t maxsize) {
     const char *s;
-    for (s = str; *s && maxsize--; ++s)
+    for (s = str; maxsize && *s; ++s, --maxsize)
         ;
     return (unsigned int)(s - str);
 }
@@ -1243,7 +1243,10 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                     invoke_safe_str_constraint_handler(msg, buffer, ESNULLP);
                     return -(ESNULLP);
                 }
-                l = wcsnlen_s(lp, precision ? precision : RSIZE_MAX_WSTR);
+                l = (flags & FLAGS_PRECISION)
+                        ? (precision ? (unsigned int)wcsnlen_s(lp, precision)
+                                     : 0)
+                        : (unsigned int)wcsnlen_s(lp, RSIZE_MAX_WSTR);
                 p = (char *)malloc(l + 1);
                 if (!p) {
                     invoke_safe_str_constraint_handler(
@@ -1251,15 +1254,20 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                         RCNEGATE(ENOMEM));
                     return -(ENOMEM);
                 }
-                err = wcstombs_s(&len, p, l + 1, lp, l);
-                if (err != EOK) {
-                    char msg[80];
-                    snprintf(msg, sizeof msg,
-                             "%s: wcstombs_s for %%ls arg failed", funcname);
-                    invoke_safe_str_constraint_handler(msg, buffer,
-                                                       RCNEGATE(err));
-                    free(p);
-                    return -err;
+                if (l == 0) {
+                    p[0] = '\0';
+                } else {
+                    err = wcstombs_s(&len, p, l + 1, lp, l);
+                    if (err != EOK) {
+                        char msg[80];
+                        snprintf(msg, sizeof msg,
+                                 "%s: wcstombs_s for %%ls arg failed",
+                                 funcname);
+                        invoke_safe_str_constraint_handler(msg, buffer,
+                                                           RCNEGATE(err));
+                        free(p);
+                        return -err;
+                    }
                 }
 #else
                 {
@@ -1279,7 +1287,8 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                     invoke_safe_str_constraint_handler(msg, buffer, ESNULLP);
                     return -(ESNULLP);
                 }
-                l = safec_strnlen_s(p, precision ? precision : (size_t)-1);
+                l = safec_strnlen_s(p, (flags & FLAGS_PRECISION) ? precision
+                                                                 : (size_t)-1);
             }
             if (l + idx > bufsize) {
                 char msg[80];
@@ -1305,7 +1314,10 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             }
             op = p;
             // string output
-            while ((*p != 0) && (!(flags & FLAGS_PRECISION) || precision--)) {
+            while ((!(flags & FLAGS_PRECISION) || precision > 0) && (*p != 0)) {
+                if (flags & FLAGS_PRECISION) {
+                    precision--;
+                }
                 rc = out(*(p++), buffer, idx++, bufsize);
                 if (unlikely(rc < 0)) { // eg.  EBADF write to closed file
                     if (flags & FLAGS_LONG)

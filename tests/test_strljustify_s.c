@@ -135,7 +135,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   B ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -149,7 +149,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   B ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -162,7 +162,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   C ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -175,7 +175,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   NowISTHETimE       ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -188,7 +188,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, " qq21ego ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -196,7 +196,7 @@ int test_strljustify_s(void) {
 
     strzero_s(str, LEN);
     strcpy(str, "   1234   ");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strljustify_s(str, len);
     ERR(EOK)
@@ -215,6 +215,24 @@ int test_strljustify_s(void) {
         rc = strljustify_s(hp, RSIZE_MAX_STR + 1);
         ERR(ESLEMAX)
         free(hp);
+    }
+
+    /* unterminated heap buffer of exact size dmax must not read dest[dmax] */
+    {
+        static volatile size_t usz = 8;
+        char *up = (char *)malloc(usz);
+
+        if (!up) {
+            return errs + 1;
+        }
+        memset(up, 'a', usz);
+        rc = strljustify_s(up, usz);
+        ERR(ESUNTERM)
+        if (up[0] != '\0') {
+            debug_printf("%s %u   Error not cleared\n", __FUNCTION__, __LINE__);
+            errs++;
+        }
+        free(up);
     }
 
     /*--------------------------------------------------*/

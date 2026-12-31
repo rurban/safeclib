@@ -133,7 +133,18 @@ int main(void) {
         hp[hsz - 1] = '\0';
         rc = strzero_s(hp, RSIZE_MAX_STR + 1);
         ERR(ESLEMAX)
+        memset(hp, 'x', hsz);
+        rc = strzero_s(hp, hsz);
+        ERR(EOK)
+        CHECK_SLACK(hp, hsz);
         free(hp);
+    }
+    {
+        char exact[8];
+        memset(exact, 'x', sizeof(exact));
+        rc = strzero_s(exact, sizeof(exact));
+        ERR(EOK)
+        CHECK_SLACK(exact, sizeof(exact));
     }
 
     /*--------------------------------------------------*/

@@ -216,6 +216,15 @@ int test_strspn_s(void) {
         hs[hsz - 1] = '\0';
         rc = strspn_s(hp, 16, hs, RSIZE_MAX_STR + 1, &r);
         ERR(ESLEMAX)
+        memset(hp, 'a', hsz);
+        memset(hs, 'a', hsz);
+        rc = strspn_s(hp, hsz, hs, hsz, &r);
+        ERR(EOK)
+        if (r != hsz) {
+            debug_printf("%s %u  Error r=%zu\n", __FUNCTION__, __LINE__,
+                         (size_t)r);
+            errs++;
+        }
         free(hp);
         free(hs);
     }

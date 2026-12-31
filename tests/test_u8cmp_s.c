@@ -198,6 +198,16 @@ int test_u8cmp_s(void) {
                              __LINE__, result);
                 errs++;
             }
+            memset(ubuf, 'a', usize);
+            memset(str2, 'a', usize);
+            str2[usize] = '\0';
+            rc = u8cmp_s(ubuf, usize, str2, &result);
+            ERR(EOK)
+            if (result != 0) {
+                debug_printf("%s %u  unterm result=%d, expected 0\n",
+                             __FUNCTION__, __LINE__, result);
+                errs++;
+            }
             free(ubuf);
         }
     }

@@ -161,7 +161,7 @@ EXPORT errno_t _wcsfc_s_chk(wchar_t *restrict dest, rsize_t dmax,
     orig_dest = dest;
     orig_dmax = dmax;
 
-    while (*src && dmax > 0) {
+    while (dmax > 0 && *src) {
         wchar_t tmp[4];
         uint32_t cp = _dec_w16((wchar_t *)src);
         int c = iswfc(cp);

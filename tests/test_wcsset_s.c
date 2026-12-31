@@ -161,7 +161,30 @@ int main(void) {
         rc = wcsset_s(hd, LEN, L'x');
         ERR(EOK)
         WEXPSTR(hd, L"xxx")
+        wmemset(hd, L'a', LEN);
+        rc = wcsset_s(hd, LEN, L'z');
+        ERR(EOK)
+        for (j = 0; j < LEN; j++) {
+            if (hd[j] != L'z') {
+                debug_printf("%s %u   Error rc=%u \n", __FUNCTION__, __LINE__,
+                             rc);
+                errs++;
+            }
+        }
         free(hd);
+    }
+    {
+        wchar_t exact[8];
+        wmemset(exact, L'a', 8);
+        rc = wcsset_s(exact, 8, L'z');
+        ERR(EOK)
+        for (j = 0; j < 8; j++) {
+            if (exact[j] != L'z') {
+                debug_printf("%s %u   Error rc=%u \n", __FUNCTION__, __LINE__,
+                             rc);
+                errs++;
+            }
+        }
     }
 
     return (errs);

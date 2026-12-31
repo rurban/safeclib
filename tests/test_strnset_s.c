@@ -162,7 +162,30 @@ int main(void) {
         hp[hsz - 1] = '\0';
         rc = strnset_s(hp, RSIZE_MAX_STR + 1, 'a', 1);
         ERR(ESLEMAX)
+        memset(hp, 'x', hsz);
+        rc = strnset_s(hp, hsz, 'z', hsz);
+        ERR(EOK)
+        for (j = 0; j < hsz; j++) {
+            if (hp[j] != 'z') {
+                debug_printf("%s %u   Error rc=%u \n", __FUNCTION__, __LINE__,
+                             rc);
+                errs++;
+            }
+        }
         free(hp);
+    }
+    {
+        char exact[8];
+        memset(exact, 'x', sizeof(exact));
+        rc = strnset_s(exact, sizeof(exact), 'z', sizeof(exact));
+        ERR(EOK)
+        for (j = 0; j < sizeof(exact); j++) {
+            if (exact[j] != 'z') {
+                debug_printf("%s %u   Error rc=%u \n", __FUNCTION__, __LINE__,
+                             rc);
+                errs++;
+            }
+        }
     }
 
     /*--------------------------------------------------*/

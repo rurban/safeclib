@@ -1,6 +1,29 @@
 
         ChangeLog file for safeclib
 
+Changes in 3.17
+	- Security fixes for out-of-bounds reads and writes, reported by
+	  Inanna Malick:
+	  strremovews_s with a whitespace-only string wrote NULs before dest.
+	  wcstok_s and u8tok_s with an unterminated dest read and wrote
+	  dest[dmax], as fixed before in strtok_s. They now behave like
+	  strtok_s: when *dmaxp is exhausted with dmax smaller than the size
+	  of dest (or an unknown size), the token is returned, ESUNTERM only
+	  when dmax is the size of dest.
+	  vsnprintf_s and the snprintf_s family read past a non-terminated
+	  string with a "%.Ns" precision, and treated "%.0s" and "%.0ls" as
+	  unbounded.
+	  Many extstr, extu8 and extwchar functions read dest[dmax] or
+	  src[slen] before checking the remaining length, and the
+	  *zero_s, *set_s and *nset_s functions with SAFECLIB_STR_NULL_SLACK
+	  read dest[dmax] with an unterminated dest. u8cmp_s and u8fccmp_s
+	  normalized an unterminated dest beyond dmax.
+	  strljustify_s, strremovews_s and strispassword_s now require dest to
+	  be terminated within dmax, i.e. dmax must include the final NUL.
+	  strpbrk_s and u8pbrk_s with a slen shorter than src now continue the
+	  search with the first slen chars of src, and do not return ESNOTFND
+	  early.
+
 Changes in 3.16
 	- Add Windows support to cmake with Visual Studio (cl.exe, or clang-cl)
 	  and the UCRT, without the GNU extensions: C11 via /std:c11, no -W*

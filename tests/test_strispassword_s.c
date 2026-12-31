@@ -61,34 +61,34 @@ int main(void) {
     /*--------------------------------------------------*/
 
     strcpy(str, "Test4You*");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(true)
     /*--------------------------------------------------*/
 
     strcpy(str, "Test4You*Test4You*Test4You*");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(true)
     /*--------------------------------------------------*/
 
     strcpy(str, "Eest!22/");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(false)
     /*--------------------------------------------------*/
 
     strcpy(str, "pa$$W0rD");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(true)
 
     strcpy(str, "<a]$b}0X_D");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(true)
@@ -96,13 +96,13 @@ int main(void) {
     /*--------------------------------------------------*/
 
     strcpy(str, "pa$$W0rD f");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(false)
 
     strcpy(str, "Test");
-    len = strlen(str);
+    len = strlen(str) + 1;
 
     rc = strispassword_s(str, len);
     ERR(false)
@@ -114,6 +114,20 @@ int main(void) {
     rc = strispassword_s(str, len);
     ERR(false)
     /*--------------------------------------------------*/
+
+    /* unterminated heap buffer of exact size dmax must not read dest[dmax] */
+    {
+        static volatile size_t usz = 16;
+        char *up = (char *)malloc(usz);
+
+        if (!up) {
+            return errs + 1;
+        }
+        memset(up, 'A', usz);
+        rc = strispassword_s(up, usz);
+        ERR(false)
+        free(up);
+    }
 
     return (errs);
 }

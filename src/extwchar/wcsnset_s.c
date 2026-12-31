@@ -112,20 +112,16 @@ EXPORT errno_t _wcsnset_s_chk(wchar_t *restrict dest, rsize_t dmax,
    compile-time. GH #48 */
 EXPORT errno_t _wcsnset_s_uchk(wchar_t *dest, rsize_t dmax, wchar_t value,
                                rsize_t n) {
-#ifdef SAFECLIB_STR_NULL_SLACK
-    wchar_t *orig_dest = dest;
-#else
-    (void)dmax;
-#endif
-    while (n && *dest) {
+    while (n && dmax && *dest) {
         *dest = value;
         n--;
+        dmax--;
         dest++;
     }
 #ifdef SAFECLIB_STR_NULL_SLACK
     /* null slack to clear any data */
-    if (!*dest)
-        memset(dest, 0, (dmax - (dest - orig_dest)) * sizeof(wchar_t));
+    if (dmax && !*dest)
+        memset(dest, 0, dmax * sizeof(wchar_t));
 #endif
 
     return (EOK);

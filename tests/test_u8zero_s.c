@@ -71,7 +71,18 @@ int test_u8zero_s(void) {
             return errs + 1;
         rc = u8zero_s(hp, RSIZE_MAX_STR + 1);
         ERR(ESLEMAX)
+        memset(hp, 'x', hsz);
+        rc = u8zero_s(hp, hsz);
+        ERR(EOK)
+        CHECK_SLACK(hp, hsz);
         free(hp);
+    }
+    {
+        char8_t exact[8];
+        memset(exact, 'x', sizeof(exact));
+        rc = u8zero_s(exact, sizeof(exact));
+        ERR(EOK)
+        CHECK_SLACK(exact, sizeof(exact));
     }
 
     return (errs);

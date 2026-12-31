@@ -77,7 +77,30 @@ int test_u8nset_s(void) {
             return errs + 1;
         rc = u8nset_s(hp, RSIZE_MAX_STR + 1, 'x', 3);
         ERR(ESLEMAX)
+        memset(hp, 'a', hsz);
+        rc = u8nset_s(hp, hsz, 'z', hsz);
+        ERR(EOK)
+        for (size_t j = 0; j < hsz; j++) {
+            if (hp[j] != 'z') {
+                debug_printf("%s %u   Error rc=%u \n", __FUNCTION__, __LINE__,
+                             rc);
+                errs++;
+            }
+        }
         free(hp);
+    }
+    {
+        char8_t exact[8];
+        memset(exact, 'a', sizeof(exact));
+        rc = u8nset_s(exact, sizeof(exact), 'z', sizeof(exact));
+        ERR(EOK)
+        for (size_t j = 0; j < sizeof(exact); j++) {
+            if (exact[j] != 'z') {
+                debug_printf("%s %u   Error rc=%u \n", __FUNCTION__, __LINE__,
+                             rc);
+                errs++;
+            }
+        }
     }
 
     return (errs);

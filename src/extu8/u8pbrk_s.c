@@ -113,19 +113,16 @@ EXPORT errno_t _u8pbrk_s_chk(char8_t *dest, rsize_t dmax, char8_t *src,
     /*
      * look for a matching byte in the set src
      */
-    while (*dest && dmax) {
+    while (dmax && *dest) {
 
         ps = src;
         len = slen;
-        while (*ps) {
+        while (len && *ps) {
 
             /* check for a match with the set */
             if (*dest == *ps) {
                 *firstp = dest;
                 return RCNEGATE(EOK);
-            }
-            if (unlikely(!len)) {
-                return RCNEGATE(ESNOTFND);
             }
             ps++;
             len--;

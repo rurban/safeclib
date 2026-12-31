@@ -41,10 +41,14 @@
    success outp/outlenp describe the normalized, NUL-terminated
    result and the caller must free() it if it is not stackbuf. */
 static errno_t u8cmp_normalize(const char8_t *src, rsize_t inlen,
-                               char8_t *stackbuf, rsize_t stackcap,
-                               char8_t **outp, rsize_t *outlenp) {
+                               bool needs_nul, char8_t *stackbuf,
+                               rsize_t stackcap, char8_t **outp,
+                               rsize_t *outlenp) {
     rsize_t cap = (inlen + 1) * 4;
     char8_t *buf;
+    char8_t copy_stack[256];
+    char8_t *copy_heap = NULL;
+    const char8_t *in = src;
     errno_t rc;
 
     if (cap < 16)
@@ -57,7 +61,26 @@ static errno_t u8cmp_normalize(const char8_t *src, rsize_t inlen,
             return ENOMEM;
     }
 
-    rc = u8norm_s(buf, cap, src, WCSNORM_NFC, outlenp);
+    if (needs_nul) {
+        char8_t *tmp;
+        if (inlen < sizeof(copy_stack)) {
+            tmp = copy_stack;
+        } else {
+            copy_heap = (char8_t *)malloc(inlen + 1);
+            if (!copy_heap) {
+                if (buf != stackbuf)
+                    free(buf);
+                return ENOMEM;
+            }
+            tmp = copy_heap;
+        }
+        memcpy(tmp, src, inlen);
+        tmp[inlen] = '\0';
+        in = tmp;
+    }
+
+    rc = u8norm_s(buf, cap, in, WCSNORM_NFC, outlenp);
+    free(copy_heap);
     if (rc != EOK) {
         if (buf != stackbuf)
             free(buf);
@@ -138,7 +161,7 @@ EXPORT errno_t _u8cmp_s_chk(const char8_t *dest, rsize_t dmax,
     /* measure dest's actual content within dmax */
     destlen = 0;
     p = dest;
-    while (*p && destlen < dmax) {
+    while (destlen < dmax && *p) {
         p++;
         destlen++;
     }
@@ -158,13 +181,13 @@ EXPORT errno_t _u8cmp_s_chk(const char8_t *dest, rsize_t dmax,
         }
     }
 
-    rc = u8cmp_normalize(dest, destlen, deststack, sizeof(deststack), &normdest,
-                         &normdestlen);
+    rc = u8cmp_normalize(dest, destlen, destlen == dmax, deststack,
+                         sizeof(deststack), &normdest, &normdestlen);
     if (rc != EOK)
         return RCNEGATE(rc);
 
-    rc = u8cmp_normalize(src, srclen, srcstack, sizeof(srcstack), &normsrc,
-                         &normsrclen);
+    rc = u8cmp_normalize(src, srclen, false, srcstack, sizeof(srcstack),
+                         &normsrc, &normsrclen);
     if (rc != EOK) {
         if (normdest != deststack)
             free(normdest);

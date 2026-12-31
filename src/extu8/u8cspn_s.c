@@ -113,7 +113,7 @@ EXPORT errno_t _u8cspn_s_chk(const char8_t *dest, rsize_t dmax,
         return (RCNEGATE(EOVERFLOW));
     }
 
-    while (*dest && dmax) {
+    while (dmax && *dest) {
 
         /*
          * Scanning for exclusions, so if there is a match,
@@ -121,7 +121,7 @@ EXPORT errno_t _u8cspn_s_chk(const char8_t *dest, rsize_t dmax,
          */
         smax = slen;
         scan2 = src;
-        while (*scan2 && smax) {
+        while (smax && *scan2) {
 
             if (*dest == *scan2) {
                 return RCNEGATE(EOK);
