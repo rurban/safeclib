@@ -60,8 +60,18 @@ size_t safec_string_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len);
 
 /* sf->read callback for a real stdio stream (fscanf_s/vfscanf_s/
  * scanf_s/vscanf_s); sf->f is the stream, sf->buf/buf_size the
- * caller-owned scratch buffer to refill through fread(). */
+ * caller-owned scratch buffer to refill through fread(). The caller
+ * reserves SAFEC_UNGET bytes before sf->buf, where the last consumed
+ * bytes are kept for shunget() across refills (the float scanner
+ * pushes back up to 5 chars), and uses a buf_size of 1, so that
+ * safec_stream_unread() can push the few bytes read ahead back into
+ * the stream. */
+#define SAFEC_UNGET 8
 size_t safec_stream_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len);
+/* Pushes the bytes read from the stream but not consumed back into it,
+ * so that the next read continues right after the scanned input, as
+ * with fscanf(). */
+void safec_stream_unread(_SAFEC_FILE *sf);
 
 /* chk_destsize: when nonzero, %c/%s/%[ (with a non-suppressed, non-%m
  * destination) consume an extra rsize_t destination-size argument

@@ -2,6 +2,67 @@
         ChangeLog file for safeclib
 
 Changes in 3.17
+	- Add make fuzz: a libFuzzer harness for every tested function in
+	  tests/fuzz, built with clang, ASan and UBSan against the library
+	  built the same way, checking the results against the libc or a
+	  model and that nothing outside of dmax is accessed.
+	  make fuzz-regress replays the inputs in tests/fuzz/regress.
+	- Add make verify: bounded model checker tests in tests/verify, run
+	  natively and with esbmc (or cbmc). make verify-coverage.
+	- Fixes for the bugs found by make fuzz and make verify:
+	  Out-of-bounds reads with a dest or src unterminated within
+	  dmax/slen: strchr_s, u8chr_s (also a match at dest[dmax] was
+	  accepted), strcpyfldin_s (ignored slen), strnatcmp_s, wcsnatcmp_s,
+	  u8natcmp_s, wcsicmp_s, u8coll_s, u8len_s, u8ncpy_s, u8ncat_s,
+	  u8width_s, u8norm_s and its reorder and compose parts with a
+	  truncated UTF-8 sequence, strlcat with a NULL src, wcsncpy_s.
+	  Out-of-bounds writes: gets_s wrote dmax+1 bytes, tmpnam_s with a
+	  dest shorter than L_tmpnam, wcrtomb_s and wctomb_s with a dmax
+	  smaller than MB_CUR_MAX, the %c conversion of the scanf_s family
+	  with a too small buffer, %lc of the printf_s family, wcstou8_s and
+	  wcsrtou8_s up to 3 bytes past len, towfc_s, wcsnorm_s, wcsncpy_s,
+	  u8ncpy_s, snwprintf_s, vsnwprintf_s, mbstowcs_s, mbsrtowcs_s,
+	  asctime_s and ctime_s wrote dest[0] with an invalid dmax.
+	  wcscmp_s, wcsncmp_s, wcscoll_s, wcsicmp_s, wcsnatcmp_s accepted a
+	  dmax up to RSIZE_MAX_STR, not RSIZE_MAX_WSTR. wcsfc_s read out of
+	  bounds with a code point above U+10FFFF, now ESLEMAX.
+	  wmemcpy_s and wmemmove_s: the sizes in bytes wrapped around with a
+	  huge dlen or count, wmemmove_s rejected a valid dlen.
+	  Signed overflows: wcscmp_s and wcsncmp_s results, the width in the
+	  scanf_s family, the negation of INT_MIN and a width of INT_MIN in
+	  the printf_s family, a shift by 64 in qsort_s.
+	- fscanf_s, vfscanf_s, scanf_s, vscanf_s and its u8 variants read
+	  up to 256 bytes ahead and lost them for the next read. They now
+	  push back what was not consumed, as fscanf does.
+	- gets_s discards the rest of a too long line, as in C11, and clears
+	  dest at EOF without any input.
+	- The scanf_s family returns EOF for a %Nc with less than N chars
+	  left, and fails with ESNULLP for a NULL destination, instead of
+	  skipping it. Floats and doubles are rounded once, not twice via a
+	  long double.
+	- The printf_s family rejects %n with any flags, width, precision or
+	  length modifier, not only a literal "%n". A negative * precision
+	  counts as omitted. Zero padding and precision are not limited to 32
+	  digits anymore. "%#.0o" of 0 prints "0", "%#.0f" the decimal
+	  point. A %f precision above 9 prints the digits, not zeros, and
+	  does not read out of bounds. printf_s prints a NUL
+	  char with "%c". %ls with a precision counts bytes, not wide chars,
+	  and does not split a multibyte char. A width or precision above
+	  INT_MAX is ESLEMAX. sprintf_s and u8sprintf_s return ESNOSPC when
+	  the result is exactly dmax long, as vsprintf_s.
+	- u8fccmp_s normalizes to NFD before the case-folding, not NFC, so
+	  that canonically equivalent strings compare equal ignoring case.
+	- u8norm_s returns EILSEQ for illegal UTF-8, not ESLEMAX or a
+	  truncated result. Fixed the Hangul decomposition.
+	- towupper of U+00DF (sharp s) is not changed to U+1E9E anymore.
+	  towfc_s returns -ESNOTFND as documented, not -1.
+	- wcrtomb_s and wctomb_s with a NULL dest return EOK. wcstombs_s and
+	  wcsrtombs_s with an empty result return EOK, not ESNOSPC.
+	- stpcpy_s clears dest with ESUNTERM. strcmp_s does not return
+	  ESUNTERM when the comparison ends at dmax. fopen_s and freopen_s
+	  set the stream to NULL with a NULL filename or mode.
+	- On errors never clear more than dmax of dest, even when the size
+	  of dest is known in the library (inlining, LTO).
 	- Security fixes for out-of-bounds reads and writes, reported by
 	  Inanna Malick:
 	  strremovews_s with a whitespace-only string wrote NULs before dest.

@@ -294,6 +294,16 @@ int test_wcsncpy_s(void) {
         rc = wcsncpy_s(hp, RSIZE_MAX_WSTR + 1, L"xy", 2);
         ERR(ESLEMAX)
         WEXPSTR(hp, L"abc")
+        /* also with slen 0: dest is not touched */
+        rc = wcsncpy_s(hp, RSIZE_MAX_WSTR + 1, L"xy", 0);
+        ERR(ESLEMAX)
+        WEXPSTR(hp, L"abc")
+        /* slen 0 clears the slack */
+        wcscpy(hp, L"abc");
+        rc = wcsncpy_s(hp, 4, L"xy", 0);
+        ERR(EOK)
+        WEXPSTR(hp, L"")
+        WCHECK_SLACK_FILLED(hp, 4);
         free(hp);
     }
 

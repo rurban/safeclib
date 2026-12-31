@@ -77,6 +77,14 @@ int test_u8chr_s(void) {
     rc = u8chr_s(str, 1, 'c', &sub);
     ERR(ESNOTFND)
     SUBNULL()
+    /* str[dmax] is past dmax too */
+    rc = u8chr_s(str, 2, 'c', &sub);
+    ERR(ESNOTFND)
+    SUBNULL()
+    /* and so is a NUL past dmax */
+    rc = u8chr_s(str, 3, 0, &sub);
+    ERR(ESNOTFND)
+    SUBNULL()
 
     /*--------------------------------------------------*/
 

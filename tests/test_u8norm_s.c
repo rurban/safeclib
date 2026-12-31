@@ -79,7 +79,7 @@ static int check_norm_edges(void) {
         memset(buf, 'X', sizeof(buf));
         strcpy((char *)s, "\xF4\x9F\xBF\xBF");
         rc = u8norm_decompose_s(d, 32, s, &ind, false);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
 
         /* overlapping: dest runs into src */
         memset(buf, 'X', sizeof(buf));
@@ -175,6 +175,14 @@ static int check_norm_edges(void) {
 
     /*--------------------------------------------------*/
     /* compose */
+
+    /* hangul syllables decompose to UTF-8 encoded jamos, LV and LVT */
+    rc = u8norm_s(out, 32, (const char8_t *)"\xEA\xB0\x80\xEA\xB0\x81",
+                  WCSNORM_NFD, &ind);
+    ERR(EOK)
+    EXPSTR((char *)out, "\xE1\x84\x80\xE1\x85\xA1"
+                        "\xE1\x84\x80\xE1\x85\xA1\xE1\x86\xA8");
+    INDCMP(!= 15)
 
     /* hangul: L + V, then LV + T */
     rc = u8norm_s(out, 32, (const char8_t *)"\xE1\x84\x80\xE1\x85\xA1",
@@ -313,7 +321,15 @@ static int check_norm_edges(void) {
     ind = 5;
     rc = u8norm_compose_s(out, sizeof(out),
                           (const char8_t *)"a\xF4\x9F\xBF\xBF", &ind, false);
-    ERR(ESLEMAX)
+    ERR(EILSEQ)
+
+    /* a sequence truncated by len is not read past len */
+    rc = u8norm_reorder_s(out, sizeof(out), (const char8_t *)"a\xC3\xA9", 2);
+    ERR(EILSEQ)
+    ind = 2;
+    rc = u8norm_compose_s(out, sizeof(out), (const char8_t *)"a\xC3\xA9", &ind,
+                          false);
+    ERR(EILSEQ)
 
     return errs;
 }
@@ -397,16 +413,16 @@ int test_u8norm_s(void) {
 #define MAX_WC1 "􏿰"              // 10fff0
 
     rc = u8norm_s(str, LEN, (const char8_t *)(OVMAX_WC), WCSNORM_NFD, NULL);
-    ERR(ESLEMAX);
+    ERR(EILSEQ);
     EXPSTR((char *)str, "\0");
 
     rc = u8norm_decompose_s(str, LEN, (const char8_t *)(OVMAX_WC), NULL, false);
-    ERR(ESLEMAX);
+    ERR(EILSEQ);
     EXPSTR((char *)str, "\0");
 
     rc = u8norm_decompose_s(str, LEN, (const char8_t *)(OVMAX_WC), NULL, true);
 #ifdef HAVE_NORM_COMPAT
-    ERR(ESLEMAX);
+    ERR(EILSEQ);
     EXPSTR((char *)str, "\0");
 #else
     if (rc == EOF) {

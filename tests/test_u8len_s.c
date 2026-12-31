@@ -48,6 +48,23 @@ int test_u8len_s(void) {
         errs++;
     }
 
+    /* no NUL in the first RSIZE_MAX_STR bytes */
+    {
+        static volatile size_t lsize = RSIZE_MAX_STR + 16;
+        char8_t *lbuf = (char8_t *)malloc(lsize);
+        if (lbuf) {
+            memset(lbuf, 'a', lsize - 1);
+            lbuf[lsize - 1] = '\0';
+            len = u8len_s(lbuf);
+            if (len != RSIZE_MAX_STR) {
+                debug_printf("%s %u  len=%u, expected %u\n", __FUNCTION__,
+                             __LINE__, (unsigned)len, (unsigned)RSIZE_MAX_STR);
+                errs++;
+            }
+            free(lbuf);
+        }
+    }
+
     /*--------------------------------------------------*/
 
     return (errs);

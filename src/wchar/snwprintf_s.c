@@ -125,7 +125,7 @@ EXPORT int snwprintf_s(wchar_t *restrict dest, rsize_t dmax,
 #endif
 {
     va_list ap;
-    wchar_t *p;
+    const wchar_t *p;
     int ret = -1;
     const size_t destsz = dmax * sizeof(wchar_t);
 #if !(defined(SAFECLIB_HAVE_C99) && !defined(TEST_MSVCRT))
@@ -152,42 +152,29 @@ EXPORT int snwprintf_s(wchar_t *restrict dest, rsize_t dmax,
         }
     }
 
-    if (unlikely(fmt == NULL)) {
-        *dest = L'\0';
-        handle_werror(dest, dmax, "snwprintf_s: fmt is null", ESNULLP);
-        return -(ESNULLP);
-    }
-
     if (unlikely(dmax == 0)) {
-        *dest = L'\0';
         invoke_safe_str_constraint_handler("snwprintf_s: dmax is 0",
                                            (void *)dest, ESZEROL);
         return -(ESZEROL);
     }
 
-#if defined(HAVE_WCSSTR) || !defined(SAFECLIB_DISABLE_EXTENSIONS)
-    if (unlikely((p = wcsstr((wchar_t *)fmt, L"%n")))) {
-        if ((p - fmt == 0) || *(p - 1) != L'%') {
+    if (unlikely(fmt == NULL)) {
+        handle_werror(dest, dmax, "snwprintf_s: fmt is null", ESNULLP);
+        return -(ESNULLP);
+    }
+
+    /* any %n, also with flags, width, precision or length modifiers */
+    for (p = fmt; (p = wcschr(p, L'%')); p++) {
+        p += 1 + wcsspn(p + 1, L"-+ #0123456789.*'$hlLjztqI");
+        if (*p == L'n') {
             *dest = L'\0';
             invoke_safe_str_constraint_handler("snwprintf_s: illegal %n",
                                                (void *)dest, EINVAL);
             return -(EINVAL);
         }
+        if (!*p)
+            break;
     }
-#elif defined(HAVE_WCSCHR)
-    if (unlikely((p = wcschr(fmt, flen, L'n')))) {
-        /* at the beginning or if inside, not %%n */
-        if (((p - fmt >= 1) && *(p - 1) == L'%') &&
-            ((p - fmt == 1) || *(p - 2) != L'%')) {
-            *dest = L'\0';
-            invoke_safe_str_constraint_handler("snwprintf_s: illegal %n",
-                                               (void *)dest, EINVAL);
-            return -(EINVAL);
-        }
-    }
-#else
-#error need wcsstr or wcschr
-#endif
 
     errno = 0;
     /* C11 solves the ESNOSPC problem */

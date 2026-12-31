@@ -60,7 +60,7 @@
  * @retval  EOK        when comparison is complete. See resultp
  * @retval  ESNULLP    when dest/src/resultp is NULL pointer
  * @retval  ESZEROL    when dmax/smax = 0
- * @retval  ESLEMAX    when dmax/smax > RSIZE_MAX_WSTR
+ * @retval  ESLEMAX    when dmax/smax > RSIZE_MAX_WSTR or a cp > 0x10ffff
  * @retval  EOVERFLOW  when dmax/smax > size of dest/src (optionally, when the
  * compiler knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
@@ -81,7 +81,7 @@ EXPORT errno_t _wcsicmp_s_chk(const wchar_t *restrict dest, rsize_t dmax,
 #endif
 {
     errno_t rc;
-    wchar_t *d1, *d2;
+    wchar_t *d1, *d2, *s1, *s2;
     rsize_t l1, l2;
     const size_t destsz = dmax * sizeof(wchar_t);
     const size_t srcsz = smax * sizeof(wchar_t);
@@ -96,7 +96,7 @@ EXPORT errno_t _wcsicmp_s_chk(const wchar_t *restrict dest, rsize_t dmax,
         return RCNEGATE(ESZEROL);
     }
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MAX("wcsicmp_s", RSIZE_MAX_STR)
+        CHK_DMAX_MAX("wcsicmp_s", RSIZE_MAX_WSTR)
         BND_CHK_PTR_BOUNDS(dest, destsz);
     } else {
         CHK_DESTW_OVR("wcsicmp_s", destsz, destbos)
@@ -118,21 +118,27 @@ EXPORT errno_t _wcsicmp_s_chk(const wchar_t *restrict dest, rsize_t dmax,
         }
     }
 
-    /* wcsfc_s needs 5 spare elements per char, and expands up to 4 */
-    d1 = (wchar_t *)malloc((4 * dmax + 5) * sizeof(wchar_t));
+    /* wcsfc_s needs 5 spare elements per char, and expands up to 4. It
+       reads src until its NUL, but dest may be unterminated within dmax:
+       fold a terminated copy, placed after the result. */
+    d1 = (wchar_t *)malloc((5 * dmax + 6) * sizeof(wchar_t));
     if (!d1) {
         invoke_safe_str_constraint_handler("wcsicmp_s"
                                            ": Cannot allocate memory",
                                            (void *)src, ENOMEM);
         return RCNEGATE(ENOMEM);
     }
-    rc = wcsfc_s(d1, 4 * dmax + 5, (wchar_t *restrict)dest, &l1);
+    s1 = d1 + 4 * dmax + 5;
+    for (l1 = 0; l1 < dmax && dest[l1]; l1++)
+        s1[l1] = dest[l1];
+    s1[l1] = L'\0';
+    rc = wcsfc_s(d1, 4 * dmax + 5, s1, &l1);
     if (rc != EOK) {
         free(d1);
         return rc;
     }
 
-    d2 = (wchar_t *)malloc((4 * smax + 5) * sizeof(wchar_t));
+    d2 = (wchar_t *)malloc((5 * smax + 6) * sizeof(wchar_t));
     if (!d2) {
         free(d1);
         invoke_safe_str_constraint_handler("wcsicmp_s"
@@ -140,7 +146,11 @@ EXPORT errno_t _wcsicmp_s_chk(const wchar_t *restrict dest, rsize_t dmax,
                                            (void *)src, ENOMEM);
         return RCNEGATE(ENOMEM);
     }
-    rc = wcsfc_s(d2, 4 * smax + 5, (wchar_t *restrict)src, &l2);
+    s2 = d2 + 4 * smax + 5;
+    for (l2 = 0; l2 < smax && src[l2]; l2++)
+        s2[l2] = src[l2];
+    s2[l2] = L'\0';
+    rc = wcsfc_s(d2, 4 * smax + 5, s2, &l2);
     if (rc != EOK) {
         free(d1);
         free(d2);

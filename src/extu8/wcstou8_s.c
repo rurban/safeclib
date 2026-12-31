@@ -150,6 +150,8 @@ EXPORT errno_t _wcstou8_s_chk(size_t *restrict retvalp, char8_t *restrict dest,
                          "wcstou8_s: illegal wide character", EILSEQ);
             return RCNEGATE(EILSEQ);
         }
+        if ((size_t)blen > (size_t)len - written) /* at most len bytes */
+            break;
         if (unlikely((rsize_t)blen >= dmax)) { /* keep room for final NUL */
             handle_error((char *)orig_dest, orig_dmax,
                          "wcstou8_s: not enough space for src", ESNOSPC);

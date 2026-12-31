@@ -67,6 +67,8 @@
  * @retval  EOVERFLOW    when dmax > size of dest (optionally, when the
  *                       compiler knows the object_size statically)
  * @retval  ESLEWRNG     when dmax != sizeof(dest) and --enable-error-dmax
+ * @retval  ENOMEM       when the copy of a dest unterminated within dmax
+ *                       could not be allocated
  *
  * @see
  *    u8cmp_s(), u8natcmp_s()
@@ -92,8 +94,7 @@ EXPORT errno_t _u8coll_s_chk(const char8_t *restrict dest, rsize_t dmax,
     } else {
         CHK_DEST_OVR("u8coll_s", destbos)
     }
-
-    return _u8coll_s_uchk(dest, src, resultp);
+    return _u8coll_s_uchk(dest, dmax, src, resultp);
 }
 #ifdef __KERNEL__
 EXPORT_SYMBOL(_u8coll_s_chk);
@@ -102,8 +103,28 @@ EXPORT_SYMBOL(_u8coll_s_chk);
 #ifndef FOR_DOXYGEN
 /* The constraints are already checked by _u8coll_s_chk or proven at
    compile-time. GH #48 */
-EXPORT errno_t _u8coll_s_uchk(const char8_t *dest, const char8_t *src,
-                              int *resultp) {
+EXPORT errno_t _u8coll_s_uchk(const char8_t *dest, rsize_t dmax,
+                              const char8_t *src, int *resultp) {
+    rsize_t destlen;
+    for (destlen = 0; destlen < dmax && dest[destlen]; destlen++)
+        ;
+    if (unlikely(destlen == dmax)) {
+        /* dest is not read past dmax: compare a NUL-terminated copy */
+        char8_t stackbuf[256];
+        char8_t *copy =
+            dmax < sizeof(stackbuf) ? stackbuf : (char8_t *)malloc(dmax + 1);
+        if (unlikely(!copy)) {
+            invoke_safe_str_constraint_handler("u8coll_s: out of memory",
+                                               (void *)dest, ENOMEM);
+            return RCNEGATE(ENOMEM);
+        }
+        memcpy(copy, dest, dmax);
+        copy[dmax] = '\0';
+        *resultp = strcoll((const char *)copy, (const char *)src);
+        if (copy != stackbuf)
+            free(copy);
+        return RCNEGATE(EOK);
+    }
     *resultp = strcoll((const char *)dest, (const char *)src);
     return RCNEGATE(EOK);
 }

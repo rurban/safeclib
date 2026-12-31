@@ -127,6 +127,7 @@ EXPORT errno_t _wcrtomb_s_chk(size_t *restrict retvalp, char *restrict dest,
                               const size_t destbos)
 #endif
 {
+    char mb[MB_LEN_MAX];
     size_t len;
     errno_t rc;
 
@@ -150,10 +151,13 @@ EXPORT errno_t _wcrtomb_s_chk(size_t *restrict retvalp, char *restrict dest,
         }
     }
 
-    len = *retvalp = wcrtomb(dest, wc, ps);
+    /* The libc converter writes up to MB_CUR_MAX bytes, maybe more than
+       dmax. Without dest it converts L'\0' into an internal buffer. */
+    len = *retvalp = wcrtomb(dest ? mb : NULL, wc, ps);
 
-    if (likely(len < dmax)) {
+    if (likely(len < dmax || (!dest && len != (size_t)-1))) {
         if (dest) {
+            memcpy(dest, mb, len);
 #ifdef SAFECLIB_STR_NULL_SLACK
             memset(&dest[len], 0, dmax - len);
 #else

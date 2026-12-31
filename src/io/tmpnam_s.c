@@ -100,12 +100,13 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
 {
     static int count = 0;
     char *result = NULL;
-    char *dp = (char *)dest;
+    /* tmpnam() writes up to L_tmpnam chars, dest may be smaller */
+    char buf[L_tmpnam];
 
     CHK_DEST_NULL("tmpnam_s")
     CHK_DMAX_ZERO("tmpnam_s")
 #if 0
-    if (unlikely(dmax < strnlen_s(dp, dmax) + 3)) {
+    if (unlikely(dmax < strnlen_s((char *)dest, dmax) + 3)) {
         invoke_safe_str_constraint_handler("tmpnam_s: dmax underflow < dest+3",
                    (void*)dest, ESLEMIN);
         return ESLEMIN;
@@ -134,7 +135,7 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
     }
 
 #if !defined SAFECLIB_HAVE_C99 && defined HAVE_CXX
-    result = tmpnam(dp);
+    result = tmpnam(buf);
 #else
 #ifdef __clang
 #pragma clang diagnostic push
@@ -144,7 +145,7 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
 #pragma GCC diagnostic warning "-Wdeprecated-declarations"
 #endif
 
-    result = tmpnam(dp);
+    result = tmpnam(buf);
 
 #ifdef __clang
 #pragma clang diagnostic pop
@@ -156,7 +157,7 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
     if (result) {
         size_t len = strlen(result);
 
-        if (unlikely(len > dmax)) {
+        if (unlikely(len >= dmax)) { /* no room for the NUL */
             *(char *)dest = '\0';
             invoke_safe_str_constraint_handler("tmpnam_s: length exceeds size",
                                                (void *)dest, ESNOSPC);
@@ -171,7 +172,7 @@ EXPORT errno_t _tmpnam_s_chk(const char *dest, rsize_t dmax,
         }
         strncpy_s((char *)dest, dmax, result, len);
 #ifdef SAFECLIB_STR_NULL_SLACK
-        memset_s((void *)&dest[len], dmax, 0, dmax - len);
+        memset_s((void *)&dest[len], dmax - len, 0, dmax - len);
 #endif
         return EOK;
     } else {

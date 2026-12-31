@@ -216,6 +216,25 @@ int test_strnatcmp_s(void) {
     ERR(EOK)
     INDCMP(!= -1)
 
+    /* only dmax chars of an unterminated dest are compared, also when they
+       end in spaces or digits */
+    {
+        char d3[3] = {'a', ' ', ' '};
+        char n3[3] = {'a', '1', '2'};
+
+        rc = strnatcmp_s(d3, 3, "a  b", &ind);
+        ERR(EOK)
+        INDZERO()
+
+        rc = strnatcmp_s(n3, 3, "a123", &ind);
+        ERR(EOK)
+        INDZERO()
+
+        rc = strnatcmp_s(n3, 3, "a13", &ind);
+        ERR(EOK)
+        INDCMP(!= -1)
+    }
+
     /*--------------------------------------------------*/
 
     /* dmax > RSIZE_MAX_STR with unknown dest size (hidden from the compiler) */

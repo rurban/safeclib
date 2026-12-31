@@ -73,7 +73,7 @@ any of the arguments corresponding to %s is a null pointer
  */
 
 EXPORT int vwprintf_s(const wchar_t *restrict fmt, va_list ap) {
-    wchar_t *p;
+    const wchar_t *p;
     int ret;
 
     if (unlikely(fmt == NULL)) {
@@ -82,27 +82,17 @@ EXPORT int vwprintf_s(const wchar_t *restrict fmt, va_list ap) {
         return -(ESNULLP);
     }
 
-#if defined(HAVE_WCSSTR) || !defined(SAFECLIB_DISABLE_EXTENSIONS)
-    if (unlikely((p = wcsstr((wchar_t *)fmt, L"%n")))) {
-        if ((p - fmt == 0) || *(p - 1) != L'%') {
+    /* any %n, also with flags, width, precision or length modifiers */
+    for (p = fmt; (p = wcschr(p, L'%')); p++) {
+        p += 1 + wcsspn(p + 1, L"-+ #0123456789.*'$hlLjztqI");
+        if (*p == L'n') {
             invoke_safe_str_constraint_handler("vwprintf_s: illegal %n", NULL,
                                                EINVAL);
             return -(EINVAL);
         }
+        if (!*p)
+            break;
     }
-#elif defined(HAVE_WCSCHR)
-    if (unlikely((p = wcschr(fmt, flen, L'n')))) {
-        /* at the beginning or if inside, not %%n */
-        if (((p - fmt >= 1) && *(p - 1) == L'%') &&
-            ((p - fmt == 1) || *(p - 2) != L'%')) {
-            invoke_safe_str_constraint_handler("vwprintf_s: illegal %n", NULL,
-                                               EINVAL);
-            return -(EINVAL);
-        }
-    }
-#else
-#error need wcsstr or wcschr
-#endif
 
     errno = 0;
     ret = vwprintf(fmt, ap);

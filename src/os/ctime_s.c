@@ -118,7 +118,7 @@ EXPORT errno_t _ctime_s_chk(char *dest, rsize_t dmax, const time_t *timer,
 
     CHK_DEST_NULL("ctime_s")
     if (unlikely(dmax < 26)) {
-        if (dmax)
+        if (dmax && destbos) /* not into a known empty dest */
             *dest = '\0';
         invoke_safe_str_constraint_handler("ctime_s: dmax is too small", dest,
                                            ESLEMIN);

@@ -148,7 +148,9 @@ EXPORT errno_t _wcsrtou8_s_chk(size_t *restrict retvalp, char8_t *restrict dest,
             *srcp = src;
             return RCNEGATE(EILSEQ);
         }
-        if (dest && (rsize_t)blen >= dmax) /* stop before consuming */
+        /* at most len bytes, stop before consuming */
+        if ((size_t)blen > (size_t)len - written ||
+            (dest && (rsize_t)blen >= dmax))
             break;
 
         src += (SIZEOF_WCHAR_T == 2 && cp > 0xffff) ? 2 : 1;

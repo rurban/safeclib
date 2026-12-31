@@ -367,6 +367,10 @@ uint32_t _towcase(uint32_t wc, int lower) {
         if (lower && casemapsl[i].upper > wc)
             break;
     }
+    /* U+00DF has no simple uppercase, only the full "SS". U+1E9E only
+       lowercases to it. */
+    if (!lower && wc == 0xdf)
+        return wc;
     for (i = 0; i < 126; i++) {
         assert(i > 0 ? pairs[i][0] >= pairs[i - 1][0] : 1);
         if (pairs[i][1 - lower] == wc)

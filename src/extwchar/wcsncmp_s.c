@@ -97,7 +97,7 @@ EXPORT errno_t _wcsncmp_s_chk(const wchar_t *restrict dest, rsize_t dmax,
         return RCNEGATE(ESZEROL);
     }
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MAX("wcsncmp_s", RSIZE_MAX_STR)
+        CHK_DMAX_MAX("wcsncmp_s", RSIZE_MAX_WSTR)
         BND_CHK_PTR_BOUNDS(dest, destsz);
     } else {
         CHK_DESTW_OVR("wcsncmp_s", destsz, destbos)
@@ -133,7 +133,11 @@ EXPORT errno_t _wcsncmp_s_chk(const wchar_t *restrict dest, rsize_t dmax,
     }
 
     if (dmax && smax && count) {
-        *resultp = *dest - *src;
+        /* no signed overflow with wide chars beyond Unicode */
+        const long long diff = (long long)*dest - (long long)*src;
+        *resultp = diff > INT_MAX   ? INT_MAX
+                   : diff < INT_MIN ? INT_MIN
+                                    : (int)diff;
     } else {
         *resultp = 0;
     }

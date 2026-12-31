@@ -86,6 +86,13 @@ EXPORT int _u8sprintf_s_chk(char8_t *restrict dest, const rsize_t dmax,
     va_start(va, fmt);
     ret = _vsnprintf_s_chk((char *)dest, dmax, destbos, fmt, va);
     va_end(va);
+
+    /* vsnprintf_s truncates when the NUL does not fit */
+    if (unlikely(ret >= 0 && (rsize_t)ret >= dmax)) {
+        handle_error((char *)dest, dmax, "u8sprintf_s: len exceeds dmax",
+                     ESNOSPC);
+        return -ESNOSPC;
+    }
     return ret;
 }
 

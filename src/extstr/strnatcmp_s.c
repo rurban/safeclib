@@ -68,20 +68,22 @@
  *    strcmp_s()
  */
 
-/* TODO: bounds check */
-static int compare_right(char const *a, char const *b) {
+/* Compares the digit runs at a and b, with at most na and nb readable chars.
+   Returns 0 when one of them reaches its bound, the caller then compares
+   char by char up to the bounds. */
+static int compare_right(char const *a, size_t na, char const *b, size_t nb) {
     int bias = 0;
 
     /* The longest run of digits wins.  That aside, the greatest
        value wins, but we can't know that it will until we've scanned
        both numbers to know that they have the same magnitude, so we
        remember it in BIAS. */
-    for (;; a++, b++) {
-        if (!isdigit((int)*a) && !isdigit((int)*b))
+    for (; na && nb; a++, b++, na--, nb--) {
+        if (!isdigit((unsigned char)*a) && !isdigit((unsigned char)*b))
             return bias;
-        if (!isdigit((int)*a))
+        if (!isdigit((unsigned char)*a))
             return -1;
-        if (!isdigit((int)*b))
+        if (!isdigit((unsigned char)*b))
             return +1;
         if (*a < *b) {
             if (!bias)
@@ -89,23 +91,21 @@ static int compare_right(char const *a, char const *b) {
         } else if (*a > *b) {
             if (!bias)
                 bias = +1;
-        } else if (!*a && !*b)
-            return bias;
+        }
     }
 
     return 0;
 }
 
-/* TODO: bounds check */
-static int compare_left(char const *a, char const *b) {
+static int compare_left(char const *a, size_t na, char const *b, size_t nb) {
     /* Compare two left-aligned numbers: the first to have a
        different value wins. */
-    for (;; a++, b++) {
-        if (!isdigit((int)*a) && !isdigit((int)*b))
+    for (; na && nb; a++, b++, na--, nb--) {
+        if (!isdigit((unsigned char)*a) && !isdigit((unsigned char)*b))
             return 0;
-        if (!isdigit((int)*a))
+        if (!isdigit((unsigned char)*a))
             return -1;
-        if (!isdigit((int)*b))
+        if (!isdigit((unsigned char)*b))
             return +1;
         if (*a < *b)
             return -1;
@@ -159,23 +159,36 @@ EXPORT errno_t _strnatcmp_s_uchk(const char *dest, rsize_t dmax,
         ca = dest[ai];
         cb = src[bi];
 
-        /* skip over leading spaces or zeros */
-        while (isspace((int)ca))
-            ca = dest[++ai];
+        /* skip over leading spaces. Only dmax chars of dest are compared */
+        while (isspace((unsigned char)ca)) {
+            if (++ai >= dmax)
+                return RCNEGATE(EOK);
+            ca = dest[ai];
+        }
 
-        while (isspace((int)cb))
-            cb = src[++bi];
+        while (isspace((unsigned char)cb)) {
+            /* sentinel srcbos -1 = ULONG_MAX */
+            if (unlikely(++bi >= srcbos)) {
+                invoke_safe_str_constraint_handler("strnatcmp_s"
+                                                   ": src unterminated",
+                                                   (void *)src, ESUNTERM);
+                return RCNEGATE(ESUNTERM);
+            }
+            cb = src[bi];
+        }
 
         /* process run of digits */
-        if (isdigit((int)ca) && isdigit((int)cb)) {
+        if (isdigit((unsigned char)ca) && isdigit((unsigned char)cb)) {
             fractional = (ca == '0' || cb == '0');
 
             if (fractional) {
-                if ((*resultp = compare_left(dest + ai, src + bi)) != 0) {
+                if ((*resultp = compare_left(dest + ai, dmax - ai, src + bi,
+                                             srcbos - bi)) != 0) {
                     return RCNEGATE(EOK);
                 }
             } else {
-                if ((*resultp = compare_right(dest + ai, src + bi)) != 0)
+                if ((*resultp = compare_right(dest + ai, dmax - ai, src + bi,
+                                              srcbos - bi)) != 0)
                     return RCNEGATE(EOK);
             }
         }
@@ -188,8 +201,8 @@ EXPORT errno_t _strnatcmp_s_uchk(const char *dest, rsize_t dmax,
         }
 
         if (fold_case) {
-            ca = toupper((int)ca);
-            cb = toupper((int)cb);
+            ca = toupper((unsigned char)ca);
+            cb = toupper((unsigned char)cb);
         }
 
         if (ca < cb) {

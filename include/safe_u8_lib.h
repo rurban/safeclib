@@ -337,12 +337,12 @@ EXTERN errno_t _u8coll_s_chk(const char8_t *restrict dest, rsize_t dmax,
                              const char8_t *restrict src, int *resultp,
                              const size_t destbos) BOS_CHK(dest) BOS_NULL(src)
     BOS_NULL(resultp);
-EXTERN errno_t _u8coll_s_uchk(const char8_t *dest, const char8_t *src,
-                              int *resultp);
+EXTERN errno_t _u8coll_s_uchk(const char8_t *dest, rsize_t dmax,
+                              const char8_t *src, int *resultp);
 #define u8coll_s(dest, dmax, src, resultp)                                     \
     _BOS_UCHK(_BOS_DMAX_OK(dest, dmax, 1) && _BOS_KNOWN(src) &&                \
                   _BOS_KNOWN(resultp),                                         \
-              _u8coll_s_uchk(dest, src, resultp),                              \
+              _u8coll_s_uchk(dest, dmax, src, resultp),                        \
               _u8coll_s_chk(dest, dmax, src, resultp, BOS(dest)))
 
 /* Derived from windows extensions sec_api/string_s.h

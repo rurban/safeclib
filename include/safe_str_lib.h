@@ -670,20 +670,10 @@ EXTERN errno_t _strchr_s_chk(const char *restrict dest, rsize_t dmax,
     VAL_OVR2(ch, 255) BOS_NULL(resultp);
 EXTERN errno_t _strchr_s_uchk(const char *dest, rsize_t dmax, const int ch,
                               char **resultp);
-#ifdef HAVE___BUILTIN_STRCHR
-#define _strchr_s_uchk_inl(dest, dmax, ch, resultp)                            \
-    ((*(char **)(resultp) = (char *)__builtin_strchr(dest, ch)) &&             \
-             (long)(*(char **)(resultp) - (const char *)(dest)) <=             \
-                 (long)(dmax)                                                  \
-         ? EOK                                                                 \
-         : (*(char **)(resultp) = NULL, ESNOTFND))
-#else
-#define _strchr_s_uchk_inl _strchr_s_uchk
-#endif
 #define strchr_s(dest, dmax, ch, resultp)                                      \
     _BOS_UCHK(_BOS_DMAX_OK(dest, dmax, 1) && (int)(ch) <= 255 &&               \
                   _BOS_KNOWN(resultp),                                         \
-              _strchr_s_uchk_inl(dest, dmax, ch, resultp),                     \
+              _strchr_s_uchk(dest, dmax, ch, resultp),                         \
               _strchr_s_chk(dest, dmax, ch, resultp, BOS(dest)))
 
 EXTERN errno_t _strrchr_s_chk(const char *restrict dest, rsize_t dmax,

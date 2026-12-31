@@ -113,8 +113,11 @@ EXPORT errno_t _wmemmove_s_chk(wchar_t *dest, rsize_t dlen, const wchar_t *src,
                                const size_t srcbos)
 #endif
 {
-    const rsize_t dmax = dlen * SIZEOF_WCHAR_T;
-    const rsize_t smax = count * SIZEOF_WCHAR_T;
+    /* the sizes in bytes, above the max not wrapped around */
+    const rsize_t dmax =
+        dlen <= RSIZE_MAX_WMEM ? dlen * SIZEOF_WCHAR_T : RSIZE_MAX_MEM + 1;
+    const rsize_t smax =
+        count <= RSIZE_MAX_WMEM ? count * SIZEOF_WCHAR_T : RSIZE_MAX_MEM + 1;
 
     if (unlikely(count == 0)) {
         return (RCNEGATE(EOK));
@@ -123,7 +126,7 @@ EXPORT errno_t _wmemmove_s_chk(wchar_t *dest, rsize_t dlen, const wchar_t *src,
     CHK_DEST_MEM_NULL("wmemmove_s")
     CHK_DMAX_MEM_ZERO("wmemmove_s")
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MEM_MAX("wmemmove_s", RSIZE_MAX_WMEM)
+        CHK_DMAX_MEM_MAX("wmemmove_s", RSIZE_MAX_MEM)
         BND_CHK_PTR_BOUNDS(dest, dmax);
         BND_CHK_PTR_BOUNDS(dest, smax);
     } else {

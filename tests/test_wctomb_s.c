@@ -66,6 +66,14 @@ int test_wctomb_s(void) {
     rc = wctomb_s(&ind, NULL, 1, src);
     ERR_MSVC(ESNULLP, ERANGE);
 
+    /* !dest: is the encoding state-dependent? */
+    if (!use_msvcrt) {
+        ind = -1;
+        rc = wctomb_s(&ind, NULL, 0, src);
+        ERR(EOK);
+        INDCMP(!= 0);
+    }
+
     /*--------------------------------------------------*/
 
     rc = wctomb_s(&ind, dest, LEN, L'\0');

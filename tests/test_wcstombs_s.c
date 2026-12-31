@@ -119,6 +119,15 @@ int test_wcstombs_s(void) {
     }
     CHECK_SLACK(&dest[6], LEN - 6);
 
+    /* the empty string fits */
+    if (!use_msvcrt) {
+        memset(dest, 'x', LEN);
+        rc = wcstombs_s(&ind, dest, LEN, (cs = L"", cs), LEN);
+        ERR(EOK);
+        INDCMP(!= 0);
+        CHECK_SLACK(dest, LEN);
+    }
+
 #ifndef HAVE_CT_BOS_OVR
     memset(dest, 'x', LEN);
     EXPECT_BOS("empty dest")

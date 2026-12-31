@@ -117,8 +117,8 @@ EXPORT errno_t _strcmp_s_uchk(const char *dest, rsize_t dmax, const char *src,
         src++;
         dmax--;
         slen++;
-        /* sentinel srcbos -1 = ULONG_MAX */
-        if (unlikely(slen >= srcbos)) {
+        /* sentinel srcbos -1 = ULONG_MAX. src is not read past dmax. */
+        if (unlikely(slen >= srcbos && dmax)) {
             invoke_safe_str_constraint_handler("strcmp_s"
                                                ": src unterminated",
                                                (void *)src, ESUNTERM);

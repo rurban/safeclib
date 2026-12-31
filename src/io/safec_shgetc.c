@@ -74,6 +74,8 @@ size_t safec_stream_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len) {
         sf->rpos = sf->rend = sf->buf;
         return 0;
     }
+    /* keep the last consumed bytes before the new window for shunget() */
+    memmove(sf->buf - SAFEC_UNGET, sf->rend - SAFEC_UNGET, SAFEC_UNGET);
     n = fread(sf->buf, 1, sf->buf_size, sf->f);
     if (!n) {
 #ifdef _WIN32
@@ -91,6 +93,14 @@ size_t safec_stream_read(_SAFEC_FILE *sf, unsigned char *buf, size_t len) {
     sf->rpos = sf->buf + len;
     sf->rend = sf->buf + n;
     return len;
+}
+
+void safec_stream_unread(_SAFEC_FILE *sf) {
+    unsigned char *p = sf->rend;
+    if (!sf->f || !sf->rpos)
+        return;
+    while (p > sf->rpos)
+        ungetc(*--p, sf->f);
 }
 #endif
 

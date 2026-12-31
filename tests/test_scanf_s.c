@@ -56,11 +56,12 @@ int test_scanf_s(void) {
     ERREOF_MSVC(ESNULLP, EINVAL);
 #endif
 
-    /* TODO: should error, but just hangs in both */
-#if 0
+    /* a NULL destination is a runtime-constraint violation, before any
+       input is read */
+    GCC_DIAG_IGNORE(-Wformat)
     rc = scanf_s("%s", NULL);
-    ERREOF_MSVC(ESNULLP,EINVAL);
-#endif
+    GCC_DIAG_RESTORE
+    ERREOF_MSVC(ESNULLP, EINVAL);
 
     /*--------------------------------------------------*/
 

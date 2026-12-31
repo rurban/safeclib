@@ -153,23 +153,25 @@ EXPORT char *_stpncpy_s_chk(char *restrict dest, rsize_t dmax,
         }
     }
     if (unlikely(src == NULL)) {
-        handle_error(dest, _BOS_KNOWN(dest) ? BOS(dest) : dmax,
-                     "strpcpy_s: src is null", ESNULLP);
+        handle_error(dest, _BOS_DMAX(dest, dmax), "strpcpy_s: src is null",
+                     ESNULLP);
         *errp = RCNEGATE(ESNULLP);
         return NULL;
     }
     // CHK_SRC_OVR_CLEAR("stpncpy_s", src, slen)
     if (_BOS_KNOWN(src)) {
         if (unlikely(_BOS_OVR_N(src, slen))) {
-            *errp = handle_str_bos_overflow(
-                "stpncpy_s", (char *)dest, _BOS_KNOWN(dest) ? BOS(dest) : dmax);
+            *errp = handle_str_bos_overflow("stpncpy_s", (char *)dest,
+                                            _BOS_DMAX(dest, dmax));
             return NULL;
         }
         BND_CHK_PTR_BOUNDS(src, slen);
     }
     // CHK_SLEN_MAX_CLEAR("stpncpy_s", slen, RSIZE_MAX_STR)
     if (unlikely(slen > RSIZE_MAX_STR)) {
-        handle_error(dest, _BOS_KNOWN(dest) ? BOS(dest) : strnlen_s(dest, dmax),
+        handle_error(dest,
+                     _BOS_KNOWN(dest) ? _BOS_DMAX(dest, dmax)
+                                      : strnlen_s(dest, dmax),
                      "stpncpy_s: " _XSTR(slen) " exceeds max", ESLEMAX);
         *errp = RCNEGATE(ESLEMAX);
         return NULL;

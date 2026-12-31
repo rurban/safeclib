@@ -63,12 +63,12 @@ int test_fscanf_s(void) {
     ERREOF_MSVC(ESNULLP, EINVAL);
 #endif
 
-    /* TODO: should error */
-#if 0
+    /* a NULL destination is a runtime-constraint violation */
     stuff_stream("1");
+    GCC_DIAG_IGNORE(-Wformat)
     rc = fscanf_s(stream, "%s", NULL);
-    ERREOF_MSVC(ESNULLP,EINVAL);
-#endif
+    GCC_DIAG_RESTORE
+    ERREOF_MSVC(ESNULLP, EINVAL);
 
     /*--------------------------------------------------*/
 

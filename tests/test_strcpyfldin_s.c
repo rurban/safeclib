@@ -243,5 +243,18 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* at most slen chars are copied from a longer src */
+    memset(str1, 'x', LEN);
+    strcpy(str2, "abcdef");
+    rc = strcpyfldin_s(str1, 8, str2, 3);
+    ERR(EOK)
+    if (memcmp(str1, "abc\0\0\0\0\0x", 9) != 0) {
+        debug_printf("%s %u  copied past slen: \"%s\"\n", __FUNCTION__,
+                     __LINE__, str1);
+        errs++;
+    }
+
+    /*--------------------------------------------------*/
+
     return (errs);
 }

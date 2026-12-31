@@ -90,7 +90,7 @@ int test_u8fccmp_s(void) {
 
     /* canonical equivalence + fold-case combined: precomposed uppercase
        E-acute vs. decomposed lowercase e + combining acute must compare
-       equal, since u8fccmp_s normalizes to NFC before fold-casing */
+       equal, since u8fccmp_s normalizes to NFD before fold-casing */
     strcpy((char *)str1, "CAF\xC3\x89");
     strcpy((char *)str2, "cafe\xCC\x81");
 
@@ -98,6 +98,19 @@ int test_u8fccmp_s(void) {
     ERR(EOK)
     if (result != 0) {
         debug_printf("%s %u  result=%d, expected 0 (case+norm equal)\n",
+                     __FUNCTION__, __LINE__, result);
+        errs++;
+    }
+
+    /* U+017F LONG S + combining acute folds to s + acute, canonically
+       equivalent to the precomposed U+015B s-acute */
+    strcpy((char *)str1, "\xC5\xBF\xCC\x81");
+    strcpy((char *)str2, "\xC5\x9B");
+
+    rc = u8fccmp_s(str1, LEN, str2, &result);
+    ERR(EOK)
+    if (result != 0) {
+        debug_printf("%s %u  result=%d, expected 0 (long s + acute)\n",
                      __FUNCTION__, __LINE__, result);
         errs++;
     }
@@ -136,9 +149,9 @@ int test_u8fccmp_s(void) {
     strcpy((char *)str1, "a\xF4\x90\x80\x80");
     strcpy((char *)str2, "a");
     rc = u8fccmp_s(str1, LEN, str2, &result);
-    ERR(ESLEMAX)
+    ERR(EILSEQ)
     rc = u8fccmp_s(str2, LEN, str1, &result);
-    ERR(ESLEMAX)
+    ERR(EILSEQ)
 
     /*--------------------------------------------------*/
 
@@ -171,11 +184,11 @@ int test_u8fccmp_s(void) {
         big1[12] = (char8_t)0x80;
         big1[13] = (char8_t)0x80;
         rc = u8fccmp_s(big1, sizeof(big1), str2, &result);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
         rc = u8fccmp_s(str2, LEN, big1, &result);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
         rc = u8fccmp_s(big2, sizeof(big2), big1, &result);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
     }
 
     /*--------------------------------------------------*/

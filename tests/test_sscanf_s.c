@@ -255,8 +255,9 @@ static int test_scan_core(void) {
     CKRC(1) CKINT(buf[2], 'c')
     rc = sscanf_s(" b", "%c", buf, (rsize_t)1); /* %c keeps whitespace */
     CKRC(1) CKINT(buf[0], ' ')
-    rc = sscanf_s("a", "%2c", buf, (rsize_t)2); /* input too short */
-    CKRC(0)
+    /* input too short: an input failure, as in C11 and glibc */
+    rc = sscanf_s("a", "%2c", buf, (rsize_t)2);
+    CKRC(-1)
     rc = sscanf_s("", "%c", buf, (rsize_t)1);
     CKRC(-1)
     rc = sscanf_s("abc", "%*c%c", buf, (rsize_t)1);
@@ -1062,10 +1063,11 @@ int test_sscanf_s(void) {
 
     /*--------------------------------------------------*/
 
-    /* TODO
+    /* a NULL destination is a runtime-constraint violation */
+    GCC_DIAG_IGNORE(-Wformat)
     rc = sscanf_s(str1, "%s", NULL);
-    ERR(ESNULLP)
-    */
+    GCC_DIAG_RESTORE
+    ERREOF_MSVC(ESNULLP, EINVAL);
 
     /*--------------------------------------------------*/
 

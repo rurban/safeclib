@@ -57,7 +57,7 @@ any of the arguments corresponding to %s is a null pointer
  * @param[in]   fmt     format-control wide string.
  * @param[in]   ...     optional arguments
  *
- * @pre fmt shall not be a null pointer.
+ * @pre Neither stream nor fmt shall be a null pointer.
  * @pre fmt shall not contain the conversion specifier \c %n
  * @pre None of the arguments corresponding to \c %s is a null pointer (not
  * yet)
@@ -67,7 +67,7 @@ any of the arguments corresponding to %s is a null pointer
  * @return  On failure a negative number is returned, and possibly errno set to
  *          EINVAL or EOVERFLOW.
  *
- * @retval  -ESNULLP when fmt is NULL pointer
+ * @retval  -ESNULLP when stream or fmt is NULL pointer
  * @retval  -EINVAL  when fmt contains %n
  * @retval  -1       some other error. errno: EINVAL or EOVERFLOW
  *
@@ -77,9 +77,15 @@ any of the arguments corresponding to %s is a null pointer
  */
 
 EXPORT int fwprintf_s(FILE *restrict stream, const wchar_t *restrict fmt, ...) {
-    wchar_t *p;
+    const wchar_t *p;
     va_list ap;
     int ret;
+
+    if (unlikely(stream == NULL)) {
+        invoke_safe_str_constraint_handler("fwprintf_s: stream is null", NULL,
+                                           ESNULLP);
+        return -(ESNULLP);
+    }
 
     if (unlikely(fmt == NULL)) {
         invoke_safe_str_constraint_handler("fwprintf_s: fmt is null", NULL,
@@ -87,27 +93,17 @@ EXPORT int fwprintf_s(FILE *restrict stream, const wchar_t *restrict fmt, ...) {
         return -(ESNULLP);
     }
 
-#if defined(HAVE_WCSSTR) || !defined(SAFECLIB_DISABLE_EXTENSIONS)
-    if (unlikely((p = wcsstr((wchar_t *)fmt, L"%n")))) {
-        if ((p - fmt == 0) || *(p - 1) != L'%') {
+    /* any %n, also with flags, width, precision or length modifiers */
+    for (p = fmt; (p = wcschr(p, L'%')); p++) {
+        p += 1 + wcsspn(p + 1, L"-+ #0123456789.*'$hlLjztqI");
+        if (*p == L'n') {
             invoke_safe_str_constraint_handler("fwprintf_s: illegal %n", NULL,
                                                EINVAL);
             return -(EINVAL);
         }
+        if (!*p)
+            break;
     }
-#elif defined(HAVE_WCSCHR)
-    if (unlikely((p = wcschr(fmt, flen, L'n')))) {
-        /* at the beginning or if inside, not %%n */
-        if (((p - fmt >= 1) && *(p - 1) == L'%') &&
-            ((p - fmt == 1) || *(p - 2) != L'%')) {
-            invoke_safe_str_constraint_handler("fwprintf_s: illegal %n", NULL,
-                                               EINVAL);
-            return -(EINVAL);
-        }
-    }
-#else
-#error need wcsstr or wcschr
-#endif
 
     errno = 0;
     va_start(ap, fmt);

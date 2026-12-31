@@ -84,14 +84,10 @@ int test_gets_s(void) {
     else EXPSTR(dest, "2");
     ERRNO(0);
 
-    sub = gets_s(dest, 5); /* but got more */
+    sub = gets_s(dest, 5); /* but got more: the rest of xxx.. is discarded */
     SUBNULL();
     ERRNO(ESNOSPC);
     CHECK_SLACK(dest, 5);
-
-    sub = gets_s(dest, LEN); /* drain the rest of xxx.. */
-    SUBNN();
-    ERRNO(0);
 
     sub = gets_s(dest, 5); /* got exactly 5: "1234\n" => "1234\0" */
     SUBNN()
@@ -115,16 +111,15 @@ int test_gets_s(void) {
         printf("freopen failed: %s\n", strerror(errno));
         return errs;
     }
-    sub = gets_s(dest, 3); /* "ab\0" is dmax chars, strlen == dmax-1 */
+    sub = gets_s(dest, 3); /* "ab\0" is dmax chars: the line is discarded */
     SUBNULL();
     ERRNO(ESNOSPC);
-    sub = gets_s(dest, 10);
-    SUBNN()
-    else EXPSTR(dest, "cd");
-    ERRNO(0);
     sub = gets_s(dest, 10); /* EOF without newline */
     SUBNN()
     else EXPSTR(dest, "xyz");
+    ERRNO(0);
+    sub = gets_s(dest, 10); /* EOF */
+    SUBNULL();
     ERRNO(0);
 
     fclose(stdin);

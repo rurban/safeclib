@@ -134,7 +134,6 @@ EXPORT errno_t _mbstowcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
 
     CHK_SRC_NULL("mbstowcs_s", retvalp)
     *retvalp = 0;
-    CHK_SRCW_NULL_CLEAR("mbstowcs_s", src)
     if (dest) {
         /* string literals also have the ending \0 */
         size_t destsz = dmax * sizeof(wchar_t);
@@ -172,6 +171,8 @@ EXPORT errno_t _mbstowcs_s_chk(size_t *restrict retvalp, wchar_t *restrict dest,
 #endif
         }
     }
+    /* after the dmax checks, so that only a valid dest is cleared */
+    CHK_SRCW_NULL_CLEAR("mbstowcs_s", src)
     if (unlikely((char *)dest == src)) {
         return RCNEGATE(ESOVRLP);
     }

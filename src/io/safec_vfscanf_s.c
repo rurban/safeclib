@@ -188,12 +188,20 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
         } else if (isdigit(*p) && p[1] == '$') {
             dest = safec_arg_n(ap, *p - '0');
             p += 2;
+            if (unlikely(chk_destsize && !dest))
+                goto null_fail;
         } else {
             dest = va_arg(ap, void *);
+            if (unlikely(chk_destsize && !dest))
+                goto null_fail;
         }
 
+        /* saturating, overlong widths are limited by the input anyway */
         for (width = 0; isdigit(*p); p++) {
-            width = 10 * width + *p - '0';
+            if (width <= (INT_MAX - 9) / 10)
+                width = 10 * width + *p - '0';
+            else
+                width = INT_MAX;
         }
 
         if (*p == 'm') {
@@ -445,8 +453,9 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
             shunget(sf);
             if (!shcnt(sf))
                 goto match_fail;
+            /* %c stops only at the end of the input */
             if (t == 'c' && shcnt(sf) != width)
-                goto match_fail;
+                goto input_fail;
             if (alloc) {
 #ifndef SAFECLIB_DISABLE_WCHAR
                 if (size == SIZE_l)
@@ -547,10 +556,11 @@ int _safec_vfscanf_impl(_SAFEC_FILE *sf, const char *funcname, const char *fmt,
     return matches;
 
 overflow_fail:
-    if (s)
+    /* %c is not terminated, and i is its full size */
+    if (s && t != 'c')
         s[i] = 0;
 #ifndef SAFECLIB_DISABLE_WCHAR
-    if (wcs)
+    if (wcs && t != 'c')
         wcs[i] = 0;
 #endif
     FUNLOCK(sf);
@@ -561,5 +571,15 @@ overflow_fail:
         invoke_safe_str_constraint_handler(etmp, NULL, ESNOSPC);
     }
     errno = ESNOSPC;
+    return EOF;
+
+null_fail:
+    FUNLOCK(sf);
+    {
+        char etmp[96];
+        snprintf(etmp, sizeof etmp, "%s: destination is null", funcname);
+        invoke_safe_str_constraint_handler(etmp, NULL, ESNULLP);
+    }
+    errno = ESNULLP;
     return EOF;
 }

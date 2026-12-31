@@ -94,11 +94,11 @@
 #include "printf_config.h"
 #endif
 
-// 'ntoa' conversion buffer size, this must be big enough to hold one converted
-// numeric number including padded zeros (dynamically created on stack)
-// default: 32 byte
+// 'ntoa' conversion buffer size, this must be big enough to hold the digits of
+// one converted number, without the zero padding (dynamically created on
+// stack). default: 64 byte, for 64 binary digits
 #ifndef PRINTF_NTOA_BUFFER_SIZE
-#define PRINTF_NTOA_BUFFER_SIZE 32U
+#define PRINTF_NTOA_BUFFER_SIZE 64U
 #endif
 
 // 'ftoa' conversion buffer size, this must be big enough to hold one converted
@@ -248,13 +248,220 @@ static inline bool safec_is_digit(char ch) {
     return (ch >= '0') && (ch <= '9');
 }
 
-// internal ASCII string to unsigned int conversion
+// internal ASCII string to unsigned int conversion, saturating at UINT_MAX
 static unsigned int safec_atoi(const char **str) {
     unsigned int i = 0U;
     while (safec_is_digit(**str)) {
-        i = i * 10U + (unsigned int)(*((*str)++) - '0');
+        const unsigned int d = (unsigned int)(*((*str)++) - '0');
+        i = i > (UINT_MAX - d) / 10U ? UINT_MAX : i * 10U + d;
     }
     return i;
+}
+
+// internal itoa format: the sign or prefix, the zero padding up to the
+// precision or the width, and the len digits in buf in reverse order,
+// padded with spaces up to the width.
+static size_t safec_ntoa_format(out_fct_type out, const char *funcname,
+                                char *buffer, size_t idx, size_t maxlen,
+                                const char *buf, size_t len, bool negative,
+                                unsigned int base, unsigned int prec,
+                                unsigned int width, unsigned int flags) {
+    char prefix[3];
+    size_t npre = 0, zeros = 0, total, i;
+    int rc;
+    (void)funcname;
+
+    if (prec > len) {
+        zeros = prec - len;
+    }
+    // octal alternate form: a leading 0, unless the precision provides one
+    if ((flags & FLAGS_HASH) && base == 8U && !zeros &&
+        (!len || buf[len - 1] != '0')) {
+        zeros = 1;
+    }
+    if (negative) {
+        prefix[npre++] = '-';
+    } else if (flags & FLAGS_PLUS) {
+        prefix[npre++] = '+'; // ignore the space if the '+' exists
+    } else if (flags & FLAGS_SPACE) {
+        prefix[npre++] = ' ';
+    }
+    if ((flags & FLAGS_HASH) && ((base == 16U) || (base == 2U))) {
+        prefix[npre++] = '0';
+        prefix[npre++] = base == 2U                  ? 'b'
+                         : (flags & FLAGS_UPPERCASE) ? 'X'
+                                                     : 'x';
+    }
+    total = npre + zeros + len;
+    // the zero padding is after the sign or prefix
+    if ((flags & FLAGS_ZEROPAD) && !(flags & FLAGS_LEFT) && total < width) {
+        zeros += width - total;
+        total = width;
+    }
+
+    // pad spaces up to given width
+    if (!(flags & FLAGS_LEFT)) {
+        for (i = total; i < width; i++) {
+            rc = out(' ', buffer, idx++, maxlen);
+            if (unlikely(rc < 0))
+                return rc;
+        }
+    }
+    for (i = 0; i < npre; i++) {
+        rc = out(prefix[i], buffer, idx++, maxlen);
+        if (unlikely(rc < 0))
+            return rc;
+    }
+    for (i = 0; i < zeros; i++) {
+        rc = out('0', buffer, idx++, maxlen);
+        if (unlikely(rc < 0))
+            return rc;
+    }
+    // reverse digits
+    while (len) {
+        rc = out(buf[--len], buffer, idx++, maxlen);
+        if (unlikely(rc < 0))
+            return rc;
+    }
+    // append pad spaces up to given width
+    if (flags & FLAGS_LEFT) {
+        for (i = total; i < width; i++) {
+            rc = out(' ', buffer, idx++, maxlen);
+            if (unlikely(rc < 0))
+                return rc;
+        }
+    }
+
+    return idx;
+}
+
+// internal itoa for 'long' type
+static size_t safec_ntoa_long(out_fct_type out, const char *funcname,
+                              char *buffer, size_t idx, size_t maxlen,
+                              unsigned long value, bool negative,
+                              unsigned long base, unsigned int prec,
+                              unsigned int width, unsigned int flags) {
+    char buf[PRINTF_NTOA_BUFFER_SIZE];
+    size_t len = 0U;
+
+    // no 0x/0b prefix for 0 values
+    if (!value && base != 8U) {
+        flags &= ~FLAGS_HASH;
+    }
+
+    // write if precision != 0 and value is != 0
+    if (!(flags & FLAGS_PRECISION) || value) {
+        do {
+            const char digit = (char)(value % base);
+            buf[len++] =
+                digit < 10 ? '0' + digit
+                           : (flags & FLAGS_UPPERCASE ? 'A' : 'a') + digit - 10;
+            value /= base;
+        } while (value && (len < PRINTF_NTOA_BUFFER_SIZE));
+    }
+
+    return safec_ntoa_format(out, funcname, buffer, idx, maxlen, buf, len,
+                             negative, (unsigned int)base, prec, width, flags);
+}
+
+// internal itoa for 'long long' type
+#ifdef PRINTF_SUPPORT_LONG_LONG
+static size_t safec_ntoa_long_long(out_fct_type out, const char *funcname,
+                                   char *buffer, size_t idx, size_t maxlen,
+                                   unsigned long long value, bool negative,
+                                   unsigned long long base, unsigned int prec,
+                                   unsigned int width, unsigned int flags) {
+    char buf[PRINTF_NTOA_BUFFER_SIZE];
+    size_t len = 0U;
+
+    // no 0x/0b prefix for 0 values
+    if (!value && base != 8U) {
+        flags &= ~FLAGS_HASH;
+    }
+
+    // write if precision != 0 and value is != 0
+    if (!(flags & FLAGS_PRECISION) || value) {
+        do {
+            const char digit = (char)(value % base);
+            buf[len++] =
+                digit < 10 ? '0' + digit
+                           : (flags & FLAGS_UPPERCASE ? 'A' : 'a') + digit - 10;
+            value /= base;
+        } while (value && (len < PRINTF_NTOA_BUFFER_SIZE));
+    }
+
+    return safec_ntoa_format(out, funcname, buffer, idx, maxlen, buf, len,
+                             negative, (unsigned int)base, prec, width, flags);
+}
+#endif // PRINTF_SUPPORT_LONG_LONG
+
+#ifdef PRINTF_SUPPORT_FLOAT
+
+// internal formatting of a floating point number via libc: reconstructs the
+// format from flags, width and precision. 'conv' is one of f, e, g, a
+// (lowercase). value is a long double with FLAGS_LONG_DOUBLE, else a double.
+static size_t safec_dtoa_libc(out_fct_type out, const char *funcname,
+                              char *buffer, size_t idx, size_t maxlen,
+                              long double value, unsigned int prec,
+                              unsigned int width, unsigned int flags,
+                              char conv) {
+    char fmt[32];
+    char *f = fmt;
+    char *s, *p;
+    int n;
+    (void)funcname;
+
+    *f++ = '%';
+    if (flags & FLAGS_LEFT)
+        *f++ = '-';
+    if (flags & FLAGS_PLUS)
+        *f++ = '+';
+    if (flags & FLAGS_SPACE)
+        *f++ = ' ';
+    if (flags & FLAGS_HASH)
+        *f++ = '#';
+    if (flags & FLAGS_ZEROPAD)
+        *f++ = '0';
+    if (width)
+        f += sprintf(f, "%u", width);
+    if (flags & FLAGS_PRECISION)
+        f += sprintf(f, ".%u", prec);
+#ifdef PRINTF_SUPPORT_LONG_DOUBLE
+    if (flags & FLAGS_LONG_DOUBLE)
+        *f++ = 'L';
+#endif
+    *f++ = (flags & FLAGS_UPPERCASE) ? (char)(conv - 'a' + 'A') : conv;
+    *f = '\0';
+
+#ifdef PRINTF_SUPPORT_LONG_DOUBLE
+    if (flags & FLAGS_LONG_DOUBLE)
+        n = snprintf(NULL, 0, fmt, value);
+    else
+#endif
+        n = snprintf(NULL, 0, fmt, (double)value);
+    if (n < 0)
+        return (size_t)-EINVAL;
+    s = (char *)malloc((size_t)n + 1);
+    if (!s) {
+        invoke_safe_str_constraint_handler(
+            "vsnprintf_s: malloc float arg failed", buffer, RCNEGATE(ENOMEM));
+        return (size_t)-ENOMEM;
+    }
+#ifdef PRINTF_SUPPORT_LONG_DOUBLE
+    if (flags & FLAGS_LONG_DOUBLE)
+        snprintf(s, (size_t)n + 1, fmt, value);
+    else
+#endif
+        snprintf(s, (size_t)n + 1, fmt, (double)value);
+    for (p = s; *p; p++) {
+        int rc = out(*p, buffer, idx++, maxlen);
+        if (unlikely(rc < 0)) {
+            free(s);
+            return rc;
+        }
+    }
+    free(s);
+    return idx;
 }
 
 // output the specified string in reverse, taking care of any zero-padding
@@ -291,191 +498,27 @@ static size_t safec_out_rev(out_fct_type out, char *buffer, size_t idx,
     return idx;
 }
 
-// internal itoa format
-static size_t safec_ntoa_format(out_fct_type out, const char *funcname,
-                                char *buffer, size_t idx, size_t maxlen,
-                                char *buf, size_t len, bool negative,
-                                unsigned int base, unsigned int prec,
-                                unsigned int width, unsigned int flags) {
-    // number of real digits, before any padding
-    const size_t ndigits = len;
-    // pad leading zeros
-    if (!(flags & FLAGS_LEFT)) {
-        if (width && (flags & FLAGS_ZEROPAD) &&
-            (negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
-            width--;
-        }
-        while ((len < prec) && (len < PRINTF_NTOA_BUFFER_SIZE)) {
-            buf[len++] = '0';
-        }
-        while ((flags & FLAGS_ZEROPAD) && (len < width) &&
-               (len < PRINTF_NTOA_BUFFER_SIZE)) {
-            buf[len++] = '0';
-        }
-    }
-
-    // handle hash
-    if (flags & FLAGS_HASH) {
-        if (base == 8U) {
-            // octal: a leading 0, unless the padding already provides one
-            if (!len || buf[len - 1] != '0') {
-                if (len < PRINTF_NTOA_BUFFER_SIZE) {
-                    buf[len++] = '0';
-                }
-            }
-        } else if ((base == 16U) || (base == 2U)) {
-            // the 0x/0b prefix is part of the zero-padded width
-            if (!(flags & FLAGS_PRECISION)) {
-                size_t pfx = 2;
-                while (pfx-- && len > ndigits) {
-                    len--;
-                }
-            }
-            if ((base == 16U) && !(flags & FLAGS_UPPERCASE) &&
-                (len < PRINTF_NTOA_BUFFER_SIZE)) {
-                buf[len++] = 'x';
-            } else if ((base == 16U) && (flags & FLAGS_UPPERCASE) &&
-                       (len < PRINTF_NTOA_BUFFER_SIZE)) {
-                buf[len++] = 'X';
-            } else if ((base == 2U) && (len < PRINTF_NTOA_BUFFER_SIZE)) {
-                buf[len++] = 'b';
-            }
-            if (len < PRINTF_NTOA_BUFFER_SIZE) {
-                buf[len++] = '0';
-            }
-        }
-    }
-
-    if (len < PRINTF_NTOA_BUFFER_SIZE) {
-        if (negative) {
-            buf[len++] = '-';
-        } else if (flags & FLAGS_PLUS) {
-            buf[len++] = '+'; // ignore the space if the '+' exists
-        } else if (flags & FLAGS_SPACE) {
-            buf[len++] = ' ';
-        }
-    }
-    if (width > 2147483614) {
-        char msg[80];
-        snprintf(msg, sizeof msg, "%s: width exceeds max", funcname);
-        invoke_safe_str_constraint_handler(msg, buf, ESLEMAX);
-        return -ESLEMAX;
-    }
-
-    return safec_out_rev(out, buffer, idx, maxlen, buf, len, width, flags);
-}
-
-// internal itoa for 'long' type
-static size_t safec_ntoa_long(out_fct_type out, const char *funcname,
-                              char *buffer, size_t idx, size_t maxlen,
-                              unsigned long value, bool negative,
-                              unsigned long base, unsigned int prec,
-                              unsigned int width, unsigned int flags) {
-    char buf[PRINTF_NTOA_BUFFER_SIZE + 1];
-    size_t len = 0U;
-
-    // no hash for 0 values
-    if (!value) {
-        flags &= ~FLAGS_HASH;
-    }
-
-    // write if precision != 0 and value is != 0
-    if (!(flags & FLAGS_PRECISION) || value) {
-        do {
-            const char digit = (char)(value % base);
-            buf[len++] =
-                digit < 10 ? '0' + digit
-                           : (flags & FLAGS_UPPERCASE ? 'A' : 'a') + digit - 10;
-            value /= base;
-        } while (value && (len < PRINTF_NTOA_BUFFER_SIZE));
-    }
-
-    return safec_ntoa_format(out, funcname, buffer, idx, maxlen, buf, len,
-                             negative, (unsigned int)base, prec, width, flags);
-}
-
-// internal itoa for 'long long' type
-#ifdef PRINTF_SUPPORT_LONG_LONG
-static size_t safec_ntoa_long_long(out_fct_type out, const char *funcname,
-                                   char *buffer, size_t idx, size_t maxlen,
-                                   unsigned long long value, bool negative,
-                                   unsigned long long base, unsigned int prec,
-                                   unsigned int width, unsigned int flags) {
-    char buf[PRINTF_NTOA_BUFFER_SIZE];
-    size_t len = 0U;
-
-    // no hash for 0 values
-    if (!value) {
-        flags &= ~FLAGS_HASH;
-    }
-
-    // write if precision != 0 and value is != 0
-    if (!(flags & FLAGS_PRECISION) || value) {
-        do {
-            const char digit = (char)(value % base);
-            buf[len++] =
-                digit < 10 ? '0' + digit
-                           : (flags & FLAGS_UPPERCASE ? 'A' : 'a') + digit - 10;
-            value /= base;
-        } while (value && (len < PRINTF_NTOA_BUFFER_SIZE));
-    }
-
-    return safec_ntoa_format(out, funcname, buffer, idx, maxlen, buf, len,
-                             negative, (unsigned int)base, prec, width, flags);
-}
-#endif // PRINTF_SUPPORT_LONG_LONG
-
-#ifdef PRINTF_SUPPORT_FLOAT
-
-// internal formatting of a finite double via libc: reconstructs the format
-// from flags, width and precision. 'conv' is one of f, e, g (lowercase).
-static size_t safec_dtoa_libc(out_fct_type out, const char *funcname,
-                              char *buffer, size_t idx, size_t maxlen,
-                              double value, unsigned int prec,
-                              unsigned int width, unsigned int flags,
-                              char conv) {
-    char fmt[32];
-    char *f = fmt;
-    char *s, *p;
-    int n;
-
-    *f++ = '%';
-    if (flags & FLAGS_LEFT)
-        *f++ = '-';
-    if (flags & FLAGS_PLUS)
-        *f++ = '+';
-    if (flags & FLAGS_SPACE)
-        *f++ = ' ';
-    if (flags & FLAGS_HASH)
-        *f++ = '#';
-    if (flags & FLAGS_ZEROPAD)
-        *f++ = '0';
-    if (width)
-        f += sprintf(f, "%u", width);
-    if (flags & FLAGS_PRECISION)
-        f += sprintf(f, ".%u", prec);
-    *f++ = (flags & FLAGS_UPPERCASE) ? (char)(conv - 'a' + 'A') : conv;
-    *f = '\0';
-
-    n = snprintf(NULL, 0, fmt, value);
-    if (n < 0)
-        return (size_t)-EINVAL;
-    s = (char *)malloc((size_t)n + 1);
-    if (!s) {
-        invoke_safe_str_constraint_handler(
-            "vsnprintf_s: malloc float arg failed", buffer, RCNEGATE(ENOMEM));
-        return (size_t)-ENOMEM;
-    }
-    snprintf(s, (size_t)n + 1, fmt, value);
-    for (p = s; *p; p++) {
-        int rc = out(*p, buffer, idx++, maxlen);
-        if (unlikely(rc < 0)) {
-            free(s);
-            return rc;
-        }
-    }
-    free(s);
-    return idx;
+// internal output of the special values: nan without sign, -inf, and +inf
+// with the '+' flag
+static size_t safec_naninf(out_fct_type out, char *buffer, size_t idx,
+                           size_t maxlen, bool nan, bool negative,
+                           unsigned int width, unsigned int flags) {
+    if (nan)
+        return safec_out_rev(out, buffer, idx, maxlen,
+                             (flags & FLAGS_UPPERCASE) ? "NAN" : "nan", 3,
+                             width, flags);
+    if (negative)
+        // reverse of -inf
+        return safec_out_rev(out, buffer, idx, maxlen,
+                             (flags & FLAGS_UPPERCASE) ? "FNI-" : "fni-", 4,
+                             width, flags);
+    // reverse of inf
+    return safec_out_rev(out, buffer, idx, maxlen,
+                         (flags & FLAGS_PLUS)
+                             ? (flags & FLAGS_UPPERCASE) ? "FNI+" : "fni+"
+                         : (flags & FLAGS_UPPERCASE) ? "FNI"
+                                                     : "fni",
+                         (flags & FLAGS_PLUS) ? 4 : 3, width, flags);
 }
 
 // internal ftoa for fixed decimal floating point
@@ -498,30 +541,18 @@ static size_t safec_ftoa(out_fct_type out, const char *funcname, char *buffer,
     const unsigned maxprec = 9U;
 
     // test for special values
-    if (value != value)
-        return safec_out_rev(out, buffer, idx, maxlen,
-                             (flags & FLAGS_UPPERCASE) ? "NAN" : "nan", 3,
-                             width, flags);
-    if (isinf(value)) {
-        if (value < 0)
-            // reverse of -inf
-            return safec_out_rev(out, buffer, idx, maxlen,
-                                 (flags & FLAGS_UPPERCASE) ? "FNI-" : "fni-", 4,
-                                 width, flags);
-        else
-            // reverse of inf
-            return safec_out_rev(out, buffer, idx, maxlen,
-                                 (flags & FLAGS_PLUS)
-                                     ? (flags & FLAGS_UPPERCASE) ? "FNI+"
-                                                                 : "fni+"
-                                 : (flags & FLAGS_UPPERCASE) ? "FNI"
-                                                             : "fni",
-                                 (flags & FLAGS_PLUS) ? 4 : 3, width, flags);
-    }
+    if (value != value || isinf(value))
+        return safec_naninf(out, buffer, idx, maxlen, value != value, value < 0,
+                            width, flags);
     // test for very large values
     // standard printf behavior is to print EVERY whole number digit -- which
-    // could be 100s of characters overflowing your buffers == bad
-    if ((value > PRINTF_MAX_FLOAT) || (value < -PRINTF_MAX_FLOAT)) {
+    // could be 100s of characters overflowing your buffers == bad.
+    // A precision >= 10 can lead to overflow errors, and the zero padding
+    // must fit into buf.
+    if ((value > PRINTF_MAX_FLOAT) || (value < -PRINTF_MAX_FLOAT) ||
+        ((flags & FLAGS_PRECISION) && prec > maxprec) ||
+        ((flags & FLAGS_ZEROPAD) && !(flags & FLAGS_LEFT) &&
+         width >= PRINTF_FTOA_BUFFER_SIZE)) {
         return safec_dtoa_libc(out, funcname, buffer, idx, maxlen, value, prec,
                                width, flags, 'f');
     }
@@ -536,11 +567,6 @@ static size_t safec_ftoa(out_fct_type out, const char *funcname, char *buffer,
     // set default precision, if not set explicitly
     if (!(flags & FLAGS_PRECISION)) {
         prec = PRINTF_DEFAULT_FLOAT_PRECISION;
-    }
-    // limit precision to 9, cause a prec >= 10 can lead to overflow errors
-    while ((len < PRINTF_FTOA_BUFFER_SIZE) && (prec > maxprec)) {
-        buf[len++] = '0';
-        prec--;
     }
 
     whole = (int)value;
@@ -584,6 +610,9 @@ static size_t safec_ftoa(out_fct_type out, const char *funcname, char *buffer,
             // add decimal
             buf[len++] = '.';
         }
+    } else if (flags & FLAGS_HASH) {
+        // the alternate form always has a decimal point
+        buf[len++] = '.';
     }
 
     // do whole part, number is reversed
@@ -681,124 +710,7 @@ static inline int portable_isinfl(long double x) {
 }
 #define _ISINFL(value) portable_isinfl(value)
 #endif // HAVE_ISINFL
-
-// internal ftoa for fixed decimal long double
-static size_t safec_ftoa_long(out_fct_type out, const char *funcname,
-                              char *buffer, size_t idx, size_t maxlen,
-                              long double value, unsigned int prec,
-                              unsigned int width, unsigned int flags,
-                              const char *format) {
-    char buf[64];
-    char *p = buf;
-    int rc = 0;
-    (void)funcname; // FIXME
-    (void)prec;
-
-    if (value != value)
-        return safec_out_rev(out, buffer, idx, maxlen,
-                             (flags & FLAGS_UPPERCASE) ? "NAN" : "nan", 3,
-                             width, flags);
-    if (_ISINFL(value)) {
-        if (value < 0)
-            return safec_out_rev(out, buffer, idx, maxlen,
-                                 (flags & FLAGS_UPPERCASE) ? "FNI-" : "fni-", 4,
-                                 width, flags);
-        else
-            return safec_out_rev(out, buffer, idx, maxlen,
-                                 (flags & FLAGS_PLUS)
-                                     ? (flags & FLAGS_UPPERCASE) ? "FNI+"
-                                                                 : "fni+"
-                                 : (flags & FLAGS_UPPERCASE) ? "FNI"
-                                                             : "fni",
-                                 (flags & FLAGS_PLUS) ? 4 : 3, width, flags);
-    }
-    snprintf(buf, 64, format, value);
-    buf[63] = '\0';
-    while (*p != 0) {
-        rc = out(*(p++), buffer, idx++, maxlen);
-        if (unlikely(rc < 0))
-            return rc;
-    }
-    return idx;
-}
-
-// internal etoa for fixed decimal long double
-static inline size_t safec_etoa_long(out_fct_type out, const char *funcname,
-                                     char *buffer, size_t idx, size_t maxlen,
-                                     long double value, unsigned int prec,
-                                     unsigned int width, unsigned int flags,
-                                     const char *format) {
-    return safec_ftoa_long(out, funcname, buffer, idx, maxlen, value, prec,
-                           width, flags, format);
-}
-
-// internal atoa for fixed decimal long double
-static inline size_t safec_atoa_long(out_fct_type out, const char *funcname,
-                                     char *buffer, size_t idx, size_t maxlen,
-                                     long double value, unsigned int prec,
-                                     unsigned int width, unsigned int flags,
-                                     const char *format) {
-    return safec_ftoa_long(out, funcname, buffer, idx, maxlen, value, prec,
-                           width, flags, format);
-}
 #endif // PRINTF_SUPPORT_LONG_DOUBLE
-
-#ifdef PRINTF_SUPPORT_EXPONENTIAL
-// the complete same as safec_ftoa_long, but taking double, not long double
-static inline size_t safec_atoa(out_fct_type out, const char *funcname,
-                                char *buffer, size_t idx, size_t maxlen,
-                                double value, unsigned int prec,
-                                unsigned int width, unsigned int flags,
-                                const char *format) {
-    char buf[64];
-    char *p = buf;
-    int rc = 0;
-    (void)funcname; // FIXME
-    (void)prec;
-
-    if (value != value)
-        return safec_out_rev(out, buffer, idx, maxlen,
-                             (flags & FLAGS_UPPERCASE) ? "NAN" : "nan", 3,
-                             width, flags);
-    if (isinf(value)) {
-        if (value < 0)
-            return safec_out_rev(out, buffer, idx, maxlen,
-                                 (flags & FLAGS_UPPERCASE) ? "FNI-" : "fni-", 4,
-                                 width, flags);
-        else
-            return safec_out_rev(out, buffer, idx, maxlen,
-                                 (flags & FLAGS_PLUS)
-                                     ? (flags & FLAGS_UPPERCASE) ? "FNI+"
-                                                                 : "fni+"
-                                 : (flags & FLAGS_UPPERCASE) ? "FNI"
-                                                             : "fni",
-                                 (flags & FLAGS_PLUS) ? 4 : 3, width, flags);
-    }
-    snprintf(buf, 64, format, value);
-    buf[63] = '\0';
-    while (*p != 0) {
-        rc = out(*(p++), buffer, idx++, maxlen);
-        if (unlikely(rc < 0))
-            return rc;
-    }
-    return idx;
-}
-
-// internal ftoa variant for exponential floating-point type (%e and %g).
-// The correctly rounded digit generation is delegated to libc.
-static size_t safec_etoa(out_fct_type out, const char *funcname, char *buffer,
-                         size_t idx, size_t maxlen, double value,
-                         unsigned int prec, unsigned int width,
-                         unsigned int flags) {
-    // NaN and inf are handled in safec_ftoa
-    if (!isfinite(value)) {
-        return safec_ftoa(out, funcname, buffer, idx, maxlen, value, prec,
-                          width, flags);
-    }
-    return safec_dtoa_libc(out, funcname, buffer, idx, maxlen, value, prec,
-                           width, flags, (flags & FLAGS_ADAPT_EXP) ? 'g' : 'e');
-}
-#endif // PRINTF_SUPPORT_EXPONENTIAL
 #endif // PRINTF_SUPPORT_FLOAT
 
 // internal vsnprintf, extended for _s.
@@ -810,9 +722,21 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
     size_t idx = 0U;
     unsigned int flags, width, precision, n;
     int rc = 0;
-#ifdef PRINTF_SUPPORT_FLOAT
-    const char *startformat = NULL;
-#endif
+    const char *pc;
+
+    // catch %n early, before it outputs anything. Also with flags, width,
+    // precision or length modifiers.
+    for (pc = format; (pc = strchr(pc, '%')); pc++) {
+        pc += 1 + strspn(pc + 1, "-+ #0123456789.*'$hlLjztqI");
+        if (*pc == 'n') {
+            char msg[80];
+            snprintf(msg, sizeof msg, "%s: illegal %%n", funcname);
+            invoke_safe_str_constraint_handler(msg, NULL, EINVAL);
+            return -(EINVAL);
+        }
+        if (!*pc)
+            break;
+    }
 
     while (*format) {
         if ((long)idx < 0)
@@ -826,9 +750,6 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             format++;
             continue;
         } else {
-#ifdef PRINTF_SUPPORT_FLOAT
-            startformat = (char *)format;
-#endif
             // yes, evaluate it
             format++;
         }
@@ -876,7 +797,7 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             const int w = va_arg(va, int);
             if (w < 0) {
                 flags |= FLAGS_LEFT; // reverse padding
-                width = (unsigned int)-w;
+                width = 0U - (unsigned int)w;
             } else {
                 width = (unsigned int)w;
             }
@@ -892,9 +813,23 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                 precision = safec_atoi(&format);
             } else if (*format == '*') {
                 const int prec = (int)va_arg(va, int);
-                precision = prec > 0 ? (unsigned int)prec : 0U;
+                // a negative precision is taken as if it were omitted
+                if (prec >= 0) {
+                    precision = (unsigned int)prec;
+                } else {
+                    flags &= ~FLAGS_PRECISION;
+                }
                 format++;
             }
+        }
+
+        // as libc, which fails with EOVERFLOW
+        if (unlikely(width > 2147483614 || precision > 2147483614)) {
+            char msg[80];
+            snprintf(msg, sizeof msg, "%s: width or precision exceeds max",
+                     funcname);
+            invoke_safe_str_constraint_handler(msg, buffer, ESLEMAX);
+            return -(ESLEMAX);
         }
 
         // evaluate length field
@@ -999,24 +934,27 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                     const long long value = va_arg(va, long long);
                     idx = safec_ntoa_long_long(
                         out, funcname, buffer, idx, bufsize,
-                        (unsigned long long)(value > 0 ? value : 0 - value),
+                        value > 0 ? (unsigned long long)value
+                                  : 0ULL - (unsigned long long)value,
                         value < 0, base, precision, width, flags);
 #endif
                 } else if (flags & FLAGS_LONG) {
                     const long value = va_arg(va, long);
                     idx = safec_ntoa_long(
                         out, funcname, buffer, idx, bufsize,
-                        (unsigned long)(value > 0 ? value : 0 - value),
+                        value > 0 ? (unsigned long)value
+                                  : 0UL - (unsigned long)value,
                         value < 0, base, precision, width, flags);
                 } else {
                     const int value =
-                        (flags & FLAGS_CHAR)    ? (char)va_arg(va, int)
+                        (flags & FLAGS_CHAR)    ? (signed char)va_arg(va, int)
                         : (flags & FLAGS_SHORT) ? (short int)va_arg(va, int)
                                                 : va_arg(va, int);
-                    idx = safec_ntoa_long(
-                        out, funcname, buffer, idx, bufsize,
-                        (unsigned int)(value > 0 ? value : 0 - value),
-                        value < 0, base, precision, width, flags);
+                    idx = safec_ntoa_long(out, funcname, buffer, idx, bufsize,
+                                          value > 0 ? (unsigned int)value
+                                                    : 0U - (unsigned int)value,
+                                          value < 0, base, precision, width,
+                                          flags);
                 }
             } else {
                 // unsigned
@@ -1049,177 +987,98 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
 #ifdef PRINTF_SUPPORT_FLOAT
         case 'f':
         case 'F':
-            if (*format == 'F')
-                flags |= FLAGS_UPPERCASE;
-            format++;
-#ifdef PRINTF_SUPPORT_LONG_DOUBLE
-            if (flags & FLAGS_LONG_DOUBLE) {
-                if (*format) {
-                    unsigned off = format - startformat;
-                    char *s = (char *)malloc(off + 1);
-                    if (!s) {
-                        invoke_safe_str_constraint_handler(
-                            "vsnprintf_s: malloc format arg failed", buffer,
-                            RCNEGATE(ENOMEM));
-                        return -(ENOMEM);
-                    }
-                    memcpy(s, startformat, off);
-                    s[off] = '\0';
-                    idx = safec_ftoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, s);
-                    free(s);
-                } else { // already at end
-                    idx = safec_ftoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, startformat);
-                }
-            } else
-#endif
-            {
-                idx = safec_ftoa(out, funcname, buffer, idx, bufsize,
-                                 va_arg(va, double), precision, width, flags);
-            }
-            break;
 #ifdef PRINTF_SUPPORT_EXPONENTIAL
         case 'e':
         case 'E':
         case 'g':
         case 'G':
-            if ((*format == 'g') || (*format == 'G'))
-                flags |= FLAGS_ADAPT_EXP;
-            if ((*format == 'E') || (*format == 'G'))
-                flags |= FLAGS_UPPERCASE;
-            format++;
-#ifdef PRINTF_SUPPORT_LONG_DOUBLE
-            if (flags & FLAGS_LONG_DOUBLE) {
-                if (*format) {
-                    unsigned off = format - startformat;
-                    char *s = (char *)malloc(off + 1);
-                    if (!s) {
-                        invoke_safe_str_constraint_handler(
-                            "vsnprintf_s: malloc format arg failed", buffer,
-                            RCNEGATE(ENOMEM));
-                        return -(ENOMEM);
-                    }
-                    memcpy(s, startformat, off);
-                    s[off] = '\0';
-                    idx = safec_etoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, s);
-                    free(s);
-                } else {
-                    idx = safec_etoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, startformat);
-                }
-            } else
-#endif
-            {
-                idx = safec_etoa(out, funcname, buffer, idx, bufsize,
-                                 va_arg(va, double), precision, width, flags);
-            }
-            break;
         case 'a':
         case 'A':
-            if (*format == 'A')
+#endif
+        {
+            const char conv = (char)(*format | 0x20); // lowercase
+            if (*format < 'a')
                 flags |= FLAGS_UPPERCASE;
-            format++;
 #ifdef PRINTF_SUPPORT_LONG_DOUBLE
             if (flags & FLAGS_LONG_DOUBLE) {
-                if (*format) {
-                    unsigned off = format - startformat;
-                    char *s = (char *)malloc(off + 1);
-                    if (!s) {
-                        invoke_safe_str_constraint_handler(
-                            "vsnprintf_s: malloc format arg failed", buffer,
-                            RCNEGATE(ENOMEM));
-                        return -(ENOMEM);
-                    }
-                    memcpy(s, startformat, off);
-                    s[off] = '\0';
-                    idx = safec_atoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, s);
-                    free(s);
-                } else {
-                    idx = safec_atoa_long(out, funcname, buffer, idx, bufsize,
-                                          va_arg(va, long double), precision,
-                                          width, flags, startformat);
-                }
+                const long double value = va_arg(va, long double);
+                if (value != value || _ISINFL(value))
+                    idx = safec_naninf(out, buffer, idx, bufsize,
+                                       value != value, value < 0, width, flags);
+                else
+                    idx = safec_dtoa_libc(out, funcname, buffer, idx, bufsize,
+                                          value, precision, width, flags, conv);
             } else
 #endif
             {
-                if (*format) {
-                    unsigned off = format - startformat;
-                    char *s = (char *)malloc(off + 1);
-                    if (!s) {
-                        invoke_safe_str_constraint_handler(
-                            "vsnprintf_s: malloc format arg failed", buffer,
-                            RCNEGATE(ENOMEM));
-                        return -(ENOMEM);
-                    }
-                    memcpy(s, startformat, off);
-                    s[off] = '\0';
-                    idx = safec_atoa(out, funcname, buffer, idx, bufsize,
-                                     va_arg(va, double), precision, width,
-                                     flags, s);
-                    free(s);
-                } else {
-                    idx = safec_atoa(out, funcname, buffer, idx, bufsize,
-                                     va_arg(va, double), precision, width,
-                                     flags, startformat);
-                }
+                const double value = va_arg(va, double);
+                if (conv == 'f')
+                    idx = safec_ftoa(out, funcname, buffer, idx, bufsize, value,
+                                     precision, width, flags);
+                else if (value != value || isinf(value))
+                    idx = safec_naninf(out, buffer, idx, bufsize,
+                                       value != value, value < 0, width, flags);
+                else
+                    idx = safec_dtoa_libc(out, funcname, buffer, idx, bufsize,
+                                          value, precision, width, flags, conv);
             }
+            format++;
             break;
-#endif // PRINTF_SUPPORT_EXPONENTIAL
+        }
 #endif // PRINTF_SUPPORT_FLOAT
         case 'c': {
-            unsigned int l = 1U;
-            char wstr[5];
+            unsigned int l = 1U, i;
+#ifndef SAFECLIB_DISABLE_WCHAR
+            char wstr[MB_LEN_MAX];
+#else
+            char wstr[1];
+#endif
             if (flags & FLAGS_LONG) {
 #ifndef SAFECLIB_DISABLE_WCHAR
-                int len = wctomb(wstr, va_arg(va, int));
-                if (len <= 0 || len > 4) {
+                mbstate_t st;
+                size_t len;
+#if WINT_MAX < INT_MAX
+                const wint_t wc = (wint_t)va_arg(va, int);
+#else
+                const wint_t wc = va_arg(va, wint_t);
+#endif
+                memset(&st, 0, sizeof(st));
+                len = wcrtomb(wstr, (wchar_t)wc, &st);
+                if (len == (size_t)-1) {
                     char msg[80];
-                    snprintf(msg, sizeof msg, "%s: wctomb for %%lc arg failed",
+                    snprintf(msg, sizeof msg, "%s: wcrtomb for %%lc arg failed",
                              funcname);
                     invoke_safe_str_constraint_handler(msg, buffer,
                                                        RCNEGATE(EILSEQ));
                     return -(EILSEQ);
                 }
-                wstr[len] = '\0';
+                l = (unsigned int)len;
 #else
                 char msg[80];
                 snprintf(msg, sizeof msg, "%s: unsupported %%lc arg", funcname);
                 invoke_safe_str_constraint_handler(msg, buffer, RCNEGATE(1));
                 return -1;
 #endif
+            } else {
+                wstr[0] = (char)va_arg(va, int);
             }
             // pre padding
             if (!(flags & FLAGS_LEFT)) {
-                while (l++ < width) {
+                for (i = l; i < width; i++) {
                     rc = out(' ', buffer, idx++, bufsize);
                     if (unlikely(rc < 0))
                         return rc;
                 }
             }
-            // char output
-            if (flags & FLAGS_LONG) {
-                char *p = &wstr[0];
-                while (*p != 0) {
-                    rc = out(*(p++), buffer, idx++, bufsize);
-                    if (unlikely(rc < 0))
-                        return rc;
-                }
-            } else {
-                rc = out((char)va_arg(va, int), buffer, idx++, bufsize);
+            // char output, also a NUL char
+            for (i = 0; i < l; i++) {
+                rc = out(wstr[i], buffer, idx++, bufsize);
                 if (unlikely(rc < 0))
                     return rc;
             }
             // post padding
             if (flags & FLAGS_LEFT) {
-                while (l++ < width) {
+                for (i = l; i < width; i++) {
                     rc = out(' ', buffer, idx++, bufsize);
                     if (unlikely(rc < 0))
                         return rc;
@@ -1230,44 +1089,42 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
         }
 
         case 's': {
-            char *p, *op;
-            unsigned int l;
+            const char *p = NULL;
+            unsigned int l, i;
+#ifndef SAFECLIB_DISABLE_WCHAR
+            const wchar_t *lp = NULL;
+            char mb[MB_LEN_MAX];
+            mbstate_t st;
+            size_t k, len;
+#endif
             if (flags & FLAGS_LONG) {
 #ifndef SAFECLIB_DISABLE_WCHAR
-                size_t len;
-                errno_t err;
-                const wchar_t *lp = va_arg(va, wchar_t *);
+                lp = va_arg(va, wchar_t *);
                 if (!lp) {
                     char msg[80];
                     snprintf(msg, sizeof msg, "%s: %%ls arg is null", funcname);
                     invoke_safe_str_constraint_handler(msg, buffer, ESNULLP);
                     return -(ESNULLP);
                 }
-                l = (flags & FLAGS_PRECISION)
-                        ? (precision ? (unsigned int)wcsnlen_s(lp, precision)
-                                     : 0)
-                        : (unsigned int)wcsnlen_s(lp, RSIZE_MAX_WSTR);
-                p = (char *)malloc(l + 1);
-                if (!p) {
-                    invoke_safe_str_constraint_handler(
-                        "vsnprintf_s: malloc precision arg failed", buffer,
-                        RCNEGATE(ENOMEM));
-                    return -(ENOMEM);
-                }
-                if (l == 0) {
-                    p[0] = '\0';
-                } else {
-                    err = wcstombs_s(&len, p, l + 1, lp, l);
-                    if (err != EOK) {
+                // the number of bytes of the converted string. The precision
+                // limits the bytes, without a partial multibyte char.
+                memset(&st, 0, sizeof(st));
+                l = 0;
+                for (k = 0;
+                     (!(flags & FLAGS_PRECISION) || l < precision) && lp[k];
+                     k++) {
+                    len = wcrtomb(mb, lp[k], &st);
+                    if (len == (size_t)-1) {
                         char msg[80];
                         snprintf(msg, sizeof msg,
-                                 "%s: wcstombs_s for %%ls arg failed",
-                                 funcname);
+                                 "%s: wcrtomb for %%ls arg failed", funcname);
                         invoke_safe_str_constraint_handler(msg, buffer,
-                                                           RCNEGATE(err));
-                        free(p);
-                        return -err;
+                                                           RCNEGATE(EILSEQ));
+                        return -(EILSEQ);
                     }
+                    if ((flags & FLAGS_PRECISION) && len > precision - l)
+                        break;
+                    l += (unsigned int)len;
                 }
 #else
                 {
@@ -1294,42 +1151,43 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                 char msg[80];
                 snprintf(msg, sizeof msg, "%s: %%s arg exceeds dmax", funcname);
                 invoke_safe_str_constraint_handler(msg, buffer, ESNOSPC);
-                if (flags & FLAGS_LONG)
-                    free(p);
                 return -(ESNOSPC);
             }
             // pre padding
-            if (flags & FLAGS_PRECISION) {
-                l = (l < precision ? l : precision);
-            }
             if (!(flags & FLAGS_LEFT)) {
-                while (l++ < width) {
+                for (i = l; i < width; i++) {
                     rc = out(' ', buffer, idx++, bufsize);
-                    if (unlikely(rc < 0)) {
-                        if (flags & FLAGS_LONG)
-                            free(p);
+                    if (unlikely(rc < 0))
                         return rc;
-                    }
                 }
             }
-            op = p;
             // string output
-            while ((!(flags & FLAGS_PRECISION) || precision > 0) && (*p != 0)) {
-                if (flags & FLAGS_PRECISION) {
-                    precision--;
-                }
-                rc = out(*(p++), buffer, idx++, bufsize);
-                if (unlikely(rc < 0)) { // eg.  EBADF write to closed file
-                    if (flags & FLAGS_LONG)
-                        free(op);
-                    return rc;
+            if (p) {
+                for (i = 0; i < l; i++) {
+                    rc = out(p[i], buffer, idx++, bufsize);
+                    if (unlikely(rc < 0)) // eg.  EBADF write to closed file
+                        return rc;
                 }
             }
-            if (flags & FLAGS_LONG)
-                free(op);
+#ifndef SAFECLIB_DISABLE_WCHAR
+            else {
+                // convert again, l bytes
+                memset(&st, 0, sizeof(st));
+                for (k = 0, i = 0; i < l; k++) {
+                    size_t j;
+                    len = wcrtomb(mb, lp[k], &st);
+                    for (j = 0; j < len; j++) {
+                        rc = out(mb[j], buffer, idx++, bufsize);
+                        if (unlikely(rc < 0))
+                            return rc;
+                    }
+                    i += (unsigned int)len;
+                }
+            }
+#endif
             // post padding
             if (flags & FLAGS_LEFT) {
-                while (l++ < width) {
+                for (i = l; i < width; i++) {
                     rc = out(' ', buffer, idx++, bufsize);
                     if (unlikely(rc < 0))
                         return rc;
@@ -1367,12 +1225,6 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
             format++;
             break;
 
-        case 'n': {
-            char msg[80];
-            snprintf(msg, sizeof msg, "%s: illegal %%n", funcname);
-            invoke_safe_str_constraint_handler(msg, NULL, EINVAL);
-            return -1;
-        }
         default:
             // illegal % format-specifier
 #ifndef ENABLE_ILLEGAL_FORMATSPECIFIER
@@ -1449,9 +1301,11 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
  * @retval  -ESNULLP    when \c dest or fmt is NULL pointer, or
  *                      when a \c %s argument is NULL
  * @retval  -ESZEROL    when \c dmax == 0
- * @retval  -ESLEMAX    when \c dmax > \c RSIZE_MAX_STR
+ * @retval  -ESLEMAX    when \c dmax > \c RSIZE_MAX_STR, or a numeric width or
+ *                      precision exceeds INT_MAX - 33
  * @retval  -EOVERFLOW  when \c dmax > size of dest
  * @retval  -EINVAL     when fmt contains %n
+ * @retval  -EILSEQ     when a \c %lc or \c %ls arg is not convertible
  * @retval  -ENOMEM     when malloc fails
  *
  * @see
@@ -1466,7 +1320,6 @@ EXPORT int _vsnprintf_s_chk(char *restrict dest, rsize_t dmax,
                             va_list ap)
 #endif
 {
-    const char *p;
     int ret;
 
     if (unlikely(dest == NULL || fmt == NULL)) {
@@ -1492,16 +1345,6 @@ EXPORT int _vsnprintf_s_chk(char *restrict dest, rsize_t dmax,
                                              dest, destbos));
         }
     }
-    // catch %n early, before it outputs anything
-    if (unlikely((p = strnstr(fmt, "%n", RSIZE_MAX_STR)))) {
-        /* at the beginning or if inside, not %%n */
-        if ((p - fmt == 0) || *(p - 1) != '%') {
-            invoke_safe_str_constraint_handler("vsnprintf_s: illegal %n", dest,
-                                               EINVAL);
-            return -(EINVAL);
-        }
-    }
-
     errno = 0;
     ret =
         safec_vsnprintf_s(safec_out_buffer, "vsnprintf_s", dest, dmax, fmt, ap);

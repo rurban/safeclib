@@ -110,7 +110,7 @@ EXPORT int _vswprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
                             va_list ap)
 #endif
 {
-    wchar_t *p;
+    const wchar_t *p;
     int ret = -1;
     const size_t destsz = dmax * sizeof(wchar_t);
 #ifndef HAVE_VSNWPRINTF_S
@@ -137,39 +137,29 @@ EXPORT int _vswprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
         }
     }
 
-    if (unlikely(fmt == NULL)) {
-        invoke_safe_str_constraint_handler("vswprintf_s: fmt is null",
-                                           (void *)dest, ESNULLP);
-        return -(ESNULLP);
-    }
-
     if (unlikely(dmax == 0)) {
         invoke_safe_str_constraint_handler("vswprintf_s: dmax is 0",
                                            (void *)dest, ESZEROL);
         return -(ESZEROL);
     }
 
-#if defined(HAVE_WCSSTR) || !defined(SAFECLIB_DISABLE_EXTENSIONS)
-    if (unlikely((p = wcsstr((wchar_t *)fmt, L"%n")))) {
-        if ((p - fmt == 0) || *(p - 1) != L'%') {
+    if (unlikely(fmt == NULL)) {
+        invoke_safe_str_constraint_handler("vswprintf_s: fmt is null",
+                                           (void *)dest, ESNULLP);
+        return -(ESNULLP);
+    }
+
+    /* any %n, also with flags, width, precision or length modifiers */
+    for (p = fmt; (p = wcschr(p, L'%')); p++) {
+        p += 1 + wcsspn(p + 1, L"-+ #0123456789.*'$hlLjztqI");
+        if (*p == L'n') {
             invoke_safe_str_constraint_handler("vswprintf_s: illegal %n",
                                                (void *)dest, EINVAL);
             return -(EINVAL);
         }
+        if (!*p)
+            break;
     }
-#elif defined(HAVE_WCSCHR)
-    if (unlikely((p = wcschr(fmt, flen, L'n')))) {
-        /* at the beginning or if inside, not %%n */
-        if (((p - fmt >= 1) && *(p - 1) == L'%') &&
-            ((p - fmt == 1) || *(p - 2) != L'%')) {
-            invoke_safe_str_constraint_handler("vswprintf_s: illegal %n",
-                                               (void *)dest, EINVAL);
-            return -(EINVAL);
-        }
-    }
-#else
-#error need wcsstr or wcschr
-#endif
 
     errno = 0;
     /* C11 solves the ESNOSPC problem */
@@ -178,36 +168,37 @@ EXPORT int _vswprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
 #else
     va_copy(ap2, ap);
     ret = vswprintf(dest, dmax, fmt, ap);
+#ifdef SAFECLIB_STR_NULL_SLACK
+    /* null the slack after the terminating NUL */
+    if (ret >= 0 && (rsize_t)ret + 1 < dmax)
+        memset(&dest[ret + 1], 0, (dmax - ret - 1) * sizeof(wchar_t));
+#endif
 
     /* check for ESNOSPC or some other error */
     if (unlikely(ret == -1)) {
-        /* a temp. buffer to find out if it would fit; on the heap, a static
-         * one is not thread-safe */
-        wchar_t *tmp;
-        if (dmax == 1)
-            goto nospc;
-        tmp = (wchar_t *)malloc(RSIZE_MAX_WSTR * sizeof(wchar_t));
-        if (!tmp)
-            return -(ESNOSPC);
-        ret = vswprintf(tmp, RSIZE_MAX_WSTR, fmt, ap2);
-        free(tmp);
-        if (ret > 0) {
-        nospc:
-            errno = 0;
-            handle_werror(dest, dmax, "vswprintf_s: len exceeds dmax", ESNOSPC);
-            return -(ESNOSPC);
+        if (dmax == 1) {
+            ret = (int)dmax;
+        } else {
+            /* a temp. buffer to find out if it would fit; on the heap, a
+             * static one is not thread-safe */
+            wchar_t *tmp = (wchar_t *)malloc(RSIZE_MAX_WSTR * sizeof(wchar_t));
+            if (!tmp) {
+                va_end(ap2);
+                return -(ESNOSPC);
+            }
+            ret = vswprintf(tmp, RSIZE_MAX_WSTR, fmt, ap2);
+            free(tmp);
+            if (ret > 0)
+                ret = (int)dmax; /* exceeds dmax */
         }
     }
+    va_end(ap2);
 #endif
 
     if (unlikely(ret >= (int)dmax)) {
-#ifdef HAVE_VSNWPRINTF_S
         errno = 0;
         handle_werror(dest, dmax, "vswprintf_s: len exceeds dmax", ESNOSPC);
         return -(ESNOSPC);
-#else
-        goto nospc; /* probably dead code. vswprintf will cut this already */
-#endif
     } else if (unlikely(ret < 0)) {
 #ifndef HAVE_VSNWPRINTF_S
         char errstr[128] = "vswprintf_s: ";

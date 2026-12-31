@@ -433,8 +433,10 @@ int test_vsnprintf_s(void) {
     CHK(4, "0xf", 4, "%#x", 255u)
 
     /* illegal formats */
-    CHK(-1, "", LEN, "%5n", 1)
-    CHK(-1, "", LEN, "%hhn", 1)
+    CHK(-EINVAL, "", LEN, "%5n", 1)
+    CHK(-EINVAL, "", LEN, "%hhn", 1)
+    CHK(-EINVAL, "", LEN, "%%%n", 1)
+    CHK(-EINVAL, "", LEN, "%%n%ln", 1)
     CHK(-1, "", LEN, "abc%")
     CHK(-1, "", LEN, "%l")
 #ifndef ENABLE_ILLEGAL_FORMATSPECIFIER

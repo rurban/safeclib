@@ -129,7 +129,7 @@ EXPORT errno_t _wcsncat_s_chk(wchar_t *restrict dest, rsize_t dmax,
     }
     CHK_SRCW_NULL_CLEAR("wcsncat_s", src)
     if (unlikely(slen > RSIZE_MAX_WSTR)) {
-        handle_werror(dest, wcsnlen_s(dest, dmax),
+        handle_werror(dest, _wcsnlen_s_uchk(dest, dmax),
                       "wcsncat_s: slen exceeds max", ESLEMAX);
         return RCNEGATE(ESLEMAX);
     }
@@ -137,7 +137,7 @@ EXPORT errno_t _wcsncat_s_chk(wchar_t *restrict dest, rsize_t dmax,
         BND_CHK_PTR_BOUNDS(src, slen * sizeof(wchar_t));
     } else {
         if (unlikely(slen * sizeof(wchar_t) > srcbos)) {
-            handle_werror(dest, wcsnlen_s(dest, dmax),
+            handle_werror(dest, _wcsnlen_s_uchk(dest, dmax),
                           "wcsncat_s: slen exceeds src", EOVERFLOW);
             return RCNEGATE(EOVERFLOW);
         }
@@ -146,7 +146,7 @@ EXPORT errno_t _wcsncat_s_chk(wchar_t *restrict dest, rsize_t dmax,
     if (unlikely(slen == 0)) {
         /* Special case, analog to msvcrt: when dest is big enough
            return EOK, but clear dest. */
-        errno_t error = (wcsnlen_s(dest, dmax) < dmax) ? EOK : ESZEROL;
+        errno_t error = (_wcsnlen_s_uchk(dest, dmax) < dmax) ? EOK : ESZEROL;
         handle_werror(dest, dmax, "wcsncat_s: slen is 0", error);
         return RCNEGATE(error);
     }

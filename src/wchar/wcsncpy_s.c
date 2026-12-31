@@ -64,7 +64,7 @@
  * @param[in]   slen  maximum number of wide characters to copy
  *
  * @pre Neither dest nor src shall be a null pointer.
- * @pre dmax shall not be greater than RSIZE_MAX_WSTR.
+ * @pre dmax shall not be greater than RSIZE_MAX_WSTR and size of dest.
  * @pre dmax shall not equal zero.
  * @pre If slen is either greater than or equal to dmax, then dmax should
  *      be more than wcsnlen_s(src,dmax) to avoid truncation.
@@ -102,10 +102,6 @@ EXPORT errno_t _wcsncpy_s_chk(wchar_t *restrict dest, rsize_t dmax,
     const wchar_t *overlap_bumper;
     const size_t destsz = dmax * sizeof(wchar_t);
 
-    if (unlikely(slen == 0 && dest && dmax)) {
-        *dest = L'\0';
-        return EOK;
-    }
     CHK_DEST_NULL("wcsncpy_s")
     CHK_DMAX_ZERO("wcsncpy_s")
     if (destbos == BOS_UNKNOWN) {
@@ -114,18 +110,25 @@ EXPORT errno_t _wcsncpy_s_chk(wchar_t *restrict dest, rsize_t dmax,
     } else {
         CHK_DESTW_OVR_CLEAR("wcsncpy_s", destsz, destbos)
     }
+    if (unlikely(slen == 0)) {
+        /* as in the msvcrt src is not checked then */
+#ifdef SAFECLIB_STR_NULL_SLACK
+        memset(dest, 0, dmax * sizeof(wchar_t));
+#else
+        *dest = L'\0';
+#endif
+        return EOK;
+    }
     CHK_SRCW_NULL_CLEAR("wcsncpy_s", src)
     if (unlikely(slen > RSIZE_MAX_WSTR)) {
-        handle_werror(dest, wcslen(dest), "wcsncpy_s: slen exceeds max",
-                      ESLEMAX);
+        handle_werror(dest, dmax, "wcsncpy_s: slen exceeds max", ESLEMAX);
         return RCNEGATE(ESLEMAX);
     }
     if (srcbos == BOS_UNKNOWN) {
         BND_CHK_PTR_BOUNDS(src, slen * sizeof(wchar_t));
     } else {
         if (unlikely(slen * sizeof(wchar_t) > srcbos)) {
-            handle_werror(dest, wcsnlen_s(dest, dmax),
-                          "wcsncpy_s: slen exceeds src", EOVERFLOW);
+            handle_werror(dest, dmax, "wcsncpy_s: slen exceeds src", EOVERFLOW);
             return RCNEGATE(EOVERFLOW);
         }
     }

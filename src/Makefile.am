@@ -418,6 +418,26 @@ update-norm-tables:
 
 .PHONY: update-norm-tables
 
+# The library instrumented for the libFuzzer harnesses in tests/fuzz,
+# built by make fuzz in the top directory.
+FUZZ_CC = clang
+FUZZ_CFLAGS = -g -O1 -fno-omit-frame-pointer \
+  -fsanitize=address,undefined -fno-sanitize-recover=undefined
+FUZZ_SRC = $(sort $(filter %.c,$(libsafec_la_SOURCES) $(libsafecu8_la_SOURCES) \
+  $(libmemprims_la_SOURCES) $(libsafeccore_la_SOURCES) $(libstdunsafe_la_SOURCES)))
+FUZZ_OBJ = $(FUZZ_SRC:%.c=fuzz/%.o)
+fuzz/%.o: %.c
+	@mkdir -p $(@D)
+	$(FUZZ_CC) $(DEFS) $(DEFAULT_INCLUDES) $(AM_CPPFLAGS) \
+	  -I$(top_builddir)/include -I$(srcdir) $(FUZZ_CFLAGS) \
+	  -fsanitize=fuzzer-no-link -MMD -MP -c $< -o $@
+-include $(FUZZ_OBJ:.o=.d)
+libsafec-fuzz.a: $(FUZZ_OBJ)
+	rm -f $@
+	$(AR) rcs $@ $(FUZZ_OBJ)
+clean-local:
+	rm -rf fuzz libsafec-fuzz.a
+
 # emacs flymake-mode
 check-syntax:
 	test -n "$(CHK_SOURCES)" && \

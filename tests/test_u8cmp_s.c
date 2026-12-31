@@ -138,9 +138,9 @@ int test_u8cmp_s(void) {
     strcpy((char *)str1, "a\xF4\x90\x80\x80");
     strcpy((char *)str2, "a");
     rc = u8cmp_s(str1, LEN, str2, &result);
-    ERR(ESLEMAX)
+    ERR(EILSEQ)
     rc = u8cmp_s(str2, LEN, str1, &result);
-    ERR(ESLEMAX)
+    ERR(EILSEQ)
 
     /*--------------------------------------------------*/
 
@@ -173,11 +173,11 @@ int test_u8cmp_s(void) {
         big1[12] = (char8_t)0x80;
         big1[13] = (char8_t)0x80;
         rc = u8cmp_s(big1, sizeof(big1), str2, &result);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
         rc = u8cmp_s(str2, LEN, big1, &result);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
         rc = u8cmp_s(big2, sizeof(big2), big1, &result);
-        ERR(ESLEMAX)
+        ERR(EILSEQ)
     }
 
     /*--------------------------------------------------*/

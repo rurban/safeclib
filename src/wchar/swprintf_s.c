@@ -121,7 +121,7 @@ EXPORT int swprintf_s(wchar_t *restrict dest, rsize_t dmax,
 #endif
 {
     va_list ap, ap2;
-    wchar_t *p;
+    const wchar_t *p;
     int ret = -1;
     const size_t destsz = dmax * sizeof(wchar_t);
 #if !(defined(SAFECLIB_HAVE_C99) && !defined(TEST_MSVCRT))
@@ -148,15 +148,15 @@ EXPORT int swprintf_s(wchar_t *restrict dest, rsize_t dmax,
         }
     }
 
-    if (unlikely(fmt == NULL)) {
-        invoke_safe_str_constraint_handler("swprintf_s: fmt is null",
-                                           (void *)dest, ESNULLP);
-        return -(ESNULLP);
-    }
     if (unlikely(dmax == 0)) {
         invoke_safe_str_constraint_handler("swprintf_s: dmax is 0",
                                            (void *)dest, ESZEROL);
         return -(ESZEROL);
+    }
+    if (unlikely(fmt == NULL)) {
+        invoke_safe_str_constraint_handler("swprintf_s: fmt is null",
+                                           (void *)dest, ESNULLP);
+        return -(ESNULLP);
     }
 
     /* fmt + args might be empty which is then valid
@@ -167,33 +167,27 @@ EXPORT int swprintf_s(wchar_t *restrict dest, rsize_t dmax,
         return 0;
     }*/
 
-#if defined(HAVE_WCSSTR) || !defined(SAFECLIB_DISABLE_EXTENSIONS)
-    if (unlikely((p = wcsstr((wchar_t *)fmt, L"%n")))) {
-        if ((p - fmt == 0) || *(p - 1) != L'%') {
+    /* any %n, also with flags, width, precision or length modifiers */
+    for (p = fmt; (p = wcschr(p, L'%')); p++) {
+        p += 1 + wcsspn(p + 1, L"-+ #0123456789.*'$hlLjztqI");
+        if (*p == L'n') {
             invoke_safe_str_constraint_handler("swprintf_s: illegal %n",
                                                (void *)dest, EINVAL);
             return -(EINVAL);
         }
+        if (!*p)
+            break;
     }
-#elif defined(HAVE_WCSCHR)
-    if (unlikely((p = wcschr(fmt, flen, L'n')))) {
-        /* at the beginning or if inside, not %%n */
-        if (((p - fmt >= 1) && *(p - 1) == L'%') &&
-            ((p - fmt == 1) || *(p - 2) != L'%')) {
-            invoke_safe_str_constraint_handler("swprintf_s: illegal %n",
-                                               (void *)dest, EINVAL);
-            return -(EINVAL);
-        }
-    }
-#else
-#error need wcsstr or wcschr
-#endif
 
     errno = 0;
     va_start(ap, fmt);
-    va_copy(ap2, ap);
     ret = vswprintf(dest, dmax, fmt, ap);
     va_end(ap);
+#ifdef SAFECLIB_STR_NULL_SLACK
+    /* null the slack after the terminating NUL */
+    if (ret >= 0 && (rsize_t)ret + 1 < dmax)
+        memset(&dest[ret + 1], 0, (dmax - ret - 1) * sizeof(wchar_t));
+#endif
 
     /* check for ESNOSPC or some other error */
     if (unlikely(ret == -1)) {

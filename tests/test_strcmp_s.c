@@ -100,6 +100,11 @@ int test_strcmp_s(void) {
     rc = strcmp_s(str1, LEN, str4, &ind);
     ERR(ESUNTERM)
     INDZERO()
+
+    /* src is not read past dmax: equal */
+    rc = strcmp_s(str1, 4, str4, &ind);
+    ERR(EOK)
+    INDZERO()
 #endif
 #endif
     /*--------------------------------------------------*/

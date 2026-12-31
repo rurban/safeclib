@@ -84,7 +84,8 @@ unsigned long long safec_intscan(safec_scan_cursor *cur, unsigned base, int pok,
         errno = EINVAL;
         return 0;
     }
-    while (isspace((c = cur->get(cur->ctx))))
+    /* wide cursors return code points above 255: isspace() of them is UB */
+    while ((c = cur->get(cur->ctx)) <= 255 && isspace(c))
         ;
     if (c == '+' || c == '-') {
         neg = -(c == '-');

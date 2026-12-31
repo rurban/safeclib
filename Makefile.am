@@ -109,6 +109,10 @@ bin_SCRIPTS = \
 
 # Additional things to distribute
 EXTRA_DIST = $(SAFEC_INFRA) $(SAFEC_GENHEADERS) $(SAFEC_SLKM)
+EXTRA_DIST += $(wildcard $(top_srcdir)/tests/fuzz/*.[ch]) \
+	$(wildcard $(top_srcdir)/tests/fuzz/regress/*) \
+	$(wildcard $(top_srcdir)/tests/verify/*.[ch]) \
+	$(top_srcdir)/tests/verify/coverage.pl
 
 BUILT_SOURCES = $(top_srcdir)/.version
 
@@ -338,7 +342,107 @@ endif
 # Additional make rules
 # ===============================================
 
-.PHONY: cppcheck gcov docs man perf gh-pages release check-log check-wine lint lint-changed
+# libFuzzer harnesses: each tests/fuzz/fuzz_<func>.c decodes the input into
+# calls of <func> and checks the results and the memory safety
+# (tests/fuzz/fuzz.h), linked against src/libsafec-fuzz.a, the library built
+# with FUZZ_CC and ASan+UBSan. make fuzz builds and runs each for FUZZ_TIME
+# seconds on its corpus tests/fuzz/corpus/<name> (use make -j).
+FUZZ_CC = clang
+FUZZ_TIME = 60
+FUZZ_CFLAGS = -g -O1 -fno-omit-frame-pointer \
+  -fsanitize=address,undefined -fno-sanitize-recover=undefined
+FUZZ_NAMES = $(notdir $(basename $(wildcard $(top_srcdir)/tests/fuzz/fuzz_*.c)))
+FUZZ = $(addprefix tests/fuzz/,$(FUZZ_NAMES))
+FUZZ_LIB = src/libsafec-fuzz.a
+
+$(FUZZ_LIB): FORCE
+	$(MAKE) -C src libsafec-fuzz.a FUZZ_CC="$(FUZZ_CC)" FUZZ_CFLAGS="$(FUZZ_CFLAGS)"
+tests/fuzz/fuzz_% : $(top_srcdir)/tests/fuzz/fuzz_%.c $(wildcard $(top_srcdir)/tests/fuzz/*.h) $(FUZZ_LIB)
+	@mkdir -p tests/fuzz
+	$(FUZZ_CC) $(FUZZ_CFLAGS) -fsanitize=fuzzer -DHAVE_CONFIG_H -I$(top_builddir) \
+	  -I$(top_builddir)/include -I$(top_srcdir)/include $< $(FUZZ_LIB) -o $@
+fuzz-build: $(FUZZ)
+fuzz-run-% : tests/fuzz/fuzz_%
+	@n=fuzz_$*; mkdir -p tests/fuzz/corpus/$$n; \
+	if ./$< -max_total_time=$(FUZZ_TIME) -print_final_stats=1 \
+	    -artifact_prefix=tests/fuzz/$$n- tests/fuzz/corpus/$$n > tests/fuzz/$$n.log 2>&1; \
+	then echo "$$n: ok $$(grep -E "DONE" tests/fuzz/$$n.log | tail -1)"; \
+	else echo "$$n: FAILED, see tests/fuzz/$$n.log and tests/fuzz/$$n-*"; exit 1; fi
+fuzz: $(FUZZ_NAMES:fuzz_%=fuzz-run-%)
+# replay the inputs that found bugs: tests/fuzz/regress/<name>-<n> on fuzz_<name>
+fuzz-regress: $(FUZZ)
+	@fail=0; for r in $(top_srcdir)/tests/fuzz/regress/*; do test -f "$$r" || continue; \
+	  n=$${r##*/}; n=$${n%-*}; \
+	  ./tests/fuzz/fuzz_$$n $$r > /dev/null 2>&1 || { fail=1; echo "$$r: FAILED"; }; done; \
+	  test $$fail = 0 && echo "fuzz-regress: all passed"; exit $$fail
+FORCE:
+
+# Bounded model checking: each tests/verify/*.c is compiled and run natively
+# with fixed values, then model checked with nondeterministic values
+# (-DVERIFY_NONDET, see tests/verify/verify.h). Prefers esbmc (with a
+# solver), falls back to cbmc, else only runs natively.
+# Override with VERIFIER=esbmc|cbmc|none, ESBMC=/path/to/esbmc.
+VERIFY = $(patsubst $(top_srcdir)/%.c,%,$(wildcard $(top_srcdir)/tests/verify/*.c))
+ESBMC = esbmc
+VERIFY_UNWIND = 6
+# seconds per model checker run, enforced by timeout(1): exit code 124
+VERIFY_TIMEOUT = 300
+VERIFY_CPPFLAGS = -DHAVE_CONFIG_H -I$(top_builddir) -I$(top_builddir)/include \
+  -I$(top_srcdir)/include -I$(top_builddir)/src -I$(top_srcdir)/src \
+  -I$(top_srcdir)/tests/verify
+# The unwind bound must exceed the longest loop of a test, else esbmc cuts it
+# short and proves less. Full binary searches in the case and grapheme tables:
+$(addprefix tests/verify/,towlower towupper towfc_s wcsupr_s): VERIFY_UNWIND = 130
+tests/verify/u8width_s: VERIFY_UNWIND = 12
+# the 26 byte result
+$(addprefix tests/verify/,asctime_s ctime_s): VERIFY_UNWIND = 28
+# the 6 char minimal password
+tests/verify/strispassword_s: VERIFY_UNWIND = 8
+# buffers of at most 3 elements, time out with more
+$(addprefix tests/verify/,memccpy_s memccpy_s-2): VERIFY_UNWIND = 4
+$(addprefix tests/verify/,u8fcu8_s u8ifcu8_s): VERIFY_UNWIND = 3
+# relational pointer comparisons between objects are the overlap checks
+ESBMC_CHECKS = --force-malloc-success --memory-leak-check --overflow-check \
+  --no-pointer-relation-check --no-unwinding-assertions --unwind $(VERIFY_UNWIND)
+CBMC_CHECKS = --bounds-check --pointer-check --memory-leak-check \
+  --div-by-zero-check --signed-overflow-check --pointer-overflow-check \
+  --undefined-shift-check --unwind $(VERIFY_UNWIND)
+# detected lazily, once, only when a verify target needs it
+VERIFIER_DETECT = $(shell \
+  if $(ESBMC) --list-solvers 2>&1 | grep -qE 'z3|boolector|bitwuzla|cvc5'; then echo esbmc; \
+  elif command -v cbmc >/dev/null 2>&1; then echo cbmc; else echo none; fi)
+VERIFIER = $(eval VERIFIER := $(VERIFIER_DETECT))$(VERIFIER)
+
+# a failed or timed out model check must not leave an up-to-date target
+.DELETE_ON_ERROR:
+
+# The model checker output is kept in tests/verify/<name>.log, the library
+# sources included by a test in <name>.d: a changed source is verified again.
+tests/verify/% : $(top_srcdir)/tests/verify/%.c $(wildcard $(top_srcdir)/tests/verify/*.h)
+	@mkdir -p tests/verify
+	$(CC) $(VERIFY_CPPFLAGS) -g -O1 -MMD -MF $@.d -MT $@ $< -o $@ && ./$@
+	@case "$(VERIFIER)" in \
+	  esbmc) cmd="$(ESBMC) $(ESBMC_CHECKS) --quiet $(VERIFY_CPPFLAGS) -DVERIFY_NONDET $<" ;; \
+	  cbmc)  cmd="cbmc $(CBMC_CHECKS) --compact-trace $(VERIFY_CPPFLAGS) -DVERIFY_NONDET $<" ;; \
+	  *)     echo "no esbmc (with a solver) or cbmc found: $@ only run natively"; exit 0 ;; \
+	esac; \
+	if timeout $(VERIFY_TIMEOUT) $$cmd > $@.log 2>&1; \
+	then echo "$@: $$(grep VERIFICATION $@.log | tail -1)"; \
+	else rc=$$?; tail -30 $@.log; \
+	  if test $$rc = 124; then echo "$@: TIMEOUT after $(VERIFY_TIMEOUT)s"; \
+	  else echo "$@: FAILED, see $@.log"; fi; exit $$rc; fi
+-include $(wildcard tests/verify/*.d)
+
+verify: $(VERIFY)
+	@echo "verified with $(VERIFIER)"
+
+# fails below VERIFY_COVERAGE_MIN percent of the tested functions verified
+VERIFY_COVERAGE_MIN = 70
+verify-coverage:
+	$(PERL) $(top_srcdir)/tests/verify/coverage.pl --min=$(VERIFY_COVERAGE_MIN) $(top_srcdir)
+
+.PHONY: cppcheck gcov docs man perf gh-pages release check-log check-wine lint lint-changed \
+  fuzz fuzz-build fuzz-regress verify verify-coverage FORCE
 lint:
 	if command -v prek > /dev/null 2>&1; then prek run -a; \
 	elif command -v pre-commit > /dev/null 2>&1; then pre-commit run --all-files; fi

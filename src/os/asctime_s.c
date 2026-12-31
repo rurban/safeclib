@@ -123,7 +123,7 @@ EXPORT errno_t _asctime_s_chk(char *dest, rsize_t dmax, const struct tm *tm,
 
     CHK_DEST_NULL("asctime_s")
     if (unlikely(dmax < 26)) {
-        if (dmax)
+        if (dmax && destbos) /* not into a known empty dest */
             *dest = '\0';
         invoke_safe_str_constraint_handler("asctime_s: dmax is too small", NULL,
                                            ESLEMIN);

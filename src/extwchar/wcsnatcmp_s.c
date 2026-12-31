@@ -67,10 +67,12 @@
  *
  * @return  The error code of the result. On EOK see resultp.
  * @retval  EOK        when comparison is complete. See resultp
- * @retval  ESUNTERM   when dest or src is unterminated, or dmax is too small.
+ * @retval  ESUNTERM   when src is unterminated within smax, and equal so far.
+ *                     dest is compared up to dmax.
  * @retval  ESNULLP    when dest/src/resultp is NULL pointer
  * @retval  ESZEROL    when dmax/smax = 0
- * @retval  ESLEMAX    when dmax/smax > RSIZE_MAX_WSTR
+ * @retval  ESLEMAX    when dmax/smax > RSIZE_MAX_WSTR, or with
+ *                     wcsnaticmp_s() a cp > 0x10ffff
  * @retval  EOVERFLOW  when dmax/smax > size of dest/src (optionally, when the
  *                     compiler knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
@@ -80,51 +82,56 @@
  *    strnatcmp_s() wcscmp_s()
  */
 
-/* TODO: bounds check */
-static int compare_right(wchar_t const *a, wchar_t const *b) {
+/* Chars past na of a, or past nb of b, are taken as the NUL. */
+static int compare_right(wchar_t const *a, size_t na, wchar_t const *b,
+                         size_t nb) {
     int bias = 0;
+    size_t i;
 
     /* The longest run of digits wins.  That aside, the greatest
        value wins, but we can't know that it will until we've scanned
        both numbers to know that they have the same magnitude, so we
        remember it in BIAS. */
-    for (;; a++, b++) {
-        if (!iswdigit((wint_t)*a) && !iswdigit((wint_t)*b))
+    for (i = 0;; i++) {
+        const wchar_t ca = i < na ? a[i] : L'\0';
+        const wchar_t cb = i < nb ? b[i] : L'\0';
+        if (!iswdigit((wint_t)ca) && !iswdigit((wint_t)cb))
             return bias;
-        if (!iswdigit((wint_t)*a))
+        if (!iswdigit((wint_t)ca))
             return -1;
-        if (!iswdigit((wint_t)*b))
+        if (!iswdigit((wint_t)cb))
             return +1;
-        if (*a < *b) {
+        if (ca < cb) {
             if (!bias)
                 bias = -1;
-        } else if (*a > *b) {
+        } else if (ca > cb) {
             if (!bias)
                 bias = +1;
-        } else if (!*a && !*b)
-            return bias;
+        }
     }
-
-    return 0;
 }
 
-/* TODO: bounds check */
-static int compare_left(wchar_t const *a, wchar_t const *b) {
+/* Chars past na of a, or past nb of b, are taken as the NUL. */
+static int compare_left(wchar_t const *a, size_t na, wchar_t const *b,
+                        size_t nb) {
+    size_t i;
+
     /* Compare two left-aligned numbers: the first to have a
        different value wins. */
-    for (;; a++, b++) {
-        if (!iswdigit((wint_t)*a) && !iswdigit((wint_t)*b))
+    for (i = 0;; i++) {
+        const wchar_t ca = i < na ? a[i] : L'\0';
+        const wchar_t cb = i < nb ? b[i] : L'\0';
+        if (!iswdigit((wint_t)ca) && !iswdigit((wint_t)cb))
             return 0;
-        if (!iswdigit((wint_t)*a))
+        if (!iswdigit((wint_t)ca))
             return -1;
-        if (!iswdigit((wint_t)*b))
+        if (!iswdigit((wint_t)cb))
             return +1;
-        if (*a < *b)
+        if (ca < cb)
             return -1;
-        if (*a > *b)
+        if (ca > cb)
             return +1;
     }
-    return 0;
 }
 
 #ifdef FOR_DOXYGEN
@@ -154,7 +161,7 @@ EXPORT errno_t _wcsnatcmp_s_chk(const wchar_t *dest, rsize_t dmax,
         return RCNEGATE(ESZEROL);
     }
     if (destbos == BOS_UNKNOWN) {
-        CHK_DMAX_MAX("wcsnatcmp_s", RSIZE_MAX_STR)
+        CHK_DMAX_MAX("wcsnatcmp_s", RSIZE_MAX_WSTR)
         BND_CHK_PTR_BOUNDS(dest, destsz);
     } else {
         CHK_DESTW_OVR("wcsnatcmp_s", destsz, destbos)
@@ -177,24 +184,31 @@ EXPORT errno_t _wcsnatcmp_s_chk(const wchar_t *dest, rsize_t dmax,
     }
 
     if (fold_case) {
+        wchar_t *s1, *s2;
         rsize_t l1, l2;
         errno_t rc;
 
-        /* wcsfc_s needs 5 spare elements per char, and expands up to 4 */
-        d1 = (wchar_t *)malloc((4 * dmax + 5) * sizeof(wchar_t));
+        /* wcsfc_s needs 5 spare elements per char, and expands up to 4. It
+           reads src until its NUL, but dest may be unterminated within
+           dmax: fold a terminated copy, placed after the result. */
+        d1 = (wchar_t *)malloc((5 * dmax + 6) * sizeof(wchar_t));
         if (!d1) {
             invoke_safe_str_constraint_handler("wcsnatcmp_s"
                                                ": Cannot allocate memory",
                                                (void *)src, ENOMEM);
             return RCNEGATE(ENOMEM);
         }
-        rc = wcsfc_s(d1, 4 * dmax + 5, (wchar_t *restrict)dest, &l1);
+        s1 = d1 + 4 * dmax + 5;
+        for (l1 = 0; l1 < dmax && dest[l1]; l1++)
+            s1[l1] = dest[l1];
+        s1[l1] = L'\0';
+        rc = wcsfc_s(d1, 4 * dmax + 5, s1, &l1);
         if (rc != EOK) {
             free(d1);
             return rc;
         }
 
-        d2 = (wchar_t *)malloc((4 * smax + 5) * sizeof(wchar_t));
+        d2 = (wchar_t *)malloc((5 * smax + 6) * sizeof(wchar_t));
         if (!d2) {
             free(d1);
             invoke_safe_str_constraint_handler("wcsnatcmp_s"
@@ -202,7 +216,11 @@ EXPORT errno_t _wcsnatcmp_s_chk(const wchar_t *dest, rsize_t dmax,
                                                (void *)src, ENOMEM);
             return RCNEGATE(ENOMEM);
         }
-        rc = wcsfc_s(d2, 4 * smax + 5, (wchar_t *restrict)src, &l2);
+        s2 = d2 + 4 * smax + 5;
+        for (l2 = 0; l2 < smax && src[l2]; l2++)
+            s2[l2] = src[l2];
+        s2[l2] = L'\0';
+        rc = wcsfc_s(d2, 4 * smax + 5, s2, &l2);
         if (rc != EOK) {
             free(d1);
             free(d2);
@@ -220,22 +238,31 @@ EXPORT errno_t _wcsnatcmp_s_chk(const wchar_t *dest, rsize_t dmax,
         wchar_t ca = dest[ai];
         wchar_t cb = src[bi];
 
-        /* skip over leading spaces or zeros */
-        while (iswspace((wint_t)ca))
-            ca = dest[++ai];
+        /* skip over leading spaces. Only dmax chars of dest are compared,
+           reaching the end of src is an error */
+        while (iswspace((wint_t)ca)) {
+            if (++ai >= dmax)
+                goto eok;
+            ca = dest[ai];
+        }
 
-        while (iswspace((wint_t)cb))
-            cb = src[++bi];
+        while (iswspace((wint_t)cb)) {
+            if (unlikely(++bi >= smax))
+                goto unterm;
+            cb = src[bi];
+        }
 
         /* process run of digits */
         if (iswdigit((wint_t)ca) && iswdigit((wint_t)cb)) {
             fractional = (ca == L'0' || cb == L'0');
 
             if (fractional) {
-                if ((*resultp = compare_left(dest + ai, src + bi)) != 0) {
+                if ((*resultp = compare_left(dest + ai, dmax - ai, src + bi,
+                                             smax - bi)) != 0) {
                     goto eok;
                 }
-            } else if ((*resultp = compare_right(dest + ai, src + bi)) != 0) {
+            } else if ((*resultp = compare_right(dest + ai, dmax - ai, src + bi,
+                                                 smax - bi)) != 0) {
                 goto eok;
             }
         }
@@ -259,16 +286,8 @@ EXPORT errno_t _wcsnatcmp_s_chk(const wchar_t *dest, rsize_t dmax,
         ++ai;
         ++bi;
 
-        if (unlikely(bi >= smax)) {
-            invoke_safe_str_constraint_handler("wcsnatcmp_s"
-                                               ": src unterminated",
-                                               (void *)src, ESUNTERM);
-            if (fold_case) {
-                free(d1);
-                free(d2);
-            }
-            return RCNEGATE(ESUNTERM);
-        }
+        if (unlikely(bi >= smax))
+            goto unterm;
     }
 eok:
     if (fold_case) {
@@ -276,6 +295,16 @@ eok:
         free(d2);
     }
     return RCNEGATE(EOK);
+
+unterm:
+    invoke_safe_str_constraint_handler("wcsnatcmp_s"
+                                       ": src unterminated",
+                                       (void *)src, ESUNTERM);
+    if (fold_case) {
+        free(d1);
+        free(d2);
+    }
+    return RCNEGATE(ESUNTERM);
 }
 
 #ifdef __KERNEL__

@@ -51,10 +51,9 @@
  *    If \c dest is not null, the converted multibyte characters are
  *    stored in \c dest. Max. \c MB_CUR_MAX will be written to \c dest.
  *
- *    If \c dest is a null pointer, the call is equivalent to
- *    <tt>wcrtomb_s(&retval, buf, sizeof buf, L'\0', ps)</tt> with
- *    internal variables \c retval and \c buf (whose size is greater than
- *    \c MB_CUR_MAX).
+ *    If \c dest is a null pointer, \c *retvalp is set to a nonzero or
+ *    zero value, if the multibyte character encodings, respectively, do
+ *    or do not have state-dependent encodings, and EOK is returned.
  *
  *    If the environment macro __STDC_ISO_10646__ is defined, the
  *    values of type wchar_t are the same as the short identifiers of
@@ -123,6 +122,7 @@ EXPORT errno_t _wctomb_s_chk(int *restrict retvalp, char *restrict dest,
                              rsize_t dmax, wchar_t wc, const size_t destbos)
 #endif
 {
+    char mb[MB_LEN_MAX];
     int len;
     errno_t rc;
 #if defined(__CYGWIN__) && defined(__x86_64)
@@ -148,12 +148,16 @@ EXPORT errno_t _wctomb_s_chk(int *restrict retvalp, char *restrict dest,
         }
     }
 
-    len = *retvalp = wctomb(dest, wc);
+    /* The libc converter writes up to MB_CUR_MAX bytes, maybe more than
+       dmax. Without dest it returns if the encoding is state-dependent. */
+    len = *retvalp = wctomb(dest ? mb : NULL, wc);
 
-    if (likely(len > 0 && (rsize_t)len < dmax)) {
+    if (!dest) {
+        rc = EOK;
+    } else if (likely(len > 0 && (rsize_t)len < dmax)) {
+        memcpy(dest, mb, len);
 #ifdef SAFECLIB_STR_NULL_SLACK
-        if (dest)
-            memset(&dest[len], 0, dmax - len);
+        memset(&dest[len], 0, dmax - len);
 #endif
         rc = EOK;
     } else {

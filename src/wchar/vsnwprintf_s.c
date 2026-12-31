@@ -126,7 +126,7 @@ EXPORT int _vsnwprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
                              va_list ap)
 #endif
 {
-    wchar_t *p;
+    const wchar_t *p;
     int ret = -1;
     const size_t destsz = dmax * sizeof(wchar_t);
 #ifndef HAVE_VSNWPRINTF_S
@@ -154,6 +154,12 @@ EXPORT int _vsnwprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
         }
     }
 
+    if (unlikely(dmax == 0)) {
+        invoke_safe_str_constraint_handler("vsnwprintf_s: dmax is 0", NULL,
+                                           ESZEROL);
+        return -(ESZEROL);
+    }
+
     if (unlikely(fmt == NULL)) {
         *dest = L'\0';
         invoke_safe_str_constraint_handler("vsnwprintf_s: fmt is null", NULL,
@@ -161,36 +167,18 @@ EXPORT int _vsnwprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
         return -(ESNULLP);
     }
 
-    if (unlikely(dmax == 0)) {
-        *dest = L'\0';
-        invoke_safe_str_constraint_handler("vsnwprintf_s: dmax is 0", NULL,
-                                           ESZEROL);
-        return -(ESZEROL);
-    }
-
-#if defined(HAVE_WCSSTR) || !defined(SAFECLIB_DISABLE_EXTENSIONS)
-    if (unlikely((p = wcsstr((wchar_t *)fmt, L"%n")))) {
-        if ((p - fmt == 0) || *(p - 1) != L'%') {
+    /* any %n, also with flags, width, precision or length modifiers */
+    for (p = fmt; (p = wcschr(p, L'%')); p++) {
+        p += 1 + wcsspn(p + 1, L"-+ #0123456789.*'$hlLjztqI");
+        if (*p == L'n') {
             *dest = L'\0';
             invoke_safe_str_constraint_handler("vsnwprintf_s: illegal %n", NULL,
                                                EINVAL);
             return -(EINVAL);
         }
+        if (!*p)
+            break;
     }
-#elif defined(HAVE_WCSCHR)
-    if (unlikely((p = wcschr(fmt, flen, L'n')))) {
-        /* at the beginning or if inside, not %%n */
-        if (((p - fmt >= 1) && *(p - 1) == L'%') &&
-            ((p - fmt == 1) || *(p - 2) != L'%')) {
-            *dest = L'\0';
-            invoke_safe_str_constraint_handler("vsnwprintf_s: illegal %n", NULL,
-                                               EINVAL);
-            return -(EINVAL);
-        }
-    }
-#else
-#error need wcsstr or wcschr
-#endif
 
     errno = 0;
     /* C11 solves the ESNOSPC problem */
@@ -199,6 +187,11 @@ EXPORT int _vsnwprintf_s_chk(wchar_t *restrict dest, rsize_t dmax,
 #else
     va_copy(ap2, ap);
     ret = vswprintf(dest, dmax, fmt, ap);
+#ifdef SAFECLIB_STR_NULL_SLACK
+    /* null the slack after the terminating NUL */
+    if (ret >= 0 && (rsize_t)ret + 1 < dmax)
+        memset(&dest[ret + 1], 0, (dmax - ret - 1) * sizeof(wchar_t));
+#endif
 
     /* dest is too small (errno E2BIG or EOVERFLOW, libc dependent) or some
      * other error. vswprintf does not return the needed length, so format

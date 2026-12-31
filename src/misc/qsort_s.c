@@ -200,7 +200,8 @@ static inline void shl(size_t p[2], int n) {
         p[0] = 0;
     }
     p[1] <<= n;
-    p[1] |= p[0] >> (sizeof(size_t) * 8 - n);
+    if (n) /* a shift by the full width is undefined */
+        p[1] |= p[0] >> (sizeof(size_t) * 8 - n);
     p[0] <<= n;
 }
 
@@ -211,9 +212,8 @@ static inline void shr(size_t p[2], int n) {
         p[1] = 0;
     }
     p[0] >>= n;
-    // TODO: The result of the left shift is undefined due to shifting by '64',
-    // which is greater or equal to the width of type 'size_t'
-    p[0] |= p[1] << (sizeof(size_t) * 8 - n);
+    if (n) /* a shift by the full width is undefined */
+        p[0] |= p[1] << (sizeof(size_t) * 8 - n);
     p[1] >>= n;
 }
 

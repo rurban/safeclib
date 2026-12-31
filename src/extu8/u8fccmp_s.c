@@ -59,7 +59,7 @@ static errno_t u8fc_next(u8fc_iter_t *iter, uint32_t *codepoint) {
     return EOK;
 }
 
-/* Normalize src to NFC into a scratch buffer (stack if it fits, else
+/* Normalize src to NFD into a scratch buffer (stack if it fits, else
    heap), sized generously so normalization always has room. */
 static errno_t u8fccmp_normalize(const char8_t *src, rsize_t inlen,
                                  bool needs_nul, char8_t *stackbuf,
@@ -100,7 +100,7 @@ static errno_t u8fccmp_normalize(const char8_t *src, rsize_t inlen,
         in = tmp;
     }
 
-    rc = u8norm_s(buf, cap, in, WCSNORM_NFC, &outlen);
+    rc = u8norm_s(buf, cap, in, WCSNORM_NFD, &outlen);
     free(copy_heap);
     if (rc != EOK) {
         if (buf != stackbuf)
@@ -115,11 +115,14 @@ static errno_t u8fccmp_normalize(const char8_t *src, rsize_t inlen,
  * @def u8fccmp_s(dest,dmax,src,resultp)
  * @brief
  *    Compares utf-8 string src to utf-8 string dest fold-cased, after
- *    normalizing both to NFC. Full Unicode case-folding is applied
+ *    normalizing both to NFD. Full Unicode case-folding is applied
  *    (via \c towfc_s(), the same CaseFolding.txt data used by
  *    \c u8u8_s()) codepoint by codepoint, so this also matches
  *    canonically equivalent strings that use different, case-varying
- *    Unicode representations.
+ *    Unicode representations: the canonical caseless match of Unicode
+ *    D145, NFD(toCasefold(NFD(X))), except for the reordering of
+ *    U+0345 COMBINING GREEK YPOGEGRAMMENI by the outer NFD. Folding
+ *    after NFC would miss e.g. U+017F LONG S + U+0301 against U+015B.
  *
  * @param[in]   dest       pointer to utf-8 string to compare against
  * @param[in]   dmax       restricted maximum byte-length of string dest

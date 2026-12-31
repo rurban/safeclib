@@ -107,8 +107,11 @@ EXPORT errno_t _wmemcpy_s_chk(wchar_t *dest, rsize_t dlen, const wchar_t *src,
                               const size_t srcbos)
 #endif
 {
-    const rsize_t dmax = dlen * SIZEOF_WCHAR_T;
-    const rsize_t smax = count * SIZEOF_WCHAR_T;
+    /* the sizes in bytes, above the max not wrapped around */
+    const rsize_t dmax =
+        dlen <= RSIZE_MAX_WMEM ? dlen * SIZEOF_WCHAR_T : RSIZE_MAX_MEM + 1;
+    const rsize_t smax =
+        count <= RSIZE_MAX_WMEM ? count * SIZEOF_WCHAR_T : RSIZE_MAX_MEM + 1;
 
     if (unlikely(count == 0)) {
         return (RCNEGATE(EOK));

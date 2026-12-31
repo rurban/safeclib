@@ -8,3 +8,12 @@ p_*
 t_*
 tests-bos.log
 tests-bos.err
+# make fuzz and make verify outputs
+/fuzz/*
+!/fuzz/*.c
+!/fuzz/*.h
+!/fuzz/regress/
+/verify/*
+!/verify/*.c
+!/verify/*.h
+!/verify/*.pl

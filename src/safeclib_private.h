@@ -519,13 +519,20 @@ typedef unsigned long uintptr_t;
                                            (void *)src, ESNULLP);              \
         return RCNEGATE(ESNULLP);                                              \
     }
+/* The number of elements to clear in dest on errors: dmax, but never more
+   than a known dest size. With the dest size known (inlined, LTO) never
+   clear more than dmax either. */
+#define _BOS_DMAX(dest, dmax)                                                  \
+    ((_BOS_KNOWN(dest) && BOS(dest) < (size_t)(dmax)) ? BOS(dest) : (dmax))
+#define _BOSW_DMAX(dest, dmax)                                                 \
+    ((_BOS_KNOWN(dest) && BOSW(dest) < (size_t)(dmax)) ? BOSW(dest) : (dmax))
 /* A NULL dest is not cleared. With a dmax, which cannot be valid without a
    known dest size, dest is only terminated. */
 #define CHK_SRC_NULL_CLEAR(func, src)                                          \
     if (unlikely(src == NULL)) {                                               \
         if (likely(dest != NULL && dmax != 0)) {                               \
             handle_error((char *)dest,                                         \
-                         _BOS_KNOWN(dest) ? BOS(dest)                          \
+                         _BOS_KNOWN(dest) ? _BOS_DMAX(dest, dmax)              \
                                           : (dmax > RSIZE_MAX_STR ? 1 : dmax), \
                          func ": " _XSTR(src) " is null", ESNULLP);            \
         } else {                                                               \
@@ -539,7 +546,7 @@ typedef unsigned long uintptr_t;
         if (likely(dest != NULL && dmax != 0)) {                               \
             handle_werror(dest,                                                \
                           _BOS_KNOWN(dest)                                     \
-                              ? BOS(dest) / sizeof(wchar_t)                    \
+                              ? _BOSW_DMAX(dest, dmax)                         \
                               : (dmax > RSIZE_MAX_WSTR ? 1 : dmax),            \
                           func ": " _XSTR(src) " is null", ESNULLP);           \
         } else {                                                               \
@@ -552,8 +559,8 @@ typedef unsigned long uintptr_t;
 #define CHK_SRC_OVR_CLEAR(func, src, slen)                                     \
     if (_BOS_KNOWN(src)) {                                                     \
         if (unlikely(_BOS_OVR_N(src, slen))) {                                 \
-            return handle_str_bos_overflow(                                    \
-                func, (char *)dest, _BOS_KNOWN(dest) ? BOS(dest) : dmax);      \
+            return handle_str_bos_overflow(func, (char *)dest,                 \
+                                           _BOS_DMAX(dest, dmax));             \
         } else if (_BOS_CHK_N(src, slen)) {                                    \
             handle_str_src_bos_chk_warn(func, (char *)dest, slen, BOS(src),    \
                                         _XSTR(src), _XSTR(slen));              \
@@ -565,8 +572,8 @@ typedef unsigned long uintptr_t;
 #define CHK_SRC_OVR_CLEAR(func, src, slen)                                     \
     if (_BOS_KNOWN(src)) {                                                     \
         if (unlikely(_BOS_OVR_N(src, slen))) {                                 \
-            return handle_str_bos_overflow(                                    \
-                func, (char *)dest, _BOS_KNOWN(dest) ? BOS(dest) : dmax);      \
+            return handle_str_bos_overflow(func, (char *)dest,                 \
+                                           _BOS_DMAX(dest, dmax));             \
         } else if (_BOS_CHK_N(src, slen)) {                                    \
             handle_str_src_bos_chk_warn(func, (char *)dest, slen, BOS(src),    \
                                         _XSTR(src), _XSTR(slen));              \
@@ -577,8 +584,8 @@ typedef unsigned long uintptr_t;
 #define CHK_SRC_OVR_CLEAR(func, src, slen)                                     \
     if (_BOS_KNOWN(src)) {                                                     \
         if (unlikely(_BOS_OVR_N(src, slen))) {                                 \
-            return handle_str_bos_overflow(                                    \
-                func, (char *)dest, _BOS_KNOWN(dest) ? BOS(dest) : dmax);      \
+            return handle_str_bos_overflow(func, (char *)dest,                 \
+                                           _BOS_DMAX(dest, dmax));             \
         }                                                                      \
         BND_CHK_PTR_BOUNDS(src, slen);                                         \
     }
@@ -587,7 +594,7 @@ typedef unsigned long uintptr_t;
     if (unlikely(slen > (max))) {                                              \
         handle_error((char *)dest,                                             \
                      _BOS_KNOWN(dest)                                          \
-                         ? BOS(dest)                                           \
+                         ? _BOS_DMAX(dest, dmax)                               \
                          : _strnlen_s_uchk((const char *)dest, dmax),          \
                      func ": " _XSTR(slen) " exceeds max", ESLEMAX);           \
         return RCNEGATE(ESLEMAX);                                              \
@@ -597,21 +604,21 @@ typedef unsigned long uintptr_t;
         errno_t error = slen > max ? ESLEMAX : ESNOSPC;                        \
         handle_error((char *)dest,                                             \
                      _BOS_KNOWN(dest)                                          \
-                         ? BOS(dest)                                           \
+                         ? _BOS_DMAX(dest, dmax)                               \
                          : _strnlen_s_uchk((const char *)dest, dmax),          \
                      func ": " _XSTR(slen) " exceeds max", error);             \
         return RCNEGATE(error);                                                \
     }
 #define CHK_SRC_MEM_NULL_CLEAR(func, src)                                      \
     if (unlikely(src == NULL)) {                                               \
-        handle_mem_error(dest, _BOS_KNOWN(dest) ? BOS(dest) : dmax,            \
+        handle_mem_error(dest, _BOS_DMAX(dest, dmax),                          \
                          func ": " _XSTR(src) " is null", ESNULLP);            \
         return RCNEGATE(ESNULLP);                                              \
     }
 #define CHK_SLEN_MEM_MAX_NOSPC_CLEAR(func, slen, max)                          \
     if (unlikely(slen > dmax)) {                                               \
         errno_t error = slen > max ? ESLEMAX : ESNOSPC;                        \
-        handle_mem_error((void *)dest, _BOS_KNOWN(dest) ? BOS(dest) : dmax,    \
+        handle_mem_error((void *)dest, _BOS_DMAX(dest, dmax),                  \
                          func ": " _XSTR(slen) " exceeds max", error);         \
         return RCNEGATE(error);                                                \
     }
@@ -742,16 +749,11 @@ static inline int safec_out_char(char character, void *buffer, size_t idx,
     (void)buffer;
     (void)idx;
     (void)maxlen;
-    if (character) {
 #ifndef __KERNEL__
-        return putchar(character);
+    return putchar(character);
 #else
-        int rc = 0;
-        rc = slprintf("%c", character);
-        return rc;
+    return slprintf("%c", character);
 #endif
-    } else
-        return 0;
 }
 #endif
 

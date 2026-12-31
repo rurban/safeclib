@@ -59,5 +59,9 @@ rsize_t u8len_s(const char8_t *str)
 EXPORT rsize_t _u8len_s_chk(const char8_t *str, size_t strbos)
 #endif
 {
-    return _u8nlen_s_chk(str, str ? (rsize_t)strlen((char *)str) : 0, strbos);
+    if (unlikely(str == NULL)) {
+        return 0;
+    }
+    /* at most RSIZE_MAX_STR bytes are accessed, and not past strbos */
+    return _u8nlen_s_uchk(str, strbos < RSIZE_MAX_STR ? strbos : RSIZE_MAX_STR);
 }

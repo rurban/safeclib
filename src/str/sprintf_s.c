@@ -108,6 +108,12 @@ EXPORT int sprintf_s(char *restrict dest, rsize_t dmax,
     ret = vsnprintf_s(dest, dmax, fmt, va);
 #endif
     va_end(va);
+
+    /* vsnprintf_s truncates when the NUL does not fit */
+    if (unlikely(ret >= 0 && (rsize_t)ret >= dmax)) {
+        handle_error(dest, dmax, "sprintf_s: len exceeds dmax", ESNOSPC);
+        return -ESNOSPC;
+    }
     return ret;
 }
 

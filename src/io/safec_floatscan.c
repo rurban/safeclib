@@ -49,12 +49,21 @@
 #include <stdio.h>
 #endif
 
-/* e.g. sdcc has only atof(), float and no NAN */
+/* e.g. sdcc has only atof(), float and no NAN.
+   Convert directly to the target precision: converting the long double of
+   strtold() to double or float would round twice, and be off by one ulp
+   for some inputs. strtof() is C99 like strtold(). */
 #if defined(HAVE_STRTOLD)
+#define safec_strtof(buf) strtof((buf), NULL)
+#define safec_strtod(buf) strtod((buf), NULL)
 #define safec_strtold(buf) strtold((buf), NULL)
 #elif defined(HAVE_STRTOD)
+#define safec_strtof(buf) ((float)strtod((buf), NULL))
+#define safec_strtod(buf) strtod((buf), NULL)
 #define safec_strtold(buf) ((long double)strtod((buf), NULL))
 #else
+#define safec_strtof(buf) ((float)atof(buf))
+#define safec_strtod(buf) atof(buf)
 #define safec_strtold(buf) ((long double)atof(buf))
 #endif
 #ifndef INFINITY
@@ -157,7 +166,9 @@ static long double scan_nodigits(safec_scan_cursor *cur, int c, int gotrad,
  * `prefix` counts the already consumed prefix chars. The token is
  * reassembled as [0x]digits + exponent and converted with strtold(). */
 static long double scan_mantissa(safec_scan_cursor *cur, int c, int neg,
-                                 int hex, int prefix, char *buf, size_t cap) {
+                                 int hex, int prefix, char *buf, size_t cap,
+                                 int prec) {
+    long double y;
     int gotdig = 0, gotrad = 0, valid;
     long e = 0;
     mant_t m;
@@ -208,7 +219,13 @@ static long double scan_mantissa(safec_scan_cursor *cur, int c, int neg,
         buf[1] = 'x';
         tok = buf;
     }
-    return safec_strtold(tok) * (neg ? -1 : 1);
+    if (prec == 0)
+        y = safec_strtof(tok);
+    else if (prec == 1)
+        y = safec_strtod(tok);
+    else
+        y = safec_strtold(tok);
+    return y * (neg ? -1 : 1);
 }
 
 long double safec_floatscan(safec_scan_cursor *cur, int prec, int pok) {
@@ -274,11 +291,12 @@ long double safec_floatscan(safec_scan_cursor *cur, int prec, int pok) {
         c = cur->get(cur->ctx);
         if ((c | 32) == 'x') {
             c = cur->get(cur->ctx);
-            return scan_mantissa(cur, c, neg, 1, sign + 2, buf, sizeof buf);
+            return scan_mantissa(cur, c, neg, 1, sign + 2, buf, sizeof buf,
+                                 prec);
         }
         cur->unget(cur->ctx);
         c = '0';
     }
-    return scan_mantissa(cur, c, neg, 0, sign, buf, sizeof buf);
+    return scan_mantissa(cur, c, neg, 0, sign, buf, sizeof buf, prec);
 }
 #endif // PRINTF_DISABLE_SUPPORT_FLOAT

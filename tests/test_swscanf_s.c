@@ -241,8 +241,9 @@ static int test_wscan_core(void) {
     rc = swscanf_s(L" b", L"%c", buf, (rsize_t)1); /* %c keeps whitespace */
     WCKRC(1)
     WCKINT(buf[0], ' ')
-    rc = swscanf_s(L"a", L"%2c", buf, (rsize_t)2); /* input too short */
-    WCKRC(0)
+    /* input too short: an input failure, as in C11 and glibc */
+    rc = swscanf_s(L"a", L"%2c", buf, (rsize_t)2);
+    WCKRC(-1)
     rc = swscanf_s(L"", L"%c", buf, (rsize_t)1);
     WCKRC(-1)
     rc = swscanf_s(L"abc", L"%*c%c", buf, (rsize_t)1);
@@ -1124,10 +1125,9 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
-    /* TODO
+    /* a NULL destination is a runtime-constraint violation */
     rc = swscanf_s(wstr1, L"%s", NULL);
-    ERR(ESNULLP)
-    */
+    ERREOF_MSVC(ESNULLP, EINVAL);
 
     /*--------------------------------------------------*/
 

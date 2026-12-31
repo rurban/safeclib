@@ -162,6 +162,16 @@ int test_wcsrtombs_s(void) {
     CHECK_SLACK(&dest[6], LEN - 6);
     CLRPS;
 
+    /* the empty string fits */
+    if (!use_msvcrt) {
+        memset(dest, 'x', LEN);
+        rc = wcsrtombs_s(&ind, dest, LEN, (cs = L"", &cs), LEN, &ps);
+        ERR(EOK);
+        INDCMP(!= 0);
+        CHECK_SLACK(dest, LEN);
+        CLRPS;
+    }
+
     rc = wcsrtombs_s(&ind, NULL, LEN, (cs = L"abcdef", &cs), 2, &ps);
     ERR_MSVC(EOK, EINVAL);
     if (!use_msvcrt) {

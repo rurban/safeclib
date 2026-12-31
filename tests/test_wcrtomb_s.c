@@ -71,6 +71,15 @@ int test_wcrtomb_s(void) {
     ERR_MSVC(ESNULLP, EINVAL);
     CLRPS;
 
+    /* !dest: resets the state, as with L'\0' into an internal buffer */
+    if (!use_msvcrt) {
+        EXPECT_BOS("empty dest") EXPECT_BOS("empty dest or dmax")
+        rc = wcrtomb_s(&ind, NULL, 0, wc, &ps);
+        ERR(EOK);
+        INDCMP(!= 1);
+        CLRPS;
+    }
+
     EXPECT_BOS("empty ps")
     rc = wcrtomb_s(&ind, dest, LEN, wc, NULL);
     ERR_MSVC(ESNULLP, EINVAL);

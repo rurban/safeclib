@@ -168,14 +168,16 @@ EXPORT errno_t _u8ncat_s_chk(char8_t *restrict dest, rsize_t dmax,
             }
 
             if (u8_need == 0) {
-                u8_need = u8_seqlen(src, RSIZE_MAX_STR);
+                /* src is not read past slen */
+                u8_need = u8_seqlen(src, slen);
                 if (unlikely(!u8_need)) {
-                    handle_error((char *)orig_dest, orig_dmax,
-                                 "u8ncat_s: illegal UTF-8 sequence in src",
-                                 EILSEQ);
-                    return RCNEGATE(EILSEQ);
-                }
-                if (unlikely((rsize_t)u8_need > slen)) {
+                    const int lead = utf8_len(*src);
+                    if (lead < 1 || lead > 4 || (rsize_t)lead <= slen) {
+                        handle_error((char *)orig_dest, orig_dmax,
+                                     "u8ncat_s: illegal UTF-8 sequence in src",
+                                     EILSEQ);
+                        return RCNEGATE(EILSEQ);
+                    }
                     /* doesn't fit the remaining slen budget: truncate at
                      * this character boundary instead of splitting it */
 #ifdef SAFECLIB_STR_NULL_SLACK
@@ -234,7 +236,8 @@ EXPORT errno_t _u8ncat_s_chk(char8_t *restrict dest, rsize_t dmax,
         }
 
         while (dmax > 0) {
-            if (unlikely(src == overlap_bumper)) {
+            /* src is not read at slen 0: src + slen may be dest */
+            if (unlikely(src == overlap_bumper && slen)) {
                 handle_error((char *)orig_dest, orig_dmax,
                              "u8ncat_s: overlapping objects", ESOVRLP);
                 return RCNEGATE(ESOVRLP);
@@ -258,14 +261,16 @@ EXPORT errno_t _u8ncat_s_chk(char8_t *restrict dest, rsize_t dmax,
             }
 
             if (u8_need == 0) {
-                u8_need = u8_seqlen(src, RSIZE_MAX_STR);
+                /* src is not read past slen */
+                u8_need = u8_seqlen(src, slen);
                 if (unlikely(!u8_need)) {
-                    handle_error((char *)orig_dest, orig_dmax,
-                                 "u8ncat_s: illegal UTF-8 sequence in src",
-                                 EILSEQ);
-                    return RCNEGATE(EILSEQ);
-                }
-                if (unlikely((rsize_t)u8_need > slen)) {
+                    const int lead = utf8_len(*src);
+                    if (lead < 1 || lead > 4 || (rsize_t)lead <= slen) {
+                        handle_error((char *)orig_dest, orig_dmax,
+                                     "u8ncat_s: illegal UTF-8 sequence in src",
+                                     EILSEQ);
+                        return RCNEGATE(EILSEQ);
+                    }
 #ifdef SAFECLIB_STR_NULL_SLACK
                     if (dmax > 0x20)
                         memset(dest, 0, dmax);

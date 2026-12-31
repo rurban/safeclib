@@ -53,8 +53,6 @@
 /* Korean/Hangul has special (easy) normalization rules */
 #include "../extwchar/hangul.h"
 
-#define _UNICODE_MAX 0x10ffff
-
 /* size of array for combining characters */
 /* enough as an initial value? */
 #define CC_SEQ_SIZE 10
@@ -291,21 +289,19 @@ static int _u8decomp_hangul_s(char8_t *dest, rsize_t dmax, const uint32_t cp) {
     const uint32_t lindex = sindex / Hangul_NCount;
     const uint32_t vindex = (sindex % Hangul_NCount) / Hangul_TCount;
     const uint32_t tindex = sindex % Hangul_TCount;
+    int n;
 
-    if (unlikely(dmax < 4)) {
+    /* 2 or 3 jamos of 3 bytes each, and the final NUL */
+    if (unlikely(dmax < (tindex ? 10U : 7U))) {
         return -(ESNOSPC);
     }
 
-    dest[0] = lindex + Hangul_LBase;
-    dest[1] = vindex + Hangul_VBase;
-    if (tindex) {
-        dest[2] = tindex + Hangul_TBase;
-        dest[3] = 0;
-        return 3;
-    } else {
-        dest[2] = 0;
-        return 2;
-    }
+    n = enc_utf8(dest, lindex + Hangul_LBase);
+    n += enc_utf8(dest + n, vindex + Hangul_VBase);
+    if (tindex)
+        n += enc_utf8(dest + n, tindex + Hangul_TBase);
+    dest[n] = 0;
+    return n;
 }
 
 /* codepoint canonical decomposition.
@@ -465,6 +461,7 @@ static uint8_t _combin_class(uint32_t cp) {
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  * @retval  ESOVRLP    when buffers overlap
  * @retval  ESNOSPC    when dmax too small for the result buffer
+ * @retval  EILSEQ     when src contains an illegal UTF-8 sequence
  * @retval  EOF        on some normalization error
  *
  * @see
@@ -498,14 +495,14 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
         invoke_safe_str_constraint_handler("u8norm_s: "
                                            "src is null",
                                            dest, ESNULLP);
-        *dest = 0;
+        if (dmax && dmax <= RSIZE_MAX_STR)
+            *dest = 0;
         return RCNEGATE(ESNULLP);
     }
     if (unlikely(dmax == 0)) {
         invoke_safe_str_constraint_handler("u8norm_s: "
                                            "dmax is 0",
                                            dest, ESZEROL);
-        *dest = 0;
         return RCNEGATE(ESZEROL);
     }
     if (unlikely(dmax < 5)) {
@@ -520,7 +517,6 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
         invoke_safe_str_constraint_handler("u8norm_s: "
                                            "dmax exceeds max",
                                            dest, ESLEMAX);
-        *dest = 0;
         return RCNEGATE(ESLEMAX);
     }
     if (destbos == BOS_UNKNOWN) {
@@ -562,6 +558,13 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
         overlap_bumper = src;
 
         while (dmax > 0) {
+            if (unlikely(!u8_seqlen(src, RSIZE_MAX_STR))) {
+                handle_error(orig_dest, orig_dmax,
+                             "u8norm_decompose_s: "
+                             "illegal UTF-8 sequence",
+                             EILSEQ);
+                return RCNEGATE(EILSEQ);
+            }
             cp = dec_utf8((char8_t **)&src);
             if (unlikely(dest == overlap_bumper)) {
                 handle_error(orig_dest, orig_dmax,
@@ -569,14 +572,6 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
                              "overlapping objects",
                              ESOVRLP);
                 return RCNEGATE(ESOVRLP);
-            }
-            /* A surrogate pair can only represent max _UNICODE_MAX */
-            if (unlikely(_UNICODE_MAX < cp)) {
-                handle_error(orig_dest, orig_dmax,
-                             "u8norm_decompose_s: "
-                             "cp is too high",
-                             ESLEMAX);
-                return RCNEGATE(ESLEMAX);
             }
             if (!cp)
                 goto done;
@@ -586,7 +581,10 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
                 dest += c;
                 dmax -= c;
             } else if (c == 0) {
-                int n = enc_utf8(dest, cp);
+                int n;
+                if (unlikely((rsize_t)u8_cpsize(cp) + 1 > dmax))
+                    break; /* ESNOSPC */
+                n = enc_utf8(dest, cp);
                 dest += n;
                 dmax -= (rsize_t)n;
             } else {
@@ -601,6 +599,13 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
         overlap_bumper = dest;
 
         while (dmax > 0) {
+            if (unlikely(!u8_seqlen(src, RSIZE_MAX_STR))) {
+                handle_error(orig_dest, orig_dmax,
+                             "u8norm_decompose_s: "
+                             "illegal UTF-8 sequence",
+                             EILSEQ);
+                return RCNEGATE(EILSEQ);
+            }
             cp = dec_utf8((char8_t **)&src);
             if (unlikely(src == overlap_bumper)) {
                 handle_error(orig_dest, orig_dmax,
@@ -608,13 +613,6 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
                              "overlapping objects",
                              ESOVRLP);
                 return RCNEGATE(ESOVRLP);
-            }
-            if (unlikely(_UNICODE_MAX < cp)) {
-                handle_error(orig_dest, orig_dmax,
-                             "u8norm_decompose_s: "
-                             "cp is too high",
-                             ESLEMAX);
-                return RCNEGATE(ESLEMAX);
             }
             if (!cp)
                 goto done;
@@ -624,7 +622,10 @@ EXPORT errno_t _u8norm_decompose_s_chk(char8_t *restrict dest, rsize_t dmax,
                 dest += c;
                 dmax -= c;
             } else if (c == 0) {
-                int n = enc_utf8(dest, cp);
+                int n;
+                if (unlikely((rsize_t)u8_cpsize(cp) + 1 > dmax))
+                    break; /* ESNOSPC */
+                n = enc_utf8(dest, cp);
                 dest += n;
                 dmax -= (rsize_t)n;
             } else {
@@ -677,7 +678,11 @@ done:
  *          not greater than RSIZE_MAX_STR, then \c u8norm_reorder_s nulls
  * dest.
  * @retval  EOK        on success
+ * @retval  ESNULLP    when dest or src is NULL pointer
+ * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  ESNOSPC    when dmax too small for the result buffer
+ * @retval  EILSEQ     when src contains an illegal or truncated UTF-8
+ *                     sequence within len
  * @retval  EOF        on some normalization error
  *
  * @see
@@ -704,17 +709,33 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
     char *orig_dest = (char *)dest;
     rsize_t orig_dmax = dmax;
 
+    CHK_DEST_NULL("u8norm_reorder_s")
     if (destbos == BOS_UNKNOWN) {
         CHK_DMAX_MAX("u8norm_reorder_s", RSIZE_MAX_STR)
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
         CHK_DEST_OVR_CLEAR("u8norm_reorder_s", destbos)
     }
+    if (unlikely(src == NULL)) {
+        handle_error(orig_dest, orig_dmax, "u8norm_reorder_s: src is null",
+                     ESNULLP);
+        return RCNEGATE(ESNULLP);
+    }
 
     while (p < e) {
         uint8_t cur_cc;
-        uint32_t cp = dec_utf8((char8_t **)&p);
+        uint32_t cp;
 
+        if (unlikely(!u8_seqlen((char8_t *)p, (size_t)(e - p)))) {
+            if (seq_ext)
+                free(seq_ext);
+            handle_error(orig_dest, orig_dmax,
+                         "u8norm_reorder_s: "
+                         "illegal UTF-8 sequence",
+                         EILSEQ);
+            return RCNEGATE(EILSEQ);
+        }
+        cp = dec_utf8((char8_t **)&p);
         cur_cc = _combin_class(cp);
         if (cur_cc != 0) {
             if (seq_max < cc_pos + 1) {         /* extend if need */
@@ -835,7 +856,11 @@ EXPORT errno_t _u8norm_reorder_s_chk(char8_t *restrict dest, rsize_t dmax,
  *          not greater than RSIZE_MAX_STR, then \c u8norm_reorder_s nulls
  * dest.
  * @retval  EOK        on success
+ * @retval  ESNULLP    when dest, src or lenp is NULL pointer
+ * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  ESNOSPC    when dmax too small for the result buffer
+ * @retval  EILSEQ     when src contains an illegal or truncated UTF-8
+ *                     sequence within *lenp
  * @retval  EOF        on some normalization error
  *
  * @see
@@ -912,18 +937,18 @@ EXPORT errno_t _u8norm_compose_s_chk(char8_t *restrict dest, rsize_t dmax,
 
     while (p < e) {
         uint8_t cur_cc;
-        uint32_t cp = dec_utf8((char8_t **)&p);
+        uint32_t cp;
 
-        if (unlikely(_UNICODE_MAX < cp)) {
+        if (unlikely(!u8_seqlen((char8_t *)p, (size_t)(e - p)))) {
             if (seq_ext)
                 free(seq_ext);
             handle_error(orig_dest, orig_dmax,
                          "u8norm_compose_s: "
-                         "cp is too high",
-                         ESLEMAX);
-            return RCNEGATE(ESLEMAX);
+                         "illegal UTF-8 sequence",
+                         EILSEQ);
+            return RCNEGATE(EILSEQ);
         }
-
+        cp = dec_utf8((char8_t **)&p);
         cur_cc = _combin_class(cp);
 
         if (!valid_cpS) {
@@ -1055,6 +1080,13 @@ EXPORT errno_t _u8norm_compose_s_chk(char8_t *restrict dest, rsize_t dmax,
     }
     if (seq_ext)
         free(seq_ext);
+    if (unlikely(!dmax)) { /* no room for the final NUL, with len 0 */
+        handle_error(orig_dest, orig_dmax,
+                     "u8norm_compose_s: "
+                     "dmax too small",
+                     ESNOSPC);
+        return RCNEGATE(ESNOSPC);
+    }
 
     *dest = 0;
 #ifdef SAFECLIB_STR_NULL_SLACK
@@ -1109,6 +1141,7 @@ EXPORT errno_t _u8norm_compose_s_chk(char8_t *restrict dest, rsize_t dmax,
  * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  ESOVRLP    when buffers overlap
  * @retval  ESNOSPC    when dmax too small for the result buffer
+ * @retval  EILSEQ     when src contains an illegal UTF-8 sequence
  * @retval  EOF        any other normalization error
  *
  * @see

@@ -75,13 +75,16 @@ EXPORT int vprintf_s(const char *restrict fmt, va_list ap) {
         return -(ESNULLP);
     }
 
-    if (unlikely((p = strnstr(fmt, "%n", RSIZE_MAX_STR)))) {
-        /* at the beginning or if inside, not %%n */
-        if ((p - fmt == 0) || *(p - 1) != '%') {
+    /* any %n, also with flags, width, precision or length modifiers */
+    for (p = fmt; (p = strchr(p, '%')); p++) {
+        p += 1 + strspn(p + 1, "-+ #0123456789.*'$hlLjztqI");
+        if (*p == 'n') {
             invoke_safe_str_constraint_handler("vprintf_s: illegal %n", NULL,
                                                EINVAL);
             return -(EINVAL);
         }
+        if (!*p)
+            break;
     }
 
     errno = 0;

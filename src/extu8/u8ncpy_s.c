@@ -50,7 +50,8 @@
  * @param[out]  dest  pointer to utf-8 string that will be replaced by src.
  * @param[in]   dmax  restricted maximum length of dest
  * @param[in]   src   pointer to the utf-8 string that will be copied to dest
- * @param[in]   slen  maximum number of utf-8 characters to copy
+ * @param[in]   slen  maximum number of bytes to copy from src. A
+ *                    multi-byte character cut by slen is not copied.
  *
  * @pre Neither dest nor src shall be a null pointer.
  * @pre dmax shall not be greater than RSIZE_MAX_STR.
@@ -92,10 +93,6 @@ EXPORT errno_t _u8ncpy_s_chk(char8_t *restrict dest, rsize_t dmax,
     int u8_need = 0; /* bytes remaining in the UTF-8 sequence in progress;
                          0 means the next byte starts a new sequence */
 
-    if (unlikely(slen == 0 && dest && dmax)) {
-        *dest = L'\0';
-        return EOK;
-    }
     CHK_DEST_NULL("u8ncpy_s")
     CHK_DMAX_ZERO("u8ncpy_s")
     if (destbos == BOS_UNKNOWN) {
@@ -103,6 +100,15 @@ EXPORT errno_t _u8ncpy_s_chk(char8_t *restrict dest, rsize_t dmax,
         BND_CHK_PTR_BOUNDS(dest, dmax);
     } else {
         CHK_DEST_OVR_CLEAR("u8ncpy_s", destbos)
+    }
+    if (unlikely(slen == 0)) {
+        /* as in the msvcrt src is not checked then */
+#ifdef SAFECLIB_STR_NULL_SLACK
+        memset(dest, 0, dmax);
+#else
+        *dest = '\0';
+#endif
+        return EOK;
     }
     CHK_SRC_NULL_CLEAR("u8ncpy_s", src)
     orig_dest = (char *)dest;
@@ -137,14 +143,16 @@ EXPORT errno_t _u8ncpy_s_chk(char8_t *restrict dest, rsize_t dmax,
             }
 
             if (u8_need == 0) {
-                u8_need = u8_seqlen(src, RSIZE_MAX_STR);
+                /* src is not read past slen */
+                u8_need = slen ? u8_seqlen(src, slen) : 0;
                 if (unlikely(!u8_need)) {
-                    handle_error(orig_dest, orig_dmax,
-                                 "u8ncpy_s: illegal UTF-8 sequence in src",
-                                 EILSEQ);
-                    return RCNEGATE(EILSEQ);
-                }
-                if (unlikely((rsize_t)u8_need > slen)) {
+                    const int lead = slen ? utf8_len(*src) : 1;
+                    if (lead < 1 || lead > 4 || (rsize_t)lead <= slen) {
+                        handle_error(orig_dest, orig_dmax,
+                                     "u8ncpy_s: illegal UTF-8 sequence in src",
+                                     EILSEQ);
+                        return RCNEGATE(EILSEQ);
+                    }
                     /* the next UTF-8 character doesn't fit within the
                      * remaining slen budget: truncate here, at a
                      * character boundary, instead of splitting it. */
@@ -192,7 +200,8 @@ EXPORT errno_t _u8ncpy_s_chk(char8_t *restrict dest, rsize_t dmax,
         overlap_bumper = dest;
 
         while (dmax > 0) {
-            if (unlikely(src == overlap_bumper)) {
+            /* src is not read at slen 0: src + slen may be dest */
+            if (unlikely(src == overlap_bumper && slen)) {
                 handle_error(orig_dest, orig_dmax,
                              "u8ncpy_s: "
                              "overlapping objects",
@@ -201,14 +210,16 @@ EXPORT errno_t _u8ncpy_s_chk(char8_t *restrict dest, rsize_t dmax,
             }
 
             if (u8_need == 0) {
-                u8_need = u8_seqlen(src, RSIZE_MAX_STR);
+                /* src is not read past slen */
+                u8_need = slen ? u8_seqlen(src, slen) : 0;
                 if (unlikely(!u8_need)) {
-                    handle_error(orig_dest, orig_dmax,
-                                 "u8ncpy_s: illegal UTF-8 sequence in src",
-                                 EILSEQ);
-                    return RCNEGATE(EILSEQ);
-                }
-                if (unlikely((rsize_t)u8_need > slen)) {
+                    const int lead = slen ? utf8_len(*src) : 1;
+                    if (lead < 1 || lead > 4 || (rsize_t)lead <= slen) {
+                        handle_error(orig_dest, orig_dmax,
+                                     "u8ncpy_s: illegal UTF-8 sequence in src",
+                                     EILSEQ);
+                        return RCNEGATE(EILSEQ);
+                    }
                     /* the next UTF-8 character doesn't fit within the
                      * remaining slen budget: truncate here, at a
                      * character boundary, instead of splitting it. */

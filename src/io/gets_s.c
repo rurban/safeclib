@@ -48,16 +48,17 @@
  * @def gets_s(dest,dmax)
  * @brief
  *    The \c gets_s function reads characters from stdin until a newline is
- *    found or end-of-file occurs. Writes only at most dmax characters into
+ *    found or end-of-file occurs. Writes only at most dmax-1 characters into
  *    the array pointed to by str, and always writes the terminating null
- *    character.
+ *    character. The newline is discarded.
 
  * @details
- *    Note that C11 allows only writing dmax-1 character. We need to work
- *    with the system fgets() passing it dmax+1.
- *    In any case, gets_s first finishes reading and discarding the characters
+ *    If no newline or end-of-file occurs within dmax-1 characters, gets_s
+ *    first finishes reading and discarding the characters
  *    from stdin until new-line character, end-of-file condition, or read
  *    error before calling the constraint handler.
+ *    If end-of-file occurs before any character was read, or a read error
+ *    occurs, dest[0] is set to NUL and NULL is returned.
  *    With SAFECLIB_STR_NULL_SLACK the rest of dmax is cleared with NULL
  *    bytes, without all elements following the terminating NUL character (if
  *    any) written by gets_s in the array of dmax characters pointed to by
@@ -75,8 +76,7 @@
  *                        If the resulting concatenated string is less
  *                        than dmax, the remaining slack space is nulled.
  * @param[in]   dmax      restricted maximum length of the resulting dest,
- *                        including the null. it may temp. write dmax+1, but
- *                        always return max dmax.
+ *                        including the null.
  *
  * @pre  dest shall not be a null pointer
  * @pre  dmax shall not equal zero
@@ -146,30 +146,39 @@ EXPORT char *_gets_s_chk(char *restrict dest, rsize_t dmax,
     }
 
     errno = 0;
-    ret = fgets(dest, dmax + 1, stdin);
+    {
+        rsize_t len = 0;
+        int c;
 
-    if (likely(ret)) {
-        rsize_t len = (rsize_t)strnlen(dest, dmax);
-        if (len > 0 && dest[len - 1] == '\n') {
-            dest[len - 1] = 0;
-        } else if (len > (rsize_t)(dmax - 1)) {
-            ret = NULL;
-            goto nospc;
-        } else if (feof(stdin)) /* dead code: feof returns NULL */
-            ;
-        else if (len == (rsize_t)(dmax - 1) && dest[len] == '\0') {
-            ret = NULL;
-            goto nospc;
+        /* at most dmax-1 chars, the newline is discarded */
+        while ((c = getc(stdin)) != EOF && c != '\n') {
+            if (unlikely(len == dmax - 1)) {
+                /* no newline or EOF within dmax-1 chars: discard the rest
+                   of the line */
+                while ((c = getc(stdin)) != EOF && c != '\n')
+                    ;
+                handle_error(dest, dmax, "gets_s: length exceeds dmax",
+                             ESNOSPC);
+                errno = ESNOSPC;
+                return NULL;
+            }
+            dest[len++] = (char)c;
         }
-    } else {
-        if (!feof(stdin) && errno == 0) { /* closed? */
-        nospc:
-            handle_error(dest, dmax, "gets_s: length exceeds dmax", ESNOSPC);
-            errno = ESNOSPC;
+        if (c == EOF && (len == 0 || ferror(stdin))) {
+            /* EOF before any char, or a read error */
 #ifdef SAFECLIB_STR_NULL_SLACK
             memset(dest, 0, dmax);
+#else
+            *dest = '\0';
 #endif
+            return NULL;
         }
+#ifdef SAFECLIB_STR_NULL_SLACK
+        memset(dest + len, 0, dmax - len);
+#else
+        dest[len] = '\0';
+#endif
+        ret = dest;
     }
 
     return ret;

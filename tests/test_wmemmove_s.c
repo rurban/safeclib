@@ -205,6 +205,7 @@ int main(void) {
     if (!use_msvcrt) {
         static volatile size_t hcnt = LEN + 1;
         static volatile size_t hbig = RSIZE_MAX_WMEM + 1;
+        static volatile size_t hwrap = (size_t)-1 / sizeof(wchar_t) + 2;
         wchar_t *hp = (wchar_t *)malloc((LEN + 1) * sizeof(wchar_t));
         size_t hn = hcnt;
 
@@ -221,6 +222,14 @@ int main(void) {
         rc = wmemmove_s(hp, hbig, mem2, 1);
         ERR(ESLEMAX);
         EXPMEM(hp, 0, LEN + 1, 33, sizeof(wchar_t));
+        /* the sizes in bytes do not wrap around */
+        rc = wmemmove_s(hp, hwrap, mem2, 1);
+        ERR(ESLEMAX);
+        EXPMEM(hp, 0, LEN + 1, 33, sizeof(wchar_t));
+        rc = wmemmove_s(hp, hn, mem2, hwrap);
+        ERR(ESLEMAX);
+        for (i = 0; i < LEN + 1; i++)
+            hp[i] = 33;
 
 #ifdef HAVE___BUILTIN_OBJECT_SIZE
         /* count exceeds the known src size: cleared */

@@ -57,6 +57,19 @@ static _u8_gbreaks_t _u8_gbreak(const uint32_t cp) {
     return _U8_GBREAK_NONE;
 }
 
+/* decodes the codepoint at *pp, of which at most smax bytes may be read.
+   An illegal or truncated sequence is skipped as one byte, decoded as 0. */
+static uint32_t _u8width_dec(char8_t **pp, rsize_t smax) {
+    if (unlikely(!u8_seqlen(*pp, smax))) {
+        invoke_safe_str_constraint_handler("u8width_s: "
+                                           "illegal UTF-8 character",
+                                           (void *)*pp, EILSEQ);
+        (*pp)++;
+        return 0;
+    }
+    return dec_utf8(pp);
+}
+
 #ifndef FOR_DOXYGEN
 /* The str/smax constraints are already checked by _u8width_s_chk or proven at
    compile-time. GH #48 */
@@ -67,7 +80,7 @@ EXPORT rsize_t _u8width_s_uchk(const char8_t *str, rsize_t smax) {
         char8_t *p = (char8_t *)str;
         _u8_gbreaks_t b1, b2;
         rsize_t c = 0;
-        uint32_t cp1 = dec_utf8(&p);
+        uint32_t cp1 = _u8width_dec(&p, smax);
         smax -= (p - str);
         if (!cp1)
             return 0;
@@ -79,7 +92,7 @@ EXPORT rsize_t _u8width_s_uchk(const char8_t *str, rsize_t smax) {
             const char8_t *z = p;
             if (!*p)
                 return c;
-            cp2 = dec_utf8(&p);
+            cp2 = _u8width_dec(&p, smax);
             smax -= (p - z);
             b2 = _u8_gbreak(cp2);
             // TODO: Pre-compile counting valid state changes into branchless
