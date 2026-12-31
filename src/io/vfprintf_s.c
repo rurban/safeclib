@@ -63,6 +63,9 @@
  * @return  On success the total number of characters written is returned.
  * @return  On failure a negative number is returned.
  * @retval  -ESNULLP when stream or fmt is NULL pointer
+ * @retval  -EBADF   when stream has no file descriptor, as with
+ *                   open_memstream() or fmemopen(). fprintf_s() does
+ *                   accept such streams.
  * @retval  -EINVAL  when fmt contains %n
  * @retval  -1       on some other error. errno is set then.
  *

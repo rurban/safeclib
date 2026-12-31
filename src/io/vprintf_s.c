@@ -45,6 +45,12 @@
  *    extended \c ES* errors do not set \c errno, only when the underlying
  *    system \c vprintf call fails, \c errno is set.
  *
+ * @note
+ *    Unlike \c printf_s the formatting is done by the \c vprintf of the
+ *    libc. So \c %p and a NULL \c %s argument are printed as by the libc,
+ *    e.g. as "(nil)" and "(null)" with glibc. A NULL \c %s argument is
+ *    not rejected with -ESNULLP.
+ *
  * @remark SPECIFIED IN
  *    * C11 standard (ISO/IEC 9899:2011):
  *    K.3.5.3.10 The vprintf_s function (p: 599-599)

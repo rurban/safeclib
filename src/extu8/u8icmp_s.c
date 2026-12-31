@@ -54,6 +54,8 @@
  *                         equal to 0 or less than 0, if the string pointed
  *                         to by dest is greater than, equal to or less
  *                         than the string pointed to by src respectively.
+ *                         0 if the first dmax bytes are equal, even if
+ *                         src is longer (as with strncmp).
  *
  * @pre   Neither dest, src nor resultp shall be a null pointer.
  * @pre   dmax shall not be 0

@@ -526,14 +526,13 @@ typedef unsigned long uintptr_t;
     ((_BOS_KNOWN(dest) && BOS(dest) < (size_t)(dmax)) ? BOS(dest) : (dmax))
 #define _BOSW_DMAX(dest, dmax)                                                 \
     ((_BOS_KNOWN(dest) && BOSW(dest) < (size_t)(dmax)) ? BOSW(dest) : (dmax))
-/* A NULL dest is not cleared. With a dmax, which cannot be valid without a
-   known dest size, dest is only terminated. */
+/* A NULL dest is not cleared. Neither is a dest of unknown size with a dmax
+   above the max, as with C11: nothing of it is known to be writable. */
 #define CHK_SRC_NULL_CLEAR(func, src)                                          \
     if (unlikely(src == NULL)) {                                               \
-        if (likely(dest != NULL && dmax != 0)) {                               \
-            handle_error((char *)dest,                                         \
-                         _BOS_KNOWN(dest) ? _BOS_DMAX(dest, dmax)              \
-                                          : (dmax > RSIZE_MAX_STR ? 1 : dmax), \
+        if (likely(dest != NULL && dmax != 0 &&                                \
+                   (_BOS_KNOWN(dest) || dmax <= RSIZE_MAX_STR))) {             \
+            handle_error((char *)dest, _BOS_DMAX(dest, dmax),                  \
                          func ": " _XSTR(src) " is null", ESNULLP);            \
         } else {                                                               \
             invoke_safe_str_constraint_handler(                                \
@@ -543,11 +542,9 @@ typedef unsigned long uintptr_t;
     }
 #define CHK_SRCW_NULL_CLEAR(func, src)                                         \
     if (unlikely(src == NULL)) {                                               \
-        if (likely(dest != NULL && dmax != 0)) {                               \
-            handle_werror(dest,                                                \
-                          _BOS_KNOWN(dest)                                     \
-                              ? _BOSW_DMAX(dest, dmax)                         \
-                              : (dmax > RSIZE_MAX_WSTR ? 1 : dmax),            \
+        if (likely(dest != NULL && dmax != 0 &&                                \
+                   (_BOS_KNOWN(dest) || dmax <= RSIZE_MAX_WSTR))) {            \
+            handle_werror(dest, _BOSW_DMAX(dest, dmax),                        \
                           func ": " _XSTR(src) " is null", ESNULLP);           \
         } else {                                                               \
             invoke_safe_str_constraint_handler(                                \

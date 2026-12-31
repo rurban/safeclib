@@ -48,7 +48,8 @@
  *
  * @param[in]  dest    pointer to string to compare against
  * @param[in]  dmax    restricted maximum length of dest
- * @param[in]  ch      character to search for
+ * @param[in]  ch      character to search for. A negative ch is accepted
+ *                     and searched for as (char)ch.
  * @param[out] resultp pointer to char* in dest
  *
  * @pre  Neither dest nor resultp shall be a null pointer.

@@ -68,6 +68,11 @@
  * @pre   resultp shall not be a null pointer.
  * @pre   dmax shall not be 0
  * @pre   dmax shall not be greater than RSIZE_MAX_STR and size of dest
+ * @pre   dest and src shall be null-terminated.
+ *
+ * @note  dmax is only checked against the limits above. It does not bound the
+ *        comparison: strcoll reads dest and src up to their terminating
+ *        NUL characters.
  *
  * @return  The error code of the result. On EOK, see resultp.
  * @retval  EOK          when comparison is complete and the result is returned

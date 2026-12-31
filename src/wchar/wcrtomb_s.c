@@ -94,26 +94,32 @@
  * @param[in]   ps       pointer to the conversion state object
  *
  * @pre retvalp and ps shall not be a null pointer.
- * @pre dmax shall not be greater than \c RSIZE_MAX_STR and size of dest
+ * @pre dmax shall not be greater than \c RSIZE_MAX_WSTR and size of dest
  *      (unless dest is null).
  * @pre dmax shall not equal zero (unless dest is null).
  * @pre dmax must be zero if dest is null.
  *
- * @note C11 uses RSIZE_MAX, not RSIZE_MAX_STR.
+ * @note C11 uses RSIZE_MAX, not RSIZE_MAX_WSTR. The dmax limit is
+ *       RSIZE_MAX_WSTR, not RSIZE_MAX_STR, even if dest is a char buffer.
  *
  * @return Returns zero on success and non-zero on failure, in which
  *         case, \c dest[0] is set to '\0' (unless dest is null or dmax is
- * invalid) and \c *retvalp is set to (size_t)-1 (unless retvalp is null).
+ * invalid). \c *retvalp is set to (size_t)-1 only on EILSEQ. With ESNOSPC
+ * it holds the number of needed bytes, excluding the terminating NUL. With
+ * all other errors \c *retvalp is not written.
  *
  * @retval  EOK        on successful conversion.
- * @retval  ESNULLP    when retvalp or ps are a NULL pointer
+ * @retval  ESNULLP    when retvalp or ps are a NULL pointer, or when dest is
+ *                     NULL and dmax != 0
  * @retval  ESZEROL    when dmax = 0, unless dest is NULL
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically), unless dest is NULL
- * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR, unless dest is NULL
+ * @retval  ESLEMAX    when dmax > RSIZE_MAX_WSTR, unless dest is NULL
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax and
  *                     dest != NULL
- * @retval  ESNOSPC    when dmax is smaller than the number of required bytes
+ * @retval  ESNOSPC    when dmax is not greater than the number of required
+ *                     bytes
+ * @retval  EILSEQ     if returned by wcrtomb()
  *
  * @see
  *    wctomb_s()

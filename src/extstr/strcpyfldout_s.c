@@ -38,14 +38,16 @@
 #endif
 
 /**
- * @def strncpyfldout_s(dest,dmax,src,slen)
+ * @def strcpyfldout_s(dest,dmax,src,slen)
  * @brief
  *    The \b strcpyfldout_s function copies \c slen characters from
  *    the character array pointed to by \c src into the string
  *    pointed to by \c dest. A null is included to properly
  *    terminate the dest string. The copy operation does not
  *    stop on the NUL character as the function copies \c slen
- *    characters.
+ *    characters, but at most \c dmax-1. With \c slen = \c dmax the
+ *    last character is silently dropped. The rest of dest up to
+ *    \c dmax is nulled.
  *
  * @remark EXTENSION TO
  *    ISO/IEC TR 24731, Programming languages, environments
@@ -66,11 +68,15 @@
  * @pre  Copying shall not take place between objects that overlap.
  *
  * @return  If there is a runtime-constraint violation and if dest and dmax
- *          are valid, then strcpyfldout_s nulls dest.
- * @retval  EOK        when operation is successful or slen = 0
+ *          are valid, then strcpyfldout_s nulls dest. On a wrong slen
+ *          only up to the first null in dest (strnlen_s(dest,dmax)) is
+ *          cleared, unless the compiler knows the size of dest.
+ * @retval  EOK        when operation is successful or slen = 0. With
+ *                     slen = dmax only dmax-1 characters were copied.
  * @retval  ESNULLP    when dest/src is NULL pointer
  * @retval  ESZEROL    when dmax = 0
- * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
+ * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR, or slen > dmax and
+ *                     slen > RSIZE_MAX_STR
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax

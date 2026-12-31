@@ -81,6 +81,8 @@
  * @note The Windows MSVCRT sec_api EINVAL and ERANGE works ok,
  *       ESLEMAX dmax/slen>MAX not, ESOVRLP partially. When dest>src Windows
  *       appends the result, when dest<src ERANGE or EINVAL is returned.
+ * @note With slen == 0 the whole dest is cleared, whilst strncat_s() keeps
+ *       the dest string and clears only the rest.
  *
  * @returns  If there is a runtime-constraint violation, then if dest is
  *           not a null pointer and dmax is greater than zero and not

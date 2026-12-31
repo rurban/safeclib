@@ -115,11 +115,17 @@ typedef unsigned long uint64_t;
  *    This function is available under windows with a different API, no return
  *    type, and is not available with safeclib.
  *
- * @return  Zero on success, an errno_t on errors.
+ * @return  Zero on success, an errno_t on errors. The error codes are
+ *          positive in user space, as with all other functions. Only in
+ *          the linux kernel module they are negated.
  * @retval  EOK         when operation is successful
- * @retval  -ESNULLP    when base * compar is NULL pointer and nmemb > 0
- * @retval  -ESLEMAX    when nmemb or size > RSIZE_MAX_MEM
- * @retval  -ESNOSPC    when nmemb*size > sizeof base
+ * @retval  ESNULLP     when base or compar is NULL pointer and nmemb > 0
+ * @retval  ESLEMAX     when nmemb or size > RSIZE_MAX_MEM, or nmemb*size
+ *                      overflows
+ * @retval  ESNOSPC     when nmemb*size > size of base (optionally, when the
+ *                      compiler knows the object_size statically)
+ * @retval  ESLEWRNG    when nmemb*size != size of base and
+ *                      --enable-error-dmax
  *
  * @see
  *    bsearch_s()

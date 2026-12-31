@@ -56,7 +56,8 @@
  *
  * @pre  Neither dest nor src shall be a null pointer.
  * @pre  dmax/ shall not be 0
- * @pre  slen shall not be 0, when *src != 0 and src != dest
+ * @pre  slen shall not be 0, when *src != 0 and src != dest. src[0] is read
+ *       even with slen = 0.
  * @pre  Neither dmax nor slen shall be greater than RSIZE_MAX_WSTR and size of
  * dest/src.
  *

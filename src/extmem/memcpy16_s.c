@@ -61,6 +61,10 @@
  * @pre   2*slen shall not be greater than dmax.
  * @pre   Copying shall not take place between regions that overlap.
  *
+ * @note  The overlap is checked in whole uint16_t's, dmax/2. A src starting
+ *        at the trailing odd byte of dmax is not detected as overlap, as the
+ *        copy never reaches it. dest == src is allowed.
+ *
  * @return  If there is a runtime-constraint violation, memcpy16_s
  *          stores zeros in the first dmax bytes of the region pointed to
  *          by dest if dest and dmax are valid.

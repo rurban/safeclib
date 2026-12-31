@@ -41,8 +41,9 @@
  * @def memccpy_s(dest,dmax,src,c,n)
  * @brief
  *    \c memccpy_s copies no more than n bytes from memory area src to memory
- *    area dest, stopping when the character c is found. Throws error if the
- *    memory areas overlap.
+ *    area dest, stopping after the character c was copied. If c is not found
+ *    in the first n bytes of src and n < dmax, a NUL byte is written to
+ *    dest[n]. Throws error if the memory areas overlap.
  *    With SAFECLIB_STR_NULL_SLACK defined the rest (max. n bytes, not dmax)
  *    is cleared with NULL bytes.
  *
@@ -56,26 +57,31 @@
  * @pre  dmax shall be sizeof(dest)
  * @pre  dmax shall not be 0, not be greater than RSIZE_MAX_MEM and
  * sizeof(dest)
- * @pre  n shall not be greater than dmax.
- * @pre  Copying shall not take place between regions that overlap.
+ * @pre  n shall not be greater than dmax, and shall be smaller than dmax
+ *       if c is not within the first n bytes of src.
+ * @pre  Copying shall not take place between regions that overlap. Unlike
+ *       with memcpy_s, dest == src is also an overlap.
  *
  * @note memccpy from BSD, Windows sec_api, glibc, newlib and everywhere else.
+ * @note Unlike memccpy(), which returns a pointer to the next character in
+ *       dest after c or NULL, memccpy_s returns only the error code. EOK
+ *       does not tell if c was found.
  *
- * @return  The memccpy() function returns a pointer to the next character in
- *          dest after c, or NULL if c was not found in the first n characters
- * of src. If there is a runtime-constraint violation, the memccpy_s function
+ * @return  If there is a runtime-constraint violation, the memccpy_s function
  *          stores zeros in the first dmax bytes of the region pointed to
- *          by dest if dest is not a null pointer and n is valid.
- *          With n=0, dest[0] is set to '\0', as with \c memccpy().
- * @retval  EOK         when operation is successful or n = 0
+ *          by dest if dest is not a null pointer and dmax is valid.
+ *          With n=0, dest[0] is set to '\0', even with a NULL src.
+ * @retval  EOK         when c was copied, or when c was not found in the
+ *                      first n bytes and n < dmax, or n = 0
  * @retval  ESNULLP     when dest/src is NULL POINTER
  * @retval  ESZEROL     when dmax = ZERO.
  * @retval  ESLEMAX     when dmax/n > RSIZE_MAX_MEM
  * @retval  EOVERFLOW   when dmax/n > size of dest/src (optionally, when the
  * compiler knows the object_size statically)
  * @retval  ESLEWRNG    when dmax != sizeof(dest) and --enable-error-dmax
- * @retval  ESNOSPC     when n > dmax
- * @retval  ESOVRLP     when src memory overlaps dst
+ * @retval  ESNOSPC     when n > dmax, or when n = dmax and c was not found
+ *                      in the first n bytes of src
+ * @retval  ESOVRLP     when src memory overlaps dst, or dest == src
  *
  * @see
  *    memcpy_s(), strncpy_s()

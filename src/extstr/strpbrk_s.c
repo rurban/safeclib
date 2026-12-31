@@ -40,27 +40,29 @@
 /**
  * @def strpbrk_s(dest,dmax,src,slen,firstp)
  * @brief
- *    Returns a pointer, first, to the first ocurrence of any character
- *    in src which is contained in dest.
+ *    Returns a pointer, first, to the first character in dest which
+ *    is contained in src, as with strpbrk.
  *
  * @remark EXTENSION TO
  *    ISO/IEC TR 24731, Programming languages, environments
  *    and system software interfaces, Extensions to the C Library,
  *    Part I: Bounds-checking interfaces
  *
- * @param  dest    pointer to string to compare against
+ * @param  dest    pointer to string to be searched
  * @param  dmax    restricted maximum length of string dest
- * @param  src     pointer to the string
+ * @param  src     pointer to the string with the characters to search for
  * @param  slen    restricted length of string src
- * @param  firstp  returned pointer to first occurence
+ * @param  firstp  returned pointer to first occurence in dest, or NULL
  *
  * @pre  Neither dest, src nor firstp shall be a null pointer.
  * @pre  Neither dmax nor slen shall not be 0.
  * @pre  Neither dmax nor slen shall be greater than RSIZE_MAX_STR and
  *       the size of dest/src
  *
- * @return  pointer to the first ocurrence of any character contained in src
+ * @return  The error code. On EOK firstp points to the first character in
+ *          dest which is contained in src.
  * @retval  EOK         when successful operation
+ * @retval  ESNOTFND    when no character of src is found in dest
  * @retval  ESNULLP     when dest/src/firstp is NULL pointer
  * @retval  ESZEROL     when dmax/slen = 0
  * @retval  ESLEMAX     when dmax/slen > RSIZE_MAX_STR

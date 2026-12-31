@@ -36,6 +36,9 @@ Changes in 3.17
 	  push back what was not consumed, as fscanf does.
 	- gets_s discards the rest of a too long line, as in C11, and clears
 	  dest at EOF without any input.
+	- A NULL src does not write to a dest of unknown size with a dmax
+	  above the max anymore (u8towcs_s, u8rtowcs_s), nor to a dest of
+	  size 0. Fixed many function docs to match the implementation.
 	- The scanf_s family returns EOF for a %Nc with less than N chars
 	  left, and fails with ESNULLP for a NULL destination, instead of
 	  skipping it. Floats and doubles are rounded once, not twice via a

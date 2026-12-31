@@ -84,6 +84,12 @@ static inline int _is_lt_accented(uint32_t wc) {
  *   all FC expansions are already properly ordered, and all mangled marks will
  *   not be reordered, as the have the same Combining Class.
  *
+ * @note A capital sigma U+03A3 followed by whitespace folds to the final
+ *   sigma U+03C2, otherwise to U+03C3. Unicode CaseFolding has no such
+ *   context rule and always folds to U+03C3. So \c wcsicmp_s() of U+03A3
+ *   plus space with U+03C3 or U+03C2 plus space reports a difference, and
+ *   folding such a sigma twice gives U+03C3.
+ *
  * @param[out]  dest  wide string to hold the result (~130% larger than src)
  * @param[in]   dmax  maximum result buffer size
  * @param[in]   src   wide string

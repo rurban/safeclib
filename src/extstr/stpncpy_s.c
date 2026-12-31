@@ -42,10 +42,14 @@
 /**
  * @def stpncpy_s(dest,dmax,src,slen,errp)
  * @brief
- *    The strncpy_s function copies max slen bytes of the string pointed
+ *    The stpncpy_s function copies max slen bytes of the string pointed
  *    to by src (excluding the terminating NUL character) into the array
  *    pointed to by dest. The strings may not overlap.
  * @details
+ *    The result is always null-terminated.
+ *    If dest and src are the same pointer nothing is copied and slen is
+ *    ignored: the pointer to the terminating NUL character within dmax
+ *    is returned.
  *    All elements following the terminating NUL character (if
  *    any) written by stpncpy_s in the array of dmax characters
  *    pointed to by dest take unspeciﬁed values when stpncpy_s returns.
@@ -66,18 +70,18 @@
  * @param[in]   slen  the maximum number of bytes to copy from src
  * @param[out]  errp  EOK        success. the characters in src were
  *                               copied into dest and the result is zero
- terminated.
+ *                               terminated.
  *                    ESNULLP    when dest or src is a NULL pointer
  *                    ESZEROL    when dmax = 0
  *                    ESLEMAX    when dmax or slen > RSIZE_MAX_STR
- *                    EOVERFLOW  when dmax/slen > size of dest/slen (optionally,
- when the compiler
- *                               knows the object_size statically)
- *                    ESLEWRNG   when dmax != size of dest and
- --enable-error-dmax
- *                    ESUNTERM   when src is unterminated
+ *                    EOVERFLOW  when dmax/slen > size of dest/src
+ *                               (optionally, when the compiler knows the
+ *                               object_size statically)
  *                    ESOVRLP    when strings overlap
- *                    ESNOSPC    when src longer than dest
+ *                    ESNOSPC    when dmax is too small for the min. of slen
+ *                               and the length of src, plus the NUL. Or
+ *                               with dest == src, when dest is not
+ *                               terminated within dmax.
  *
  * @pre Neither dest, src nor err nor shall be a null pointer.
  * @pre dmax shall be size of dest
@@ -90,10 +94,13 @@
  *
  * @note C11 uses RSIZE_MAX, not RSIZE_MAX_STR.
  *
- * @return  stpncpy() returns a pointer to the terminating null byte in dest,
- or, if dest is not null-terminated, dest+n.
+ * @return  stpncpy_s() returns a pointer to the terminating null byte in
+ *          dest, or NULL on errors.
  * @return  If there is a runtime-constraint violation, and if dest
- *          and dmax are valid, then stpncpy_s nulls dest.
+ *          and dmax are valid, then stpncpy_s nulls dest. With
+ *          slen > RSIZE_MAX_STR only up to the first null in dest
+ *          (strnlen_s(dest,dmax)) is cleared, unless the compiler knows
+ *          the size of dest.
  *
  * @see
  *    stpcpy_s(), strcpy_s(), strncpy_s()
@@ -126,7 +133,7 @@ EXPORT char *_stpncpy_s_chk(char *restrict dest, rsize_t dmax,
     }
     if (unlikely(dmax == 0)) {
         invoke_safe_str_constraint_handler("stpncpy_s: dmax is 0", (void *)dest,
-                                           ESNULLP);
+                                           ESZEROL);
         *errp = RCNEGATE(ESZEROL);
         return NULL;
     }

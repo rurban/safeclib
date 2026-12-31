@@ -42,8 +42,6 @@
  * @brief
  *    The \c scanf_s function reads a formatted string from stdin,
  *    and writes to a list of arguments.
- *    Reaching the end of the io buffer is equivalent to reaching the
- *    end-of-file condition for \c fscanf.
  *
  * @remark SPECIFIED IN
  *    * C11 standard (ISO/IEC 9899:2011):
@@ -62,6 +60,10 @@
  *      when reading with a \c %c into a single character) and
  *      except that the following errors are detected at runtime and
  *      call the currently installed constraint handler function.
+ *
+ * @note Unconsumed input is pushed back to the stream with \c ungetc. After
+ *       a failed float conversion these may be several bytes, where POSIX
+ *       only guarantees one byte of push-back.
  *
  * @return Number of receiving arguments successfully assigned, or \c EOF
  *         if read failure occurs before the first receiving argument

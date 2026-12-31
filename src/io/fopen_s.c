@@ -59,7 +59,9 @@
  * @param[out] streamptr pointer to a FILE stream that will be updated by this
  *                       function call
  * @param[in]  filename
- * @param[in]  mode      as in fopen
+ * @param[in]  mode      as in the fopen of the libc. The C11 fopen_s
+ *                       \c u prefix ("uw", "ua", ...) is not supported
+ *                       and fails with EINVAL.
  *
  * @pre Neither streamptr, filename nor mode shall be a null pointer.
  *
@@ -67,6 +69,10 @@
  * pointed to by streamptr will be set to the pointer to the object
  * controlling the opened file. Otherwise, the pointer to the FILE pointed
  * to by streamptr will be set to a null pointer.
+ *
+ * @note Deviating from C11, files created for writing do not get
+ *       exclusive, private permissions, but the default permissions
+ *       of fopen.
  *
  * @return The fopen_s function returns zero if it created the
  *         file. If it did not create the file or there was a
@@ -77,6 +83,7 @@
  *         Sets the streamptr on success.
  * @retval  EOK        on success
  * @retval  ESNULLP    when any argument is a NULL pointer
+ * @retval  EINVAL     when the libc rejects the mode, e.g. a \c u prefix
  * @retval  > 0        any other errno
  */
 

@@ -178,9 +178,12 @@ EXPORT rsize_t _u8width_s_uchk(const char8_t *str, rsize_t smax) {
  * terminating null character.  If \c str is NULL, then \c u8width_s returns
  * 0. Otherwise, the \c u8width_s function returns the number of extended
  * grapheme clusters that precede the terminating null character. (Not legacy).
- * If there is no null character in the first \c smax characters of str then \c
- * u8width_s returns \c smax. At most the first \c smax characters of str are
- * accessed by \c u8width_s.
+ * If there is no null character in the first \c smax bytes of str then \c
+ * u8width_s returns the number of grapheme clusters in these \c smax bytes,
+ * not \c smax. It returns 0 if \c smax is 0 or greater than RSIZE_MAX_STR,
+ * or if the first byte starts an illegal or truncated UTF-8 sequence. Later
+ * illegal bytes are counted as one cluster each. At most the first \c smax
+ * bytes of str are accessed by \c u8width_s.
  *
  * @see
  *    u8nlen_s()

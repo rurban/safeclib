@@ -57,6 +57,9 @@
  *    first finishes reading and discarding the characters
  *    from stdin until new-line character, end-of-file condition, or read
  *    error before calling the constraint handler.
+ *    With the other runtime-constraint violations (dest is NULL, dmax is 0
+ *    or too large) nothing is read from stdin, the line is not discarded
+ *    (deviating from C11).
  *    If end-of-file occurs before any character was read, or a read error
  *    occurs, dest[0] is set to NUL and NULL is returned.
  *    With SAFECLIB_STR_NULL_SLACK the rest of dmax is cleared with NULL
@@ -94,7 +97,7 @@
  * @retval  errno=ESZEROL    when dmax = 0
  * @retval  errno=ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  errno=EOVERFLOW  when dmax > size of dest
- * @retval  errno=ESUNTERM   endline or eof not encountered after storing
+ * @retval  errno=ESNOSPC    endline or eof not encountered after storing
  *                           dmax-1 characters to dest.
  *
  * @see

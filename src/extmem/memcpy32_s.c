@@ -61,6 +61,10 @@
  * @pre   slen shall not be greater than dmax/4.
  * @pre   Copying shall not take place between regions that overlap.
  *
+ * @note  The overlap is checked in whole uint32_t's, dmax/4. A src starting
+ *        in the trailing 1-3 bytes of dmax is not detected as overlap, as
+ *        the copy never reaches them. dest == src is allowed.
+ *
  * @return  If there is a runtime-constraint violation, memcpy32_s
  *          stores zeros in the first dmax bytes of the region pointed to
  *          by dest if dest and dmax are valid.

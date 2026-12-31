@@ -53,20 +53,24 @@
  * @param[in]   slen  maximum number of bytes to copy from src. A
  *                    multi-byte character cut by slen is not copied.
  *
- * @pre Neither dest nor src shall be a null pointer.
- * @pre dmax shall not be greater than RSIZE_MAX_STR.
+ * @pre dest shall not be a null pointer.
+ * @pre src shall not be a null pointer, unless slen is 0.
+ * @pre dmax and slen shall not be greater than RSIZE_MAX_STR.
  * @pre dmax shall not equal zero.
  * @pre If slen is either greater than or equal to dmax, then dmax should
  *      be more than u8nlen_s(src,dmax) to avoid truncation.
  * @pre Copying shall not take place between objects that overlap.
  *
  * @return  If there is a runtime-constraint violation, then if dest and
- *          dmax are valid, then u8ncpy_s nulls dest.
+ *          dmax are valid, then u8ncpy_s nulls dest. With
+ *          SAFECLIB_STR_NULL_SLACK and slen > RSIZE_MAX_STR or slen > size
+ *          of src only the current string in dest is cleared, up to its
+ *          terminating null, not all dmax bytes.
  * @retval  EOK        successful operation, when slen == 0 or the utf-8
  * characters in src were copied into dest and the result is null terminated.
- * @retval  ESNULLP    when dest/src is a NULL pointer
+ * @retval  ESNULLP    when dest is a NULL pointer, or src with slen > 0
  * @retval  ESZEROL    when dmax = 0
- * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
+ * @retval  ESLEMAX    when dmax/slen > RSIZE_MAX_STR
  * @retval  EOVERFLOW  when dmax/slen > size of dest/src (optionally, when the
  * compiler knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax

@@ -61,14 +61,16 @@
  *
  * @pre   Neither dest nor src shall be a null pointer.
  * @pre   Neither dlen nor slen shall be 0.
- * @pre   dlen shall not be greater than RSIZE_MAX_MEM32 and sizeof(dest).
- * @pre   slen shall not be greater than dlen/4.
+ * @pre   dlen shall not be greater than RSIZE_MAX_MEM32 and sizeof(dest)/4.
+ * @pre   slen shall not be greater than RSIZE_MAX_MEM32 and sizeof(src)/4
+ * @pre   slen shall not be greater than dlen, both counted in uint32_t's.
+ *
+ * @note  With a non-null diff, *diff is set to -1 on all other errors.
  *
  * @retval  EOK         when operation is successful
  * @retval  ESNULLP     when dest/src is NULL POINTER
  * @retval  ESZEROL     when dlen/slen = ZERO
- * @retval  ESLEMAX     when dlen/slen > RSIZE_MAX_MEM32 or >
- * sizeof(dest/src)/4
+ * @retval  ESLEMAX     when dlen/slen > RSIZE_MAX_MEM32
  * @retval  EOVERFLOW   when 4*dlen/slen > size of dest/src (optionally, when
  * the compiler knows the object_size statically)
  * @retval  ESLEWRNG    when 4*dlen/slen != sizeof(dest/src) and

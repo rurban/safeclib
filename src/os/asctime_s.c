@@ -63,6 +63,11 @@ char *asctime_r(const struct tm * __restrict, char * __restrict);
  *    No more than dmax-1 bytes are written, the buffer is always
  *    null-terminated.
  *    Uses the re-entrant \c asctime_r() if available.
+ *    With \c asctime_r() and dmax < 120 the result is copied by
+ *    \c strcpy_s, which nulls the rest of dest (with
+ *    SAFECLIB_STR_NULL_SLACK). With dmax >= 120 \c asctime_r() writes
+ *    directly into dest, and the bytes after the terminating NUL are not
+ *    cleared.
  *
  * @remark SPECIFIED IN
  *    * C11 standard (ISO/IEC 9899:2011):
@@ -78,8 +83,9 @@ char *asctime_r(const struct tm * __restrict, char * __restrict);
  *
  * @pre dest and tm shall not be a null pointer.
  * @pre dmax shall not be less than 26 and greater than RSIZE_MAX_STR.
- * @pre not all members of *tm are within their normal ranges,
+ * @pre all members of *tm shall be within their normal ranges,
  *      the year indicated by tm->tm_year is between 0-8099.
+ * @pre tm->tm_isdst shall be 0 or 1.
  *
  * @return  Zero if the entire message was successfully stored in dest,
  *          non-zero otherwise.
@@ -92,6 +98,11 @@ char *asctime_r(const struct tm * __restrict, char * __restrict);
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  * @retval  ESNOSPC    when dmax is too small for the result buffer
  * @retval  -1         when asctime_r or asctime returned NULL
+ *
+ * @note
+ *    Deviating from C, which allows a negative (unknown) tm_isdst and any
+ *    positive value, a tm_isdst < 0 is rejected with ESLEMIN and a
+ *    tm_isdst > 1 with ESLEMAX.
  *
  * @note
  *    This function returns a pointer to static data and is not

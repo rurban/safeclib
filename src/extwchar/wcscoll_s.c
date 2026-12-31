@@ -70,6 +70,10 @@
  * @pre   dmax/smax shall not be 0
  * @pre   dmax/smax shall not be greater than RSIZE_MAX_WSTR and size of
  * dest/src
+ * @pre   dest and src shall be null terminated
+ *
+ * @note  dmax and smax are only range-checked. wcscoll() reads dest and src
+ *        up to their terminating null.
  *
  * @return  *resultp, when the return code is OK:
  *            >0 when dest greater than src

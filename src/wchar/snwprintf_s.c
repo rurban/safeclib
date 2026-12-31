@@ -95,11 +95,10 @@ any of the arguments corresponding to %s is a null pointer.
  * @return  On success the total number of wide characters written is returned.
  * @return  On failure a negative number is returned.
  * @return  If the buffer \c dest is too small for the formatted text,
- *          including the terminating null, then the buffer is set to an
- *          empty string by placing a null wide character at \c dest[0], and
- * the invalid parameter handler is invoked. Unlike \c snwprintf_s, \c
- * swprintf_s guarantees that the buffer will be null-terminated unless the
- * buffer size is zero.
+ *          including the terminating null, then the result is truncated to
+ *          \c dmax-1 wide characters and null-terminated, and the length
+ *          of the untruncated text is returned. The buffer is not set to
+ *          an empty string and no handler is invoked, unlike \c swprintf_s.
  *
  * @retval  -ESNULLP   when \c dest/fmt is NULL pointer
  * @retval  -ESZEROL   when \c dmax = 0

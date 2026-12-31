@@ -40,8 +40,6 @@
 /**
  * @brief
  *    The \c fwscanf_s function reads a formatted wide string.
- *    Reaching the end of the string is equivalent to reaching the
- *    end-of-file condition for \c fwscanf.
  *
  * @remark SPECIFIED IN
  *    * C11 standard (ISO/IEC 9899:2011):

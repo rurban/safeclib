@@ -61,7 +61,7 @@ EXPORT rsize_t _strnterminate_s_uchk(char *dest, rsize_t dmax) {
  * @def strnterminate_s(str,smax)
  * @brief
  *    The strnterminate_s function will terminate the string if a
- *    null is not encountered before dmax characters.
+ *    null is not encountered within the first dmax-1 characters.
  *
  * @remark EXTENSION TO
  *    ISO/IEC TR 24731-1, Programming languages, environments
@@ -77,9 +77,11 @@ EXPORT rsize_t _strnterminate_s_uchk(char *dest, rsize_t dmax) {
  *
  * @return
  *    The function returns a terminated string.  If a null is not
- *    encountered prior to dmax characters, the dmax character is
- *    set to zero terminating the string. The string length is
- *    also returned.
+ *    encountered within the first dmax-1 characters, the last
+ *    character dest[dmax-1] is set to zero terminating the string.
+ *    The string length is returned, which is at most dmax-1.
+ *    On a runtime-constraint violation 0 is returned and dest is
+ *    left unchanged.
  *
  * @see
  *    strnlen_s()

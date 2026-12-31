@@ -68,7 +68,9 @@
  * @retval  EOVERFLOW  when dmax/slen > size of dest/src (optionally, when the
  * compiler knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != sizeof(dest) and --enable-error-dmax
- * @retval  ESNOTFND   when substring not found
+ * @retval  ESNOTFND   when substring not found. Also when slen > dmax and
+ *                     src (up to slen) is longer than dmax or the string
+ *                     in dest, even if src == dest.
  *
  * @see
  *     strprefix_s(), strspn_s(), strcspn_s(), strpbrk_s()

@@ -64,6 +64,16 @@
  *      except that the following errors are detected at runtime and
  *      call the currently installed constraint handler function.
  *
+ * @note Deviations of the whole scanf_s family from glibc:
+ *       - A float is scanned up to the longest valid prefix, as in musl:
+ *         "1e+x" gives 1. C11 7.21.6.2p9 and glibc fail here.
+ *       - In a \c %[ set a \c - which is not first, last or part of a
+ *         plain \c a-b range is parsed differently (implementation-defined).
+ *       - \c %lc, \c %ls and \c %l[ in the C locale: a byte above 0x7f
+ *         fails with EILSEQ and EOF, where glibc has a matching failure or
+ *         converts it for \c %l[. A NUL byte in a stream is stored as
+ *         L'\\0' with \c %ls, where glibc fails.
+ *
  * @return Number of receiving arguments successfully assigned, or \c EOF
  *         if read failure occurs before the first receiving argument
  *         was assigned or if there is a runtime constraint

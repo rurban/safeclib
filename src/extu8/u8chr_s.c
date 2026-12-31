@@ -48,7 +48,8 @@
  *
  * @param[in]  dest    pointer to utf-8 string to search
  * @param[in]  dmax    restricted maximum byte-length of dest
- * @param[in]  ch      byte value to search for (0-255)
+ * @param[in]  ch      byte value to search for (0-255). A negative ch is
+ *                     not rejected, but converted to a byte: -1 is 0xff.
  * @param[out] resultp pointer to char8_t* in dest
  *
  * @pre  Neither dest nor resultp shall be a null pointer.

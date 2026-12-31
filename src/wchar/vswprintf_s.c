@@ -93,8 +93,9 @@ any of the arguments corresponding to %s is a null pointer
  * @retval  -EOVERFLOW when \c dmax > size of dest
  * @retval  -ESNOSPC when return value exceeds dmax
  * @retval  -EINVAL  when \c fmt contains \c %n
- * @retval  -1       if an encoding error occurred or if n or more wide
- * characters are requested to be written.
+ * @retval  -1       if an encoding error occurred, or instead of -ESNOSPC
+ *                   if the result does not even fit into the scratch
+ *                   buffer of RSIZE_MAX_WSTR wide characters.
  * @retval  0        on some other error
  *
  * @see

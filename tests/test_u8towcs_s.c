@@ -110,6 +110,17 @@ int test_u8towcs_s(void) {
         n = 0;
         rc = u8towcs_s(&n, hp, RSIZE_MAX_WSTR + 1, (const char8_t *)"abc", 3);
         ERR(ESLEMAX)
+        /* a null src with a too large dmax must not write to dest */
+        {
+            static const char8_t *volatile nullp = NULL;
+            hp[0] = L'x';
+            rc = u8towcs_s(&n, hp, RSIZE_MAX_WSTR + 1, nullp, 3);
+            ERR(ESNULLP)
+            if (hp[0] != L'x') {
+                debug_printf("%s %u  dest written\n", __FUNCTION__, __LINE__);
+                errs++;
+            }
+        }
         rc = u8towcs_s(&n, hp, 8, (const char8_t *)"abc", RSIZE_MAX_WSTR + 1);
         ERR(ESLEMAX)
         rc = u8towcs_s(&n, hp, 8, (const char8_t *)"abc", 3);

@@ -40,8 +40,6 @@
 /**
  * @brief
  *    The \c vwscanf_s function reads a formatted wide string from stdin.
- *    Reaching the end of the stdin buffer is equivalent to reaching the
- *    end-of-file condition for \c vwscanf.
  *
  * @remark SPECIFIED IN
  *    * C11 standard (ISO/IEC 9899:2011):

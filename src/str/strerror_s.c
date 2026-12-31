@@ -49,7 +49,8 @@
  *    No more than dmax-1 bytes are written, the buffer is always
  *    null-terminated. If the message had to be truncated to fit the buffer
  *    and dmax is greater than 3, then only dmax-4 bytes are written, and
- *    the characters "..." are appended before the NUL terminator.  The
+ *    the characters "..." are appended before the NUL terminator.  If the
+ *    message does not fit and dmax is less than 4, dest is nulled.  The
  *    behavior is undefined if writing to dest occurs past the end of the
  *    array, which can happen when the size of the buffer pointed to by dest is
  *    less than the number of characters in the error message which in turn is
@@ -81,8 +82,8 @@
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
- * @retval  ESLEMIN    when the result would be longer than 4 and dmax < 4
- * @retval  ESNOSPC    when the message was truncated
+ * @retval  ESLEMIN    when the message does not fit into dest and dmax < 4
+ * @retval  ESNOSPC    when the message was truncated (dmax > 3)
  *
  * @see
  *    strerrorlen_s()

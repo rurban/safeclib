@@ -65,6 +65,16 @@
  *      except that the following errors are detected at runtime and
  *      call the currently installed constraint handler function.
  *
+ * @note Deviations of the whole wscanf_s family from glibc:
+ *       - With a wide string source a float is scanned up to the longest
+ *         valid prefix, as in musl: L"1e+x" gives 1. C11 7.21.6.2p9 and
+ *         glibc fail here.
+ *       - In a \c %[ set a \c - which is not first, last or part of a
+ *         plain \c a-b range is parsed differently (implementation-defined).
+ *       - \c %s ends at the Unicode spaces (U+0085, U+2000-U+200A, U+3000
+ *         and others) even in the C locale, while leading whitespace is
+ *         skipped with \c iswspace.
+ *
  * @return Number of receiving arguments successfully assigned, or \c EOF
  *         if read failure occurs before the first receiving argument
  *         was assigned or if there is a runtime constraint

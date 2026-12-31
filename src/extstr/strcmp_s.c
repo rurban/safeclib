@@ -68,6 +68,11 @@
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != sizeof(dest) and --enable-error-dmax
  *
+ * @note  The result is the difference of the first differing plain chars,
+ *        which are signed on most platforms. libc strcmp compares them as
+ *        unsigned char, so the sign of the result differs for chars >= 0x80
+ *        and varies by platform.
+ *
  * @see
  *    strcasecmp_s()
  *

@@ -33,7 +33,8 @@
  * @def strnatcmp_s(dest,dmax,src,resultp)
  * @brief
  *    Natural order comparison of strings. The longest run of numbers wins
- *    over alpha chars.
+ *    over alpha chars. At most dmax characters of dest are compared: if
+ *    no difference is found within them, the strings compare as equal.
  *
  * @remark EXTENSION TO
  *    ISO/IEC TR 24731, Programming languages, environments
@@ -57,12 +58,17 @@
  * @retval  EOK        when comparison is complete and the result is returned
  *                     in resultp
  * @retval  ESNULLP    when dest, src or resultp is the NULL pointer
- * @retval  ESUNTERM   when dest or src is unterminated, or dmax is too small.
+ * @retval  ESUNTERM   when src is unterminated (only when the compiler knows
+ *                     the object_size of src statically). An unterminated
+ *                     dest or a too small dmax is not an error.
  * @retval  ESZEROL    when dmax = 0
  * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
+ *
+ * @note  The characters are compared as plain chars, which are signed on
+ *        most platforms. So the order of chars >= 0x80 varies by platform.
  *
  * @see
  *    strcmp_s()

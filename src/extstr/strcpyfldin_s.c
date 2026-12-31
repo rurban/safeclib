@@ -38,7 +38,7 @@
 #endif
 
 /**
- * @def strncpyfldin_s(dest,dmax,src,slen)
+ * @def strcpyfldin_s(dest,dmax,src,slen)
  * @brief
  *    The strcpyfldin_s function copies at most slen characters from the
  *    zero terminated string pointed to by src into the fixed character
@@ -65,11 +65,15 @@
  *
  * @return  If there is a runtime-constraint violation, then if dest
  *          is not a null pointer and dmax is greater than zero and
- *          not greater than RSIZE_MAX_STR, then strcpyfldin_s nulls dest
+ *          not greater than RSIZE_MAX_STR, then strcpyfldin_s nulls dest.
+ *          On a wrong slen only up to the first null in dest
+ *          (strnlen_s(dest,dmax)) is cleared, unless the compiler knows
+ *          the size of dest.
  * @retval  EOK        when operation is successful or slen = 0
  * @retval  ESNULLP    when dest/src is NULL pointer
  * @retval  ESZEROL    when dmax = 0
- * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
+ * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR, or slen > dmax and
+ *                     slen > RSIZE_MAX_STR
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax

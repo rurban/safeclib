@@ -62,6 +62,11 @@ char *ctime_r(const time_t *, char *);
  *    No more than dmax-1 bytes are written, the buffer is always
  *    null-terminated. The function does not support localization.
  *    Uses the re-entrant \c ctime_r() if available.
+ *    With \c ctime_r() and dmax < 120 the result is copied by
+ *    \c strcpy_s, which nulls the rest of dest (with
+ *    SAFECLIB_STR_NULL_SLACK). With dmax >= 120 \c ctime_r() writes
+ *    directly into dest, and the bytes after the terminating NUL are not
+ *    cleared.
  *
  * @remark SPECIFIED IN
  *    * C11 standard (ISO/IEC 9899:2011):
@@ -91,7 +96,9 @@ char *ctime_r(const time_t *, char *);
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  * @retval  ESNOSPC    when dmax is too small for the result buffer
- * @retval  -1         when ctime_r or ctime returned NULL
+ * @retval  -1         when ctime_r or ctime returned NULL. E.g. in
+ *                     timezones east of UTC with a *timer just below the
+ *                     limit, which is the year 10000 in local time.
  *
  * @note
  *    ctime returns a pointer to static data and is not thread-safe. In

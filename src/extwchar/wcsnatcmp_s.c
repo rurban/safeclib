@@ -66,7 +66,9 @@
  *        dest/src
  *
  * @return  The error code of the result. On EOK see resultp.
- * @retval  EOK        when comparison is complete. See resultp
+ * @retval  EOK        when comparison is complete. See resultp. Also when
+ *                     an unterminated dest reaches dmax, equal so far, with
+ *                     *resultp 0.
  * @retval  ESUNTERM   when src is unterminated within smax, and equal so far.
  *                     dest is compared up to dmax.
  * @retval  ESNULLP    when dest/src/resultp is NULL pointer

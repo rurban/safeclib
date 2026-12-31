@@ -58,7 +58,7 @@ EXTERN void invoke_safe_str_constraint_handler(const char *restrict msg,
 /*
  * Safe C Lib internal string routine to consolidate error handling.
  * With SAFECLIB_STR_NULL_SLACK clear the dest buffer to eliminate
- * partial copy.
+ * partial copy. A dest of size 0 is not written to.
  */
 static inline void handle_error(char *restrict dest, const rsize_t dmax,
                                 const char *restrict err_msg,
@@ -71,8 +71,8 @@ static inline void handle_error(char *restrict dest, const rsize_t dmax,
     memset((void *)dest, 0, dmax);
     /*while (dmax) { *dest = '\0'; dmax--; dest++; }*/
 #else
-    (void)dmax;
-    *dest = '\0';
+    if (dmax)
+        *dest = '\0';
 #endif
 
     invoke_safe_str_constraint_handler(err_msg, (void *)dest, err_code);
@@ -92,8 +92,8 @@ static inline void handle_werror(wchar_t *restrict dest, const rsize_t dmax,
     memset((void *)dest, 0, dmax * sizeof(wchar_t));
     /*while (dmax) { *dest = '\0'; dmax--; dest++; }*/
 #else
-    (void)dmax;
-    *dest = L'\0';
+    if (dmax)
+        *dest = L'\0';
 #endif
 
     invoke_safe_str_constraint_handler(err_msg, (void *)dest, err_code);

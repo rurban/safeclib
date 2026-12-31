@@ -39,9 +39,9 @@
  * @def memchr_s(dest,dmax,ch,result)
  * @brief
  *    Finds the first occurrence of \c ch (after conversion to unsigned char
- *    as if by <tt>(unsigned char)ch</tt>) in the null-terminated buffer
- *    pointed to by \c dest (each character interpreted as <tt>unsigned
- *    char</tt>).
+ *    as if by <tt>(unsigned char)ch</tt>) in the first dmax bytes of the
+ *    buffer pointed to by \c dest (each character interpreted as
+ *    <tt>unsigned char</tt>). The search does not stop at a NUL byte.
  *
  * @remark IMPLEMENTED IN
  *

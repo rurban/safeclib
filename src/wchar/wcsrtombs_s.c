@@ -94,35 +94,42 @@
  * @param[in]   ps    pointer to the conversion state object
  *
  * @pre retvalp, ps, srcp, or *srcp shall not be a null pointer.
- * @pre dmax and len shall not be greater than \c RSIZE_MAX_STR
+ * @pre dmax and len shall not be greater than \c RSIZE_MAX_WSTR
  *      (unless dest is null).
  * @pre dmax shall not equal zero (unless dest is null).
- * @pre dmax shall be greater than \c len.
+ * @pre dmax shall be greater than the number of bytes to be written,
+ *      also if dest is null.
  * @pre Copying shall not take place between objects that overlap.
  *
- * @note C11 uses RSIZE_MAX, not RSIZE_MAX_STR.
+ * @note C11 uses RSIZE_MAX, not RSIZE_MAX_WSTR. The dmax and len limit is
+ *       RSIZE_MAX_WSTR, not RSIZE_MAX_STR, even if dest is a char buffer.
+ * @note With a null \c dest the result is still checked against \c dmax.
+ *       So to get the needed length with a null \c dest and \c dmax = 0,
+ *       accept ESNOSPC and read \c *retvalp.
  * @note On the msvcrt with a NULL dest pointer, the retvalp length is limited
  *       by the srcp \c len. In other libc's \c len is ignored.
  *
  * @return  If there is a runtime-constraint violation, then if \c dest
  *          is not a null pointer and \c dmax is greater than zero and
- *          not greater than RSIZE_MAX_STR, then \c wcsrtombs_s nulls \c dest.
- *          Then the number of bytes excluding terminating zero that were,
- *          or would be written to \c dest, is stored in \c *retvalp.
+ *          not greater than RSIZE_MAX_WSTR, then \c wcsrtombs_s nulls
+ *          \c dest. On EOK and ESNOSPC the number of bytes excluding
+ *          terminating zero that were, or would be written to \c dest, is
+ *          stored in \c *retvalp. On EILSEQ \c *retvalp is (size_t)-1, on
+ *          all other errors 0.
  * @note    Under the Windows sec_api the *retvalp result is +1.
  *
  * @retval  EOK        on successful conversion.
  * @retval  ESNULLP    when retvalp, ps, srcp or *srcp are a NULL pointer
  * @retval  ESZEROL    when dmax = 0, unless dest is NULL
- * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR, unless dest is NULL
+ * @retval  ESLEMAX    when dmax or len > RSIZE_MAX_WSTR, unless dest is NULL
  * @retval  EOVERFLOW  when dmax or len > size of dest (optionally, when the
  *                     compiler knows the object_size statically), unless dest
  *                     is NULL
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  * @retval  ESOVRLP    when *srcp and dest overlap
- * @retval  ESNOSPC    when there is no NUL character in the first dmax
- *                     multibyte characters in the *srcp array and len is
- *                     greater than dmax (unless dest is null)
+ * @retval  ESNOSPC    when len >= dmax and the converted *srcp needs dmax or
+ *                     more bytes. With a NULL dest when the needed bytes
+ *                     are >= dmax, i.e. always with dmax = 0
  * @retval  EILSEQ     if returned by wctomb()
  *
  * @see

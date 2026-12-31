@@ -70,6 +70,10 @@
  * character in the first \c smax characters of str then \c wcsnlen_s
  * returns \c smax. At most the first \c smax characters of str are accessed
  * by \c wcsnlen_s.
+ * If the compiler knows the object size of str, and \c smax is not smaller
+ * than this size in wide characters, \c smax is capped to size-1. So an
+ * unterminated buffer of exactly \c smax wide characters returns
+ * \c smax-1, and the last element is not accessed.
  *
  * @see
  *    strnlen_s(), strnterminate_s()

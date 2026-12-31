@@ -45,14 +45,13 @@ extern void *memrchr(const void *, int, size_t);
  * @def memrchr_s(dest,dmax,ch,result)
  * @brief
  *    Finds the last occurrence of ch (after conversion to char as if by
- *    (char)ch) in the null-terminated byte string pointed to by dest (each
- *    character interpreted as unsigned char). The terminating NUL character
- *    is considered to be a part of the string and can be found when searching
- *    for '\0'.
+ *    (char)ch) in the first dmax bytes of the buffer pointed to by dest
+ *    (each character interpreted as unsigned char). The search does not stop
+ *    at a NUL byte, any '\0' within dmax can be found.
  *
  * @remark IMPLEMENTED IN
  *
- * @param[in]  dest    pointer to string buffer to compare against
+ * @param[in]  dest    pointer to buffer to compare against
  * @param[in]  dmax    restricted maximum length of dest
  * @param[in]  ch      character to search for
  * @param[out] resultp pointer to char* in dest on EOK

@@ -65,6 +65,8 @@
  * @pre   dmax shall not be greater than RSIZE_MAX_MEM or size of dest
  * @pre   slen shall not be greater than dmax or size of src
  *
+ * @note  With a non-null diff, *diff is set to -1 on all other errors.
+ *
  * @retval  EOK         when operation is successful
  * @retval  ESNULLP     when dst/src is NULL POINTER
  * @retval  ESZEROL     when dmax/slen = ZERO

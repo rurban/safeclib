@@ -21,7 +21,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     wchar_t *orig = (wchar_t *)fuzz_dup(buf, dsz * sizeof(wchar_t));
     wchar_t *model = (wchar_t *)malloc(ssz * sizeof(wchar_t));
     wchar_t *dest = buf;
-    size_t retval = 99, k = 0, i;
+    size_t retval = 99, clr, k = 0, i;
     int invalid = 0;
     errno_t rc;
 
@@ -60,14 +60,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         FUZZ_ASSERT(!memcmp(buf, orig, dsz * sizeof(wchar_t)));
         goto done;
     case 1:
-        /* a too large dmax would be only terminated, not in the contract */
-        if (dmax > RSIZE_MAX_WSTR)
-            dmax = dsz;
+        /* a too large dmax of a dest of unknown size is not written to */
+        clr = dmax > RSIZE_MAX_WSTR ? 0 : dmax;
         rc = u8towcs_s(&retval, dest, dmax, U8B_NULL(const char8_t *), len);
         FUZZ_ASSERT(rc == ESNULLP);
         FUZZ_ASSERT(retval == 0);
-        FUZZ_ASSERT(u8b_zero(buf, 0, dmax * sizeof(wchar_t)));
-        FUZZ_ASSERT_UNCHANGED(orig, buf, dmax * sizeof(wchar_t),
+        FUZZ_ASSERT(u8b_zero(buf, 0, clr * sizeof(wchar_t)));
+        FUZZ_ASSERT_UNCHANGED(orig, buf, clr * sizeof(wchar_t),
                               dsz * sizeof(wchar_t));
         goto done;
     case 2: /* count only */

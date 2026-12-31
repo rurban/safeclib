@@ -39,10 +39,11 @@
  * @def strprefix_s(dest,dmax,src)
  * @brief
  *    Determines if the prefix pointed to by src is at the
- *    beginning of string pointed to by dest.  The prefix
- *    must be a complete match in dest.  Useful for command
+ *    beginning of string pointed to by dest.  Useful for command
  *    or user input parsing.  The scanning stops at the first
- *    null in dest or src, or after dmax characters.
+ *    null in src, or after dmax characters.  So a prefix longer
+ *    than dmax is only compared for its first dmax characters,
+ *    and is found if those match.
  *
  * @remark EXTENSION TO
  *    ISO/IEC TR 24731-1, Programming languages, environments
@@ -64,7 +65,7 @@
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
- * @retval  ESNOTFND   when prefix not found in dest
+ * @retval  ESNOTFND   when prefix not found in dest, or src is empty
  *
  * @see
  *    strspn_s(), strcspn_s(), strpbrk_s(), strstr_s()

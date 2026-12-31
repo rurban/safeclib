@@ -38,7 +38,7 @@
 /**
  * @def snprintf_s(dest, dmax, fmt, ...)
  * @brief
- *    The truncating \c snprintf_s function composes a string with
+ *    The \c snprintf_s function composes a string with
  *    same test that would be printed if format was used on \c
  *    printf. Instead of being printed, the content is stored in dest.
  *    It is guaranteed that dest will be null-terminated.
@@ -66,9 +66,10 @@
  * @pre None of the arguments corresponding to \c %s is a null pointer.
  * @pre No encoding error shall occur.
  *
- * @return  If the buffer \c dest is too small for the formatted text,
- *          including the terminating null, then the buffer is truncated
- *          and zero terminated.
+ * @return  Only a result of exactly \c dmax characters is truncated to
+ *          \c dmax-1 characters and zero terminated, and \c dmax is
+ *          returned. A longer result is not truncated: \c dest is cleared
+ *          and -ESNOSPC is returned.
  * @retval  Number of characters not including the terminating null
  *          character, or a negative error number if a runtime
  *          constraints violation or an encoding error occurred.
@@ -78,6 +79,7 @@
  * @retval  -ESZEROL    when \c dmax == 0
  * @retval  -ESLEMAX    when \c dmax > \c RSIZE_MAX_STR
  * @retval  -EOVERFLOW  when \c dmax > size of dest
+ * @retval  -ESNOSPC    when the result is longer than \c dmax
  * @retval  -EINVAL     when \c fmt contains %n
  *
  * @see

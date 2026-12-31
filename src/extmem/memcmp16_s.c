@@ -65,6 +65,8 @@
  * @pre   slen shall not be greater than RSIZE_MAX_MEM16 and sizeof(src)/2
  * @pre   slen shall not be greater than dlen and sizeof(dest)/2
  *
+ * @note  With a non-null diff, *diff is set to -1 on all other errors.
+ *
  * @retval  EOK         when operation is successful
  * @retval  ESNULLP     when dest/src is NULL POINTER
  * @retval  ESZEROL     when dlen/slen = ZERO

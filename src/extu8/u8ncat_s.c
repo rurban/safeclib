@@ -54,7 +54,9 @@
  *                        concatenated to string dest
  * @param[in]   slen      maximum number of bytes to append from src
  *
- * @pre  Neither dest nor src shall be a null pointer, unless slen is 0.
+ * @pre  Neither dest nor src shall be a null pointer. Only a null dest with
+ *       dmax 0 and slen 0 is silently accepted; a null src is rejected
+ *       even when slen is 0.
  * @pre  dmax shall not equal zero.
  * @pre  dmax and slen shall not be greater than RSIZE_MAX_STR.
  * @pre  Copying shall not take place between objects that overlap.
@@ -65,7 +67,7 @@
  * @retval  EOK        when successful operation, when slen == 0 or all the
  *                     utf-8 characters from src were appended to dest and
  *                     the result in dest is null terminated.
- * @retval  ESNULLP    when dest or src is a NULL pointer
+ * @retval  ESNULLP    when dest or src is a NULL pointer, also with slen 0
  * @retval  ESZEROL    when dmax = 0
  * @retval  ESLEMAX    when dmax/slen > RSIZE_MAX_STR
  * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler

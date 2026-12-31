@@ -42,8 +42,6 @@
 /**
  * @brief
  *    The \c wscanf_s function reads a formatted wide string from stdin.
- *    Reaching the end of the stdin buffer is equivalent to reaching the
- *    end-of-file condition for \c wscanf.
  *
  * @remark SPECIFIED IN
  *    * C11 standard (ISO/IEC 9899:2011):

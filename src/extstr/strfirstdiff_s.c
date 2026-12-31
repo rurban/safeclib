@@ -41,7 +41,8 @@
  *    Returns the index of the first character that is different
  *    between dest and src. Index is valid only for OK.
  *    The scanning stops at the first null in dest or src, or
- *    after dmax characters.
+ *    after dmax characters. So a string which is a prefix of the
+ *    other, as "ab" and "abc", has no difference.
  *
  * @remark EXTENSION TO
  *    ISO/IEC TR 24731, Programming languages, environments
@@ -60,7 +61,8 @@
  *
  * @return  The error code of the result. On EOK, see resultp.
  * @retval  EOK        when index to first diff is returned in resultp
- * @retval  ESNODIFF   when no difference is found
+ * @retval  ESNODIFF   when no difference is found before the first null in
+ *                     dest or src, or within dmax characters
  * @retval  ESNULLP    when dest, src or resultp is the NULL pointer
  * @retval  ESZEROL    when dmax = 0
  * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR

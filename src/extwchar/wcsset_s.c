@@ -59,6 +59,8 @@
  * @pre   dmax shall not be greater than RSIZE_MAX_WSTR and size of dest.
  * @pre   value shall not be greater than _UNICODE_MAX
  *
+ * @note  With a signed wchar_t negative values are accepted and written.
+ *
  * @retval  EOK         when successful
  * @retval  ESNULLP     when dest is NULL pointer
  * @retval  ESZEROL     when dmax = 0

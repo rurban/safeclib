@@ -61,8 +61,10 @@ EXPORT bool _strismixedcase_s_uchk(const char *dest, rsize_t dmax) {
 /**
  * @def strismixedcase_s(dest,dmax)
  * @brief
- *    This function checks that the entire string is mixed
- *    case.  The scanning stops at the first null or after
+ *    This function checks that the entire string consists only of
+ *    the ASCII letters a-z and A-Z.  It does not check that both
+ *    cases occur: a string with all letters in a single case is
+ *    also accepted.  The scanning stops at the first null or after
  *    dmax characters.
  *
  * @remark EXTENSION TO
@@ -77,8 +79,8 @@ EXPORT bool _strismixedcase_s_uchk(const char *dest, rsize_t dmax) {
  * @pre  dmax shall not equal zero.
  * @pre  dmax shall not be greater than RSIZE_MAX_STR and size of dest
  *
- * @return  true   when string is mixed case
- * @return  false  when string is not mixed case or error
+ * @return  true   when string is not empty and contains only letters
+ * @return  false  when string is empty, contains a non-letter, or error
  *
  * @see
  *    strisalphanumeric_s(), strisascii_s(), strisdigit_s(),

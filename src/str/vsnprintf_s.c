@@ -1261,7 +1261,7 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
 /**
  * @def vsnprintf_s(dest,dmax,fmt,ap)
  * @brief
- *    The truncating \c vsnprintf_s function composes a string with same test
+ *    The \c vsnprintf_s function composes a string with same test
  *    that would be printed if format was used on \c printf. Instead of being
  *    printed, the content is stored in dest.  At most dmax characters are
  *    written.  It is guaranteed that dest will be null-terminated.
@@ -1294,9 +1294,10 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
  *
  * @return  On success the total number of characters written is returned.
  * @return  On failure a negative error number is returned.
- * @return  If the buffer \c dest is too small for the formatted text,
- *          including the terminating null, then the buffer is truncated
- *          and zero terminated.
+ * @return  Only a result of exactly \c dmax characters is truncated to
+ *          \c dmax-1 characters and zero terminated, and \c dmax is
+ *          returned. A longer result is not truncated: \c dest is cleared
+ *          and -ESNOSPC is returned.
  *
  * @retval  -ESNULLP    when \c dest or fmt is NULL pointer, or
  *                      when a \c %s argument is NULL
@@ -1304,6 +1305,7 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
  * @retval  -ESLEMAX    when \c dmax > \c RSIZE_MAX_STR, or a numeric width or
  *                      precision exceeds INT_MAX - 33
  * @retval  -EOVERFLOW  when \c dmax > size of dest
+ * @retval  -ESNOSPC    when the result is longer than \c dmax
  * @retval  -EINVAL     when fmt contains %n
  * @retval  -EILSEQ     when a \c %lc or \c %ls arg is not convertible
  * @retval  -ENOMEM     when malloc fails

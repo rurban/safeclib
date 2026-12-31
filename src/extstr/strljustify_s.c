@@ -107,6 +107,9 @@ EXPORT errno_t _strljustify_s_uchk(char *dest, rsize_t dmax) {
  *    The left justified text is zero terminated.
  *    The text is shifted so the original pointer can continue
  *    to be used.
+ *    The characters between the new terminating null and the old end
+ *    of the string are not nulled, they are left as whitespace.
+ *    With dmax = 1 dest is set to the empty string.
  *
  * @remark EXTENSION TO
  *    ISO/IEC JTC1 SC22 WG14 N1172, Programming languages, environments
@@ -119,16 +122,18 @@ EXPORT errno_t _strljustify_s_uchk(char *dest, rsize_t dmax) {
  * @pre  dest shall not be a null pointer.
  * @pre  dmax shall not be 0.
  * @pre  dmax shall not be greater than RSIZE_MAX_STR and size of dest
- * @pre  dest shall be zero terminated
+ * @pre  dest shall be zero terminated, unless dmax is 1
  *
- * @retval  EOK         when successful operation
+ * @retval  EOK         when successful operation. Also with dmax = 1,
+ *                      even if dest was not zero terminated.
  * @retval  ESNULLP     when dest is NULL pointer
  * @retval  ESZEROL     when dmax = 0
  * @retval  ESLEMAX     when dmax > RSIZE_MAX_STR
  * @retval  EOVERFLOW   when dmax > size of dest (optionally, when the compiler
  *                      knows the object_size statically)
  * @retval  ESLEWRNG    when dmax != sizeof(dest) and --enable-error-dmax
- * @retval  ESUNTERM    when dest was not zero terminated
+ * @retval  ESUNTERM    when dest was not zero terminated and dmax > 1.
+ *                      dest is nulled then.
  *
  * @see
  *    strremovews_s(),

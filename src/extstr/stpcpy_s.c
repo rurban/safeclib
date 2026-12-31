@@ -70,7 +70,7 @@
  *                    ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  *                    ESUNTERM   when src is unterminated
  *                    ESOVRLP    when strings overlap
- *                    ESNOSPC    when dest < src
+ *                    ESNOSPC    when dmax is too small for src
  *
  * @pre Neither dest, src nor errp nor shall be a null pointer.
  * @pre dmax shall be size of dest
@@ -118,7 +118,7 @@ EXPORT char *_stpcpy_s_chk(char *restrict dest, rsize_t dmax,
     }
     if (unlikely(dmax == 0)) {
         invoke_safe_str_constraint_handler("stpcpy_s: dmax is 0", (void *)dest,
-                                           ESNULLP);
+                                           ESZEROL);
         *errp = RCNEGATE(ESZEROL);
         return NULL;
     }

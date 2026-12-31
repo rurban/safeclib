@@ -93,9 +93,10 @@
  *
  * @return  If there is a runtime-constraints violation, and if dest is not a
  * null pointer, and if dmax is not too large, then, before reporting the
- * runtime-constraints violation, memset_s() copies dmax bytes to the
- * destination.
- * @retval  EOK         when operation is successful or n = 0
+ * runtime-constraints violation, memset_s() sets dmax bytes of the
+ * destination to (unsigned char)value. This is also done with value > 255.
+ * @retval  EOK         when operation is successful or n = 0. With n = 0
+ *                      dmax is not checked
  * @retval  ESNULLP     when dest is NULL pointer
  * @retval  ESLEMAX     when dmax/n > RSIZE_MAX_MEM or value > 255
  * @retval  EOVERFLOW   when dmax > size of dest (optionally, when the compiler

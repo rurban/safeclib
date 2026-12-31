@@ -86,7 +86,11 @@
  *          EOVERFLOW   when *dmaxp > size of dest
  *          ESLEWRNG    when *dmaxp != size of dest and --enable-error-dmax
  *          ESUNTERM    when dest is unterminated with *dmaxp = size of dest,
- *                      or delim is longer than STRTOK_DELIM_MAX_LEN
+ *                      or delim is longer than STRTOK_DELIM_MAX_LEN.
+ *                      The latter is only detected when a byte of dest
+ *                      matches none of the first STRTOK_DELIM_MAX_LEN
+ *                      delimiters. Then a NUL is still written at this
+ *                      position of dest, and *ptr and *dmaxp are zeroed.
  *
  * @see
  *    strtok_s()

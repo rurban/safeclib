@@ -114,8 +114,9 @@ EXPORT bool _strispassword_s_uchk(const char *dest, rsize_t dmax) {
  * @brief
  *    This function validates the make-up of a password string.
  * @details
- *  - Password must have mininmum SAFE_STR_PASSWORD_MIN_LENGTH characters \n
- *  - Password can have maximum SAFE_STR_PASSWORD_MAX_LENGTH characters \n
+ *  - Password can have maximum SAFE_STR_PASSWORD_MAX_LENGTH-1 characters \n
+ *  - The minimum length is not checked by itself, only via the sum of the
+ *    following minimum counts (6) \n
  *  - Password must have at least SAFE_STR_MIN_LOWERCASE lower case characters
  * \n
  *  - Password must have at least SAFE_STR_MIN_UPPERCASE upper case characters
@@ -132,11 +133,12 @@ EXPORT bool _strispassword_s_uchk(const char *dest, rsize_t dmax) {
  * @param  dmax  maximum length of password string
  *
  * @pre  dest shall not be a null pointer.
- * @pre  dmax > SAFE_STR_PASSWORD_MIN_LENGTH
- * @pre  dmax < SAFE_STR_PASSWORD_MAX_LENGTH
- * @pre  dest shall not be unterminated
+ * @pre  dmax >= SAFE_STR_PASSWORD_MIN_LENGTH (6)
+ * @pre  dmax <= SAFE_STR_PASSWORD_MAX_LENGTH (32). When the compiler knows
+ *       the size of dest, dmax is only checked against this size instead.
+ * @pre  dest shall be terminated within dmax characters
  *
- * @return  true   when string iss valid password
+ * @return  true   when string is a valid password
  * @return  false  when string does not meet requirements or an error occurred
  *
  * @see

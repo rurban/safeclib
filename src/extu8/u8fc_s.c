@@ -67,6 +67,9 @@
  * @pre  dmax shall not be 0.
  * @pre  dmax shall not be greater than RSIZE_MAX_STR and size of dest.
  *
+ * @return  With a null src, ESNOSPC or EILSEQ only dest[0] is set to the
+ *          null character. The rest of dest is not cleared and may hold
+ *          the partial result.
  * @retval  EOK         on successful operation
  * @retval  ESNULLP     when dest or src is NULL pointer
  * @retval  ESZEROL     when dmax = 0

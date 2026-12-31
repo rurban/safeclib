@@ -46,6 +46,11 @@
  * @pre fmt shall not be a null pointer.
  * @pre fmt shall not contain the conversion specifier %n.
  *
+ * @note
+ *    Unlike \c printf_s the formatting is done by the \c vprintf of the
+ *    libc, via vprintf_s(). So \c %p and a NULL \c %s argument are printed
+ *    as by the libc. A NULL \c %s argument is not rejected with -ESNULLP.
+ *
  * @return  On success the total number of bytes written is returned.
  * @return  On failure a negative number is returned.
  * @retval  -ESNULLP when fmt is NULL pointer

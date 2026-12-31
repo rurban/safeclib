@@ -38,12 +38,13 @@
 #endif
 
 /**
- * @def strncpyfld_s(dest,dmax,src,slen)
+ * @def strcpyfld_s(dest,dmax,src,slen)
  * @brief
  *    The \b strcpyfld_s function copies \c slen characters from the character
- *    array pointed to by \c src into the character array pointed to by \c
- * dest. The copy operation does not stop on the NUL character as the function
- * copies \c slen characters.
+ *    array pointed to by \c src into the character array pointed to by
+ *    \c dest. The copy operation does not stop on the NUL character as the
+ *    function copies \c slen characters. The rest of dest up to \c dmax is
+ *    nulled, with \c slen = \c dmax dest is not null-terminated.
  *
  * @remark EXTENSION TO
  *    ISO/IEC TR 24731-1, Programming languages, environments
@@ -53,21 +54,27 @@
  * @param[out]  dest  pointer to string that will be replaced by src.
  * @param[in]   dmax  restricted maximum length of dest
  * @param[in]   src   pointer to the character array that will be copied to
- * dest
+ *                    dest
  * @param[in]   slen  number of bytes to be copied
  *
  * @pre  Neither dest nor src shall be a null pointer.
  * @pre  dmax shall not equal zero.
- * @pre  dmax shall not be greater than RSIZE_MAX_STR.
+ * @pre  dmax shall not be greater than RSIZE_MAX_STR and size of dest
  * @pre  slen shall not exceed dmax and size of src
  * @pre  Copying shall not take place between objects that overlap.
  *
  * @return  If there is a runtime-constraint violation and if dest and dmax
- *          are valid, then strcpyfld_s nulls dest.
+ *          are valid, then strcpyfld_s nulls dest. On a wrong slen
+ *          only up to the first null in dest (strnlen_s(dest,dmax)) is
+ *          cleared, unless the compiler knows the size of dest.
  * @retval  EOK        when operation is successful or slen = 0
  * @retval  ESNULLP    when dest/src is NULL pointer
  * @retval  ESZEROL    when dmax = 0
- * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR
+ * @retval  ESLEMAX    when dmax > RSIZE_MAX_STR, or slen > dmax and
+ *                     slen > RSIZE_MAX_STR
+ * @retval  EOVERFLOW  when dmax > size of dest (optionally, when the compiler
+ *                     knows the object_size statically)
+ * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  * @retval  ESOVRLP    when strings overlap
  * @retval  ESNOSPC    when slen > dmax
  *

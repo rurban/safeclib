@@ -22,7 +22,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     wchar_t *dest = buf;
     const char8_t *p = src;
     mbstate_t ps;
-    size_t retval = 99, k = 0, i, done = 0, calls;
+    size_t retval = 99, clr, k = 0, i, done = 0, calls;
     int invalid = 0;
     errno_t rc;
 
@@ -66,15 +66,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         FUZZ_ASSERT(retval == 0);
         goto unchanged;
     case 3:
-        /* a too large dmax would be only terminated, not in the contract */
-        if (dmax > RSIZE_MAX_WSTR)
-            dmax = dsz;
+        /* a too large dmax of a dest of unknown size is not written to */
+        clr = dmax > RSIZE_MAX_WSTR ? 0 : dmax;
         p = NULL;
         rc = u8rtowcs_s(&retval, dest, dmax, &p, len, &ps);
         FUZZ_ASSERT(rc == ESNULLP);
         FUZZ_ASSERT(retval == 0);
-        FUZZ_ASSERT(u8b_zero(buf, 0, dmax * sizeof(wchar_t)));
-        FUZZ_ASSERT_UNCHANGED(orig, buf, dmax * sizeof(wchar_t),
+        FUZZ_ASSERT(u8b_zero(buf, 0, clr * sizeof(wchar_t)));
+        FUZZ_ASSERT_UNCHANGED(orig, buf, clr * sizeof(wchar_t),
                               dsz * sizeof(wchar_t));
         goto end;
     case 4: /* count only */

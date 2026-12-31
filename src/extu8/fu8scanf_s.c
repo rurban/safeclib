@@ -47,6 +47,10 @@
  * @pre Neither \c stream nor \c fmt shall be a null pointer.
  * @pre \c fmt shall not contain the conversion specifier \c %n
  *
+ * @note Unconsumed input is pushed back to the stream with \c ungetc. After
+ *       a failed float conversion these may be several bytes, where POSIX
+ *       only guarantees one byte of push-back.
+ *
  * @return Number of receiving arguments successfully assigned, or \c EOF
  *         if read failure occurs before the first receiving argument
  *         was assigned or if there is a runtime constraint

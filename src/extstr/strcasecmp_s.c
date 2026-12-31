@@ -71,6 +71,10 @@
  *                     knows the object_size statically)
  * @retval  ESLEWRNG   when dmax != size of dest and --enable-error-dmax
  *
+ * @note  libc strcasecmp converts to lowercase instead. So the order of
+ *        the characters [\]^_` versus letters differs from libc, equality
+ *        does not.
+ *
  * @see
  *    strcmp_s()
  *
