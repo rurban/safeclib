@@ -1,0 +1,3 @@
+*.tar.xz
+*.rpm
+rpms/
