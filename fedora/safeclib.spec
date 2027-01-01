@@ -1,11 +1,13 @@
 Name:           safeclib
 Version:        3.17
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Safe C Library, the C11 Annex K bounds-checking functions
 
 License:        MIT
 URL:            https://github.com/rurban/safeclib
 Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.xz
+# t_gmtime_s, t_localtime_s failed without tzdata in the buildroot
+Patch0:         %{name}-3.17-tz-errno.patch
 
 BuildRequires:  gcc
 BuildRequires:  make
@@ -66,5 +68,8 @@ find %{buildroot} -name '*.la' -delete
 %{_bindir}/check_for_unsafe_apis
 
 %changelog
+* Fri Jan 01 2027 Reini Urban <reini.urban@gmail.com> - 3.17-2
+- Fix gmtime_s and localtime_s errno without tzdata (failed %%check)
+
 * Fri Jan 01 2027 Reini Urban <reini.urban@gmail.com> - 3.17-1
 - Initial package
