@@ -134,6 +134,9 @@ EXPORT struct tm *localtime_s(const time_t *restrict timer,
         *dest = *tmp;
     }
 #endif
+    /* glibc may leave ENOENT from a missing TZ file on success */
+    if (dest)
+        errno = 0;
 
     return dest;
 }

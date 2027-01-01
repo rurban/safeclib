@@ -1,6 +1,10 @@
 
         ChangeLog file for safeclib
 
+Changes in 3.18
+	- gmtime_s, localtime_s: clear the errno glibc leaves on success
+	  with a missing TZ file (e.g. no tzdata in a mock buildroot).
+
 Changes in 3.17
 	- Add make fuzz: a libFuzzer harness for every tested function in
 	  tests/fuzz, built with clang, ASan and UBSan against the library
