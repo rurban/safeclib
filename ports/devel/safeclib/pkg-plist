@@ -1,0 +1,17 @@
+bin/check_for_unsafe_apis
+include/safeclib/safe_compile.h
+include/safeclib/safe_config.h
+include/safeclib/safe_lib.h
+include/safeclib/safe_lib_errno.h
+include/safeclib/safe_mem_lib.h
+include/safeclib/safe_str_lib.h
+include/safeclib/safe_types.h
+include/safeclib/safe_u8_lib.h
+include/safeclib/safec.h
+lib/libsafec.so
+lib/libsafec.so.3
+lib/libsafec.so.3.0.17
+lib/libsafecu8.so
+lib/libsafecu8.so.0
+lib/libsafecu8.so.0.0.0
+libdata/pkgconfig/libsafec.pc
