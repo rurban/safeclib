@@ -262,6 +262,21 @@ To build you do the following:
 repository. Optionally, you can do ``make check`` if you want to run the
 unit tests.
 
+- Fuzzing and model checking
+
+``make fuzz`` builds a libFuzzer harness for every tested function
+(``tests/fuzz/fuzz_<func>.c``, with clang, ASan and UBSan, against the
+library built the same way) and runs each ``FUZZ_TIME`` seconds (default
+60, use ``make -j``). Failing inputs are kept in
+``tests/fuzz/fuzz_<func>-*``, ``make fuzz-regress`` replays the saved
+bug inputs in ``tests/fuzz/regress/``.
+
+``make verify`` runs the bounded model checker tests in
+``tests/verify/`` natively and with
+`esbmc <https://github.com/esbmc/esbmc>`__ (or cbmc), proving the
+absence of out-of-bounds accesses and the results for all small inputs.
+``make verify-coverage`` lists the verified and fuzzed functions.
+
 On Apple M1-M3 hardware I was told to use this:
 
 ::
