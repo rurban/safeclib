@@ -1,0 +1,43 @@
+From 4cfdecac5434823d47d6ef8e459ca03c224de6c0 Mon Sep 17 00:00:00 2001
+From: Reini Urban <reini.urban@gmail.com>
+Date: Fri, 1 Jan 2027 22:43:55 +0100
+Subject: [PATCH] gmtime_s, localtime_s: clear the errno glibc leaves on
+ success
+
+glibc leaves ENOENT from a missing TZ file, as in a copr mock buildroot without tzdata, failing t_gmtime_s and t_localtime_s.
+---
+ src/os/gmtime_s.c    | 3 +++
+ src/os/localtime_s.c | 3 +++
+ 2 files changed, 6 insertions(+)
+
+diff --git a/src/os/gmtime_s.c b/src/os/gmtime_s.c
+index 31dd7963..24e0e561 100644
+--- a/src/os/gmtime_s.c
++++ b/src/os/gmtime_s.c
+@@ -132,6 +132,9 @@ EXPORT struct tm *gmtime_s(const time_t *restrict timer,
+         *dest = *tmp;
+     }
+ #endif
++    /* glibc may leave ENOENT from a missing TZ file on success */
++    if (dest)
++        errno = 0;
+ 
+     return dest;
+ }
+diff --git a/src/os/localtime_s.c b/src/os/localtime_s.c
+index 39d020f2..58650cc0 100644
+--- a/src/os/localtime_s.c
++++ b/src/os/localtime_s.c
+@@ -134,6 +134,9 @@ EXPORT struct tm *localtime_s(const time_t *restrict timer,
+         *dest = *tmp;
+     }
+ #endif
++    /* glibc may leave ENOENT from a missing TZ file on success */
++    if (dest)
++        errno = 0;
+ 
+     return dest;
+ }
+-- 
+2.98.0
+
