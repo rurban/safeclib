@@ -391,6 +391,8 @@ int main(void) {
 
     /*--------------------------------------------------*/
 
+    /* the native msvcrt wcstok_s has no dmax, it reads past the end */
+#ifndef _WIN32
     /* unterminated dest of unknown size: dest[dmax] is not read or written */
     {
         static volatile size_t hsz = 4;
@@ -440,6 +442,7 @@ int main(void) {
             errs++;
         }
     }
+#endif
 #endif
 
     /* empty delim returns the whole string (strtok_s parity) */

@@ -220,9 +220,9 @@ static long double scan_mantissa(safec_scan_cursor *cur, int c, int neg,
         tok = buf;
     }
     if (prec == 0)
-        y = safec_strtof(tok);
+        y = (long double)safec_strtof(tok);
     else if (prec == 1)
-        y = safec_strtod(tok);
+        y = (long double)safec_strtod(tok);
     else
         y = safec_strtold(tok);
     return y * (neg ? -1 : 1);

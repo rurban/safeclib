@@ -344,6 +344,8 @@ static size_t safec_ntoa_long(out_fct_type out, const char *funcname,
     char buf[PRINTF_NTOA_BUFFER_SIZE];
     size_t len = 0U;
 
+    buf[0] = '\0'; // no digits with a 0 precision and value
+
     // no 0x/0b prefix for 0 values
     if (!value && base != 8U) {
         flags &= ~FLAGS_HASH;
@@ -374,6 +376,8 @@ static size_t safec_ntoa_long_long(out_fct_type out, const char *funcname,
     char buf[PRINTF_NTOA_BUFFER_SIZE];
     size_t len = 0U;
 
+    buf[0] = '\0'; // no digits with a 0 precision and value
+
     // no 0x/0b prefix for 0 values
     if (!value && base != 8U) {
         flags &= ~FLAGS_HASH;
@@ -396,6 +400,13 @@ static size_t safec_ntoa_long_long(out_fct_type out, const char *funcname,
 #endif // PRINTF_SUPPORT_LONG_LONG
 
 #ifdef PRINTF_SUPPORT_FLOAT
+
+// a long double distinct from double is passed with the L modifier. Else it
+// is printed exactly as a double (and gcc would warn about identical branches)
+#if defined(PRINTF_SUPPORT_LONG_DOUBLE) &&                                     \
+    (LDBL_MANT_DIG != DBL_MANT_DIG || LDBL_MAX_EXP != DBL_MAX_EXP)
+#define SAFEC_DTOA_LDBL
+#endif
 
 // internal formatting of a floating point number via libc: reconstructs the
 // format from flags, width and precision. 'conv' is one of f, e, g, a
@@ -426,14 +437,14 @@ static size_t safec_dtoa_libc(out_fct_type out, const char *funcname,
         f += sprintf(f, "%u", width);
     if (flags & FLAGS_PRECISION)
         f += sprintf(f, ".%u", prec);
-#ifdef PRINTF_SUPPORT_LONG_DOUBLE
+#ifdef SAFEC_DTOA_LDBL
     if (flags & FLAGS_LONG_DOUBLE)
         *f++ = 'L';
 #endif
     *f++ = (flags & FLAGS_UPPERCASE) ? (char)(conv - 'a' + 'A') : conv;
     *f = '\0';
 
-#ifdef PRINTF_SUPPORT_LONG_DOUBLE
+#ifdef SAFEC_DTOA_LDBL
     if (flags & FLAGS_LONG_DOUBLE)
         n = snprintf(NULL, 0, fmt, value);
     else
@@ -447,7 +458,7 @@ static size_t safec_dtoa_libc(out_fct_type out, const char *funcname,
             "vsnprintf_s: malloc float arg failed", buffer, RCNEGATE(ENOMEM));
         return (size_t)-ENOMEM;
     }
-#ifdef PRINTF_SUPPORT_LONG_DOUBLE
+#ifdef SAFEC_DTOA_LDBL
     if (flags & FLAGS_LONG_DOUBLE)
         snprintf(s, (size_t)n + 1, fmt, value);
     else
@@ -553,8 +564,8 @@ static size_t safec_ftoa(out_fct_type out, const char *funcname, char *buffer,
         ((flags & FLAGS_PRECISION) && prec > maxprec) ||
         ((flags & FLAGS_ZEROPAD) && !(flags & FLAGS_LEFT) &&
          width >= PRINTF_FTOA_BUFFER_SIZE)) {
-        return safec_dtoa_libc(out, funcname, buffer, idx, maxlen, value, prec,
-                               width, flags, 'f');
+        return safec_dtoa_libc(out, funcname, buffer, idx, maxlen,
+                               (long double)value, prec, width, flags, 'f');
     }
 
     // test for negative
@@ -1020,7 +1031,8 @@ int safec_vsnprintf_s(out_fct_type out, const char *funcname, char *buffer,
                                        value != value, value < 0, width, flags);
                 else
                     idx = safec_dtoa_libc(out, funcname, buffer, idx, bufsize,
-                                          value, precision, width, flags, conv);
+                                          (long double)value, precision, width,
+                                          flags, conv);
             }
             format++;
             break;
