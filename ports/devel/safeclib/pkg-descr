@@ -1,0 +1,7 @@
+safeclib (libsafec) implements the secure C11 Annex K functions on top
+of most libc implementations, which are missing from them: the
+bounds-checking memory and string functions like memcpy_s, strcpy_s,
+sprintf_s and many more, with the run-time constraint handlers.
+
+It also provides safe variants of further unsafe libc functions, and
+wide character and UTF-8 string extensions.
